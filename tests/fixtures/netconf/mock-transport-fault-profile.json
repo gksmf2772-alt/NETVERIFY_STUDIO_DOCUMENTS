@@ -1,0 +1,19 @@
+{
+  "bounds": {
+    "maximum_delay_ms": 500,
+    "maximum_dropped_messages_per_session": 1
+  },
+  "profile_type": "netconf-transport-fault",
+  "rules": [
+    {
+      "action": "delay",
+      "delay_ms": 250,
+      "message_id": "901"
+    },
+    {
+      "action": "drop",
+      "message_id": "902"
+    }
+  ],
+  "schema_version": "1.0"
+}

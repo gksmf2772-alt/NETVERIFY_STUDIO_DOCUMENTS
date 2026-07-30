@@ -1,0 +1,64 @@
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="401">
+
+<lock>
+  <target><candidate/></tar
+#20
+get>
+</lock>
+
+</rpc>
+##
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="402">
+
+<edit-config>
+  <target><candidate
+#53
+/></target>
+  <default-operation>merge</default-opera
+#53
+tion>
+  <test-option>test-then-set</test-option>
+  <e
+#53
+rror-option>rollback-on-error</error-option>
+  <confi
+#53
+g>
+    <system xmlns="urn:netverify:fixture:system">
+
+#53
+      <hostname>nv-fixture</hostname>
+    </system>
+ 
+#33
+ </config>
+</edit-config>
+
+</rpc>
+##
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="403">
+
+    <commit>
+      <confirmed/>
+  
+#53
+    <confirm-timeout>120</confirm-timeout>
+      <per
+#50
+sist>netverify-401</persist>
+    </commit>
+
+</rpc>
+##

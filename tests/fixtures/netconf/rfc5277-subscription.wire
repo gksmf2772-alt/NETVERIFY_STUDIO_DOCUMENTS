@@ -1,0 +1,29 @@
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="501">
+
+<create-subscription xmlns="urn:ie
+#53
+tf:params:xml:ns:netconf:notification:1.0">
+  <stream
+#53
+>NETCONF</stream>
+  <filter type="subtree">
+    <netc
+#53
+onf-config-change
+      xmlns="urn:ietf:params:xml:ns
+#53
+:yang:ietf-netconf-notifications"/>
+  </filter>
+  <st
+#53
+artTime>2026-07-30T00:00:00Z</startTime>
+</create-sub
+#18
+scription>
+
+</rpc>
+##

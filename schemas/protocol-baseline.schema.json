@@ -1,0 +1,296 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://netverify.local/schemas/protocol-baseline.schema.json",
+    "title": "NetVerify Studio O-02 protocol baseline",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schema_version",
+        "serialization",
+        "schema",
+        "baseline_id",
+        "document_snapshots",
+        "records"
+    ],
+    "properties": {
+        "schema_version": {"const": "1.0"},
+        "serialization": {"const": "json-compatible-yaml-1.2"},
+        "schema": {"$ref": "#/$defs/hashedFile"},
+        "baseline_id": {"const": "O-02"},
+        "document_snapshots": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"$ref": "#/$defs/documentSnapshot"}
+        },
+        "records": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/baselineRecord"}}
+    },
+    "$defs": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "hashedFile": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+                "path": {"type": "string", "minLength": 1},
+                "sha256": {"$ref": "#/$defs/sha256"}
+            }
+        },
+        "snapshot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "retrieved_at", "bytes", "sha256", "cache_filename"],
+            "properties": {
+                "url": {"type": "string", "pattern": "^https://www\\.rfc-editor\\.org/"},
+                "retrieved_at": {"type": "string", "format": "date-time"},
+                "bytes": {"type": "integer", "minimum": 1},
+                "sha256": {"$ref": "#/$defs/sha256"},
+                "cache_filename": {"type": "string", "pattern": "^[a-z0-9.-]+$"}
+            }
+        },
+        "erratum": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "status", "type"],
+            "properties": {
+                "id": {"type": "integer", "minimum": 1},
+                "status": {
+                    "enum": ["Reported", "Verified", "Rejected", "Held for Document Update"]
+                },
+                "type": {"enum": ["Editorial", "Technical"]}
+            }
+        },
+        "documentSnapshot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "title",
+                "publication_date",
+                "information_url",
+                "content",
+                "errata",
+                "errata_policy"
+            ],
+            "properties": {
+                "id": {"type": "string", "pattern": "^RFC[0-9]+$"},
+                "title": {"type": "string", "minLength": 1},
+                "publication_date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"},
+                "information_url": {
+                    "type": "string",
+                    "pattern": "^https://www\\.rfc-editor\\.org/info/rfc[0-9]+/?$"
+                },
+                "content": {"$ref": "#/$defs/snapshot"},
+                "errata": {"$ref": "#/$defs/errataSnapshot"},
+                "errata_policy": {"const": "verified-apply; held-review; rejected-provenance-only"}
+            }
+        },
+        "errataSnapshot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "retrieved_at", "bytes", "sha256", "cache_filename", "records"],
+            "properties": {
+                "url": {
+                    "type": "string",
+                    "pattern": "^https://www\\.rfc-editor\\.org/errata/rfc[0-9]+/?$"
+                },
+                "retrieved_at": {"type": "string", "format": "date-time"},
+                "bytes": {"type": "integer", "minimum": 1},
+                "sha256": {"$ref": "#/$defs/sha256"},
+                "cache_filename": {"type": "string", "pattern": "^errata-rfc[0-9]+\\.html$"},
+                "records": {"type": "array", "items": {"$ref": "#/$defs/erratum"}}
+            }
+        },
+        "artifactSet": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "required_roles", "items"],
+            "properties": {
+                "status": {"enum": ["pending", "approved"]},
+                "required_roles": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {"type": "string", "minLength": 1}
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "oneOf": [
+                            {"$ref": "#/$defs/fixtureCorpus"},
+                            {"$ref": "#/$defs/oracleSource"}
+                        ]
+                    }
+                }
+            }
+        },
+        "artifactRoles": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"}
+        },
+        "fixtureCorpus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "id",
+                "status",
+                "roles",
+                "manifest_path",
+                "manifest_sha256",
+                "fixture_count",
+                "external_oracle_status"
+            ],
+            "properties": {
+                "kind": {"const": "fixture-corpus"},
+                "id": {"type": "string", "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"},
+                "status": {"enum": ["locally-validated", "oracle-validated"]},
+                "roles": {"$ref": "#/$defs/artifactRoles"},
+                "manifest_path": {
+                    "type": "string",
+                    "pattern": "^tests/fixtures/[a-z0-9_./-]+\\.ya?ml$"
+                },
+                "manifest_sha256": {"$ref": "#/$defs/sha256"},
+                "fixture_count": {"type": "integer", "minimum": 1},
+                "external_oracle_status": {"enum": ["pending", "verified"]}
+            }
+        },
+        "sourceArchive": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "retrieved_at", "bytes", "sha256"],
+            "properties": {
+                "url": {"type": "string", "pattern": "^https://github\\.com/"},
+                "retrieved_at": {"type": "string", "format": "date-time"},
+                "bytes": {"type": "integer", "minimum": 1},
+                "sha256": {"$ref": "#/$defs/sha256"}
+            }
+        },
+        "oracleSource": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "id",
+                "status",
+                "roles",
+                "usage",
+                "repository_url",
+                "version",
+                "commit_sha",
+                "source_archive",
+                "license",
+                "runtime",
+                "image_digest"
+            ],
+            "properties": {
+                "kind": {"const": "oracle-source"},
+                "id": {"type": "string", "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"},
+                "status": {"enum": ["source-selected", "interop-verified"]},
+                "roles": {"$ref": "#/$defs/artifactRoles"},
+                "usage": {"const": "verification-only"},
+                "repository_url": {"type": "string", "pattern": "^https://github\\.com/"},
+                "version": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"},
+                "commit_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+                "source_archive": {"$ref": "#/$defs/sourceArchive"},
+                "license": {"type": "string", "minLength": 1},
+                "runtime": {"type": "string", "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$"},
+                "image_digest": {
+                    "anyOf": [
+                        {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                        {"type": "null"}
+                    ]
+                }
+            }
+        },
+        "approval": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "required_owner_role", "owner", "approved_at", "approval_hash"],
+            "properties": {
+                "status": {"enum": ["pending", "approved", "rejected"]},
+                "required_owner_role": {"const": "project_owner"},
+                "owner": {"type": ["string", "null"]},
+                "approved_at": {"type": ["string", "null"]},
+                "approval_hash": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+            }
+        },
+        "applicability": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["document_id", "included_sections", "excluded_sections"],
+            "properties": {
+                "document_id": {"type": "string", "pattern": "^RFC[0-9]+$"},
+                "included_sections": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {"type": "string", "minLength": 1}
+                },
+                "excluded_sections": {"type": "array", "items": {"type": "string", "minLength": 1}}
+            }
+        },
+        "baselineRecord": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "protocol",
+                "role",
+                "status",
+                "capability_ids",
+                "normative_document_ids",
+                "applicability",
+                "vendor_deviation_policy",
+                "vendor_deviations",
+                "golden_fixtures",
+                "independent_oracles",
+                "owner_approval",
+                "support_marker",
+                "blocking_reasons"
+            ],
+            "properties": {
+                "id": {"type": "string", "pattern": "^O-02-[A-Z0-9-]+$"},
+                "protocol": {"type": "string", "minLength": 1},
+                "role": {"type": "string", "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$"},
+                "status": {"enum": ["pending-owner-approval", "approved", "rejected"]},
+                "capability_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {"type": "string", "pattern": "^CAP\\.[A-Z0-9_.]+$"}
+                },
+                "normative_document_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {"type": "string", "pattern": "^RFC[0-9]+$"}
+                },
+                "applicability": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {"$ref": "#/$defs/applicability"}
+                },
+                "vendor_deviation_policy": {"const": "none-approved"},
+                "vendor_deviations": {"type": "array"},
+                "golden_fixtures": {"$ref": "#/$defs/artifactSet"},
+                "independent_oracles": {"$ref": "#/$defs/artifactSet"},
+                "owner_approval": {"$ref": "#/$defs/approval"},
+                "support_marker": {
+                    "enum": [
+                        "unsupported",
+                        "planned",
+                        "implemented",
+                        "interop-verified",
+                        "experimental"
+                    ]
+                },
+                "blocking_reasons": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {"type": "string", "pattern": "^[A-Z0-9_]+$"}
+                }
+            }
+        }
+    }
+}

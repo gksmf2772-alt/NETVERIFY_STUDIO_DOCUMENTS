@@ -1,0 +1,31 @@
+
+#53
+<notification xmlns="urn:ietf:params:xml:ns:netconf:n
+#53
+otification:1.0">
+  <eventTime>2026-07-30T00:00:01Z</
+#53
+eventTime>
+  <netconf-config-change
+    xmlns="urn:ie
+#53
+tf:params:xml:ns:yang:ietf-netconf-notifications">
+  
+#53
+  <changed-by><session-id>101</session-id></changed-b
+#53
+y>
+    <datastore>running</datastore>
+    <edit>
+    
+#53
+  <target>/system/hostname</target>
+      <operation>
+#53
+merge</operation>
+    </edit>
+  </netconf-config-chan
+#19
+ge>
+</notification>
+##

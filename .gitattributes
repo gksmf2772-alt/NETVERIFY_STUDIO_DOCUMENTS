@@ -1,0 +1,5 @@
+# Hash-bound schemas, ledgers, specifications, and source stay byte-stable on every OS.
+* text=auto eol=lf
+
+# Protocol fixture octets are exact wire evidence and must never be normalized.
+*.wire -text -eol

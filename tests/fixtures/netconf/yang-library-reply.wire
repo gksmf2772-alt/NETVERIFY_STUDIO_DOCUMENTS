@@ -1,0 +1,64 @@
+
+#53
+<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base
+#53
+:1.0" message-id="601">
+  <data>
+    <yang-library xm
+#53
+lns="urn:ietf:params:xml:ns:yang:ietf-yang-library">
+
+#53
+      <module-set>
+        <name>complete</name>
+    
+#53
+    <module>
+          <name>ietf-netconf</name>
+    
+#53
+      <revision>2011-06-01</revision>
+          <name
+#53
+space>urn:ietf:params:xml:ns:netconf:base:1.0</namesp
+#53
+ace>
+          <feature>candidate</feature>
+         
+#53
+ <feature>confirmed-commit</feature>
+          <featu
+#53
+re>validate</feature>
+        </module>
+      </modul
+#53
+e-set>
+      <schema>
+        <name>complete</name>
+ 
+#53
+       <module-set>complete</module-set>
+      </sche
+#53
+ma>
+      <datastore>
+        <name
+          xmlns:d
+#53
+s="urn:ietf:params:xml:ns:yang:ietf-datastores">ds:ru
+#53
+nning</name>
+        <schema>complete</schema>
+      
+#53
+</datastore>
+      <content-id>netverify-fixture-cont
+#53
+ent-1</content-id>
+    </yang-library>
+  </data>
+</rp
+#8
+c-reply>
+##

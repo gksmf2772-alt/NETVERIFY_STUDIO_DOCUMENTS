@@ -1,0 +1,108 @@
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="201">
+
+<lock>
+  <target><candidate/></tar
+#20
+get>
+</lock>
+
+</rpc>
+##
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="202">
+
+<edit-config>
+  <target><candidate
+#53
+/></target>
+  <default-operation>merge</default-opera
+#53
+tion>
+  <test-option>test-then-set</test-option>
+  <e
+#53
+rror-option>rollback-on-error</error-option>
+  <confi
+#53
+g>
+    <system xmlns="urn:netverify:fixture:system">
+
+#53
+      <hostname>nv-fixture</hostname>
+    </system>
+ 
+#33
+ </config>
+</edit-config>
+
+</rpc>
+##
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="203">
+
+        <validate>
+          <sour
+#52
+ce><candidate/></source>
+        </validate>
+
+</rpc>
+##
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="204">
+
+    <commit>
+      <confirmed/>
+  
+#53
+    <confirm-timeout>120</confirm-timeout>
+      <per
+#50
+sist>netverify-201</persist>
+    </commit>
+
+</rpc>
+##
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="205">
+
+        <commit>
+          <persis
+#53
+t-id>netverify-201</persist-id>
+        </commit>
+
+</
+#4
+rpc>
+##
+
+#53
+<rpc xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" 
+#53
+message-id="206">
+
+        <unlock>
+          <target
+#48
+><candidate/></target>
+        </unlock>
+
+</rpc>
+##

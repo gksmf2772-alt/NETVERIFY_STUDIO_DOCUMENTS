@@ -1,0 +1,4831 @@
+{
+  "schema_version": "1.0",
+  "serialization": "json-compatible-yaml-1.2",
+  "schema": {
+    "path": "schemas/traceability.schema.json",
+    "sha256": "5c15f77bdeb3606b27bfd465792f7c043dea418171a265c0333a2e3129020169"
+  },
+  "source": {
+    "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+    "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+  },
+  "ledger_status": "bootstrap",
+  "release_gate_ready": false,
+  "counts": {
+    "requirements": 257,
+    "capabilities": 95,
+    "acceptances": 59,
+    "executable_cases": 0,
+    "requirement_priorities": {
+      "MUST": 222,
+      "SHOULD": 9,
+      "COULD": 26
+    },
+    "requirement_targets": {
+      "E1-PROTOTYPE": 21,
+      "V0.5-INTERNAL": 50,
+      "V1.0": 160,
+      "POST-V1": 26
+    },
+    "capability_priorities": {
+      "MUST": 75,
+      "SHOULD": 9,
+      "COULD": 11
+    },
+    "capability_targets": {
+      "E1-PROTOTYPE": 11,
+      "V0.5-INTERNAL": 22,
+      "V1.0": 51,
+      "POST-V1": 11
+    }
+  },
+  "requirements": [
+    {
+      "id": "FR-COM-001",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.CORE.PROJECT.MODEL",
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ],
+      "text": "Project는 UUIDv7 ID, 이름, owner, timezone, tags, safety/retention policy와 schema version을 가진다."
+    },
+    {
+      "id": "FR-COM-002",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.CORE.PROJECT.MODEL",
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ],
+      "text": "Device는 name, management host, resolved IP snapshot, vendor/product/OS/release, CLI mode, tags와 endpoint를 가진다."
+    },
+    {
+      "id": "FR-COM-003",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.CORE.ENDPOINT.PROFILE",
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ],
+      "text": "Endpoint는 protocol/role/host/port/transport/address family/scope ID/timeout/trust policy/credential reference를 독립 저장한다."
+    },
+    {
+      "id": "FR-COM-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CORE.INVENTORY.IMPORT",
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ],
+      "text": "CSV/JSON inventory import는 dry-run, schema validation, 중복/변경 preview와 rollback 가능한 transaction을 제공한다."
+    },
+    {
+      "id": "FR-EVD-001",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.EVIDENCE.RUN.RECORD",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "모든 run은 run/test-case ID, scenario version/hash/seed, parameter hash, inventory snapshot과 실행자를 저장한다."
+    },
+    {
+      "id": "FR-EVD-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "Manifest는 app/Engine/worker build, commit, dependency/SBOM hash, vendor pack/MIB/YANG/dictionary/O-02 oracle version/hash를 저장한다. Watchdog가 필요한 run은 Watchdog binary/version/hash, API/arm-schema, SBOM, O-08 policy와 signed arm receipt hash도 저장한다."
+    },
+    {
+      "id": "FR-EVD-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "Manifest는 Windows edition/build/locale/timezone, CPU/RAM, NIC name/index/driver/offload/MTU, route, firewall/GPO snapshot을 저장한다."
+    },
+    {
+      "id": "FR-EVD-004",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.EVIDENCE.RUNTIME.CLOCK",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "Manifest는 engine_instance_id/boot_id, worker generation, wall-clock source/offset, monotonic epoch와 시작/종료 tick을 저장한다."
+    },
+    {
+      "id": "FR-EVD-005",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.EVIDENCE.COUNTER.PROFILE",
+      "acceptance_ids": [
+        "AC-EVD-001",
+        "AC-PERF-001"
+      ],
+      "text": "모든 stage counter를 `host_id`, `measurement_window_id/window_sequence`, 실제 `provider/version`, nullable `interface/interface_reason`, `direction`, `unit`, `filter`, `interval`, host-local `epoch`, value/status/reason이 있는 counter envelope로 저장하고 evidence profile의 `required/optional/not_applicable`을 stage별 고정한다. JSON↔SQLite projection은 lossless해야 한다."
+    },
+    {
+      "id": "FR-EVD-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "DUT vendor/product/release/feature, serial alias, before/after config checksum과 OOB/rollback 결과를 저장한다."
+    },
+    {
+      "id": "FR-EVD-007",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.EVIDENCE.ARTIFACT.INDEX",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "Artifact마다 media/schema, plaintext 또는 ciphertext hash, size, provenance, segment/row linkage, redaction state를 기록한다."
+    },
+    {
+      "id": "FR-EVD-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.EVIDENCE.EXPORT.BUNDLE",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "기본 ZIP은 manifest, verdict, redacted event/transcript와 secret 없는 raw만 포함하며 각 artifact 상태를 `included/excluded/redacted/encrypted`와 이유로 기록한다."
+    },
+    {
+      "id": "FR-EVD-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.EVIDENCE.EXPORT.BUNDLE",
+      "acceptance_ids": [
+        "AC-SEC-001"
+      ],
+      "text": "SECRET_BEARING 원본은 기본 export에서 제외하고 별도 권한 시 암호화 blob/key reference만 연결한다."
+    },
+    {
+      "id": "FR-EVD-010",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.EVIDENCE.RUN.RECORD",
+      "acceptance_ids": [
+        "AC-SCN-002"
+      ],
+      "text": "Run terminal 상태는 `PASSED`, `FAILED`, `INCONCLUSIVE`, `ERROR`, `CANCELLED`, `ABORTED`, `ABORTED_ENGINE_CRASH`를 포함한다. `PAUSED`와 `RECOVERING`은 persisted Run enum에 존재하지 않는다."
+    },
+    {
+      "id": "FR-EVD-011",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.EVIDENCE.RUN.RECORD",
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ],
+      "text": "Step 상태는 `PASSED`, `FAILED`, `INCONCLUSIVE`, `ERROR`, `TIMED_OUT`, `SKIPPED`, `NOT_APPLICABLE`, `CANCELLED`을 구분한다."
+    },
+    {
+      "id": "FR-EVD-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.EVIDENCE.COMPLETENESS.VERDICT",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "Evidence profile에서 `required`인 evidence/counter/clock/raw linkage의 unknown 또는 누락만 PASS를 금지하고 INCONCLUSIVE로 판정한다. `optional` unknown은 사유를 남기고, `not_applicable`은 unknown으로 세지 않는다."
+    },
+    {
+      "id": "FR-DAT-001",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.STORE.REPOSITORY.ABSTRACTION",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "저장소 접근은 repository/BulkObservationStore 계약 뒤에 두며 UI와 worker의 직접 DB write를 금지한다."
+    },
+    {
+      "id": "FR-DAT-002",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "SQLite는 run/config/capability/index/고가치 metadata만 저장하고 WAL/foreign key/busy timeout을 활성화한다."
+    },
+    {
+      "id": "FR-DAT-003",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "Syslog/Flow/metric bulk row는 schema-versioned partitioned Parquet segment에 저장한다."
+    },
+    {
+      "id": "FR-DAT-004",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.QUERY.DUCKDB",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "DuckDB는 committed segment와 SQLite snapshot에 대한 read-only 분석 질의만 수행한다."
+    },
+    {
+      "id": "FR-DAT-005",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "Storage writer 하나가 SQLite transaction, Parquet finalize와 artifact commit을 직렬화한다."
+    },
+    {
+      "id": "FR-DAT-006",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "모든 ingest/storage queue는 bounded이며 high-water, policy, drop/spill 수를 evidence로 남긴다."
+    },
+    {
+      "id": "FR-DAT-007",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "Segment는 temp→footer 검증→hash→atomic rename→SQLite COMMITTED 순서로 publish한다."
+    },
+    {
+      "id": "FR-DAT-008",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "Segment index는 protocol/partition/schema/row count/byte/min-max time/hash/run/worker generation을 가진다."
+    },
+    {
+      "id": "FR-DAT-009",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "시작 시 partial/orphan/missing segment와 artifact를 복구·quarantine하고 결과 완전성에 반영한다."
+    },
+    {
+      "id": "FR-DAT-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.STORE.RETENTION.SWEEP",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "Retention은 lock/reference/query lease를 존중하는 mark-and-sweep과 감사 로그를 사용한다."
+    },
+    {
+      "id": "FR-DAT-011",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.WORKSPACE.LOCAL",
+      "acceptance_ids": [
+        "AC-DAT-002"
+      ],
+      "text": "쓰기 workspace는 지원 filesystem의 local fixed disk만 허용한다."
+    },
+    {
+      "id": "FR-DAT-012",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.WORKSPACE.LOCAL",
+      "acceptance_ids": [
+        "AC-DAT-002"
+      ],
+      "text": "UNC/mapped/remote/sync placeholder/redirected Documents workspace는 무조건 거부한다."
+    },
+    {
+      "id": "FR-DAT-013",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.STORE.BACKUP.CLOSED",
+      "acceptance_ids": [
+        "AC-DAT-002"
+      ],
+      "text": "Network share는 writer 종료와 checkpoint/hash 검증 후 closed backup/export 복사에만 사용한다."
+    },
+    {
+      "id": "FR-DAT-014",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "M1 SQLite bulk와 Parquet 결과를 동일 schema version의 canonical row serialization로 정규화한 semantic digest, primary-key set, row count로 대조해 모두 일치한 뒤에만 M3를 연다."
+    },
+    {
+      "id": "FR-DAT-015",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.STORE.ARTIFACT.SECRET",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "Secret-bearing artifact는 암호화 저장하고 query/index에는 redacted projection만 둔다."
+    },
+    {
+      "id": "FR-DAT-016",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.STORE.PORTABILITY.IMPORTEXPORT",
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ],
+      "text": "Export/import는 schema 호환성, artifact hash와 duplicate ID를 dry-run 검증한다."
+    },
+    {
+      "id": "FR-WIN-001",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WIN.PREFLIGHT",
+      "acceptance_ids": [
+        "AC-WIN-001"
+      ],
+      "text": "시작 전 IPv4/IPv6 TCP/UDP endpoint와 owning PID/service를 검사한다."
+    },
+    {
+      "id": "FR-WIN-002",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WIN.PREFLIGHT",
+      "acceptance_ids": [
+        "AC-WIN-001"
+      ],
+      "text": "Dynamic/excluded port, wildcard/dual-stack 충돌, selected NIC/route/category, Firewall profile/GPO merge를 검사한다."
+    },
+    {
+      "id": "FR-WIN-003",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WIN.PREFLIGHT",
+      "acceptance_ids": [
+        "AC-WIN-001"
+      ],
+      "text": "Server socket은 예외 ADR이 없으면 exclusive bind를 사용하고 기존 service/rule을 자동 중지·수정하지 않는다."
+    },
+    {
+      "id": "FR-WIN-004",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WIN.PREFLIGHT",
+      "acceptance_ids": [
+        "AC-WIN-001"
+      ],
+      "text": "Readiness는 세 축으로 고정한다. Local endpoint는 `LOCAL_BOUND` 또는 `LOCAL_BIND_FAILED`, Firewall은 `FIREWALL_SCOPED`·`FIREWALL_BLOCKED`·`FIREWALL_UNVERIFIED`, remote path는 `REMOTE_PROBE_VERIFIED`·`REMOTE_PROBE_UNVERIFIED`·`REMOTE_PROBE_FAILED`를 독립 기록하며 실패·미검증 상태는 error code와 reason을 가진다."
+    },
+    {
+      "id": "FR-WIN-005",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WIN.PREFLIGHT",
+      "acceptance_ids": [
+        "AC-WIN-001"
+      ],
+      "text": "Bind 성공을 원격 DUT 도달 성공으로 표시하지 않으며 profile이 요구하는 readiness가 충족될 때만 scenario를 시작한다."
+    },
+    {
+      "id": "FR-WIN-006",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WIN.PREFLIGHT",
+      "acceptance_ids": [
+        "AC-SAF-001"
+      ],
+      "text": "Listener 기본은 loopback, DUT 수신 시 선택한 단일 lab NIC 주소이며 wildcard는 서명 정책 없이는 거부한다."
+    },
+    {
+      "id": "FR-WIN-007",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.SERVICE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "Service/firewall/host ACL 변경은 서명된 one-shot elevated helper의 allowlisted exact operation만 사용한다."
+    },
+    {
+      "id": "FR-WIN-008",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.SERVICE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "Host mutation 전 durable compensation journal을 쓰고 owner ID가 일치하는 자원만 종료/crash/reboot에서 복구한다."
+    },
+    {
+      "id": "FR-WIN-009",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.SERVICE",
+      "acceptance_ids": [
+        "AC-SEC-002"
+      ],
+      "text": "Service vault 기본은 전용 service identity의 로드된 profile과 DPAPI CurrentUser scope다."
+    },
+    {
+      "id": "FR-WIN-010",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.SERVICE",
+      "acceptance_ids": [
+        "AC-SEC-002"
+      ],
+      "text": "DPAPI LocalMachine 사용 시 vault file/key metadata를 service SID 전용 DACL로 제한하며 DPAPI 자체가 service 격리를 제공한다고 주장하지 않는다."
+    },
+    {
+      "id": "FR-WIN-011",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.SERVICE",
+      "acceptance_ids": [
+        "AC-SEC-002"
+      ],
+      "text": "SMB/SSPI 등 원격 Windows identity가 필요하면 LocalService를 금지하고 관리형/지정 service account를 요구한다."
+    },
+    {
+      "id": "FR-WIN-012",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.SERVICE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "Service는 delayed-auto를 opt-in으로 제공하고 graceful deadline, crash-loop 상한, upgrade drain을 구현한다."
+    },
+    {
+      "id": "FR-CLI-001",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.CLI.SSH.SESSION",
+      "acceptance_ids": [
+        "AC-CLI-001"
+      ],
+      "text": "SSH password/public-key/keyboard-interactive와 shell/exec를 별 capability flag로 제공한다."
+    },
+    {
+      "id": "FR-CLI-002",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.CLI.SSH.TRUST",
+      "acceptance_ids": [
+        "AC-CLI-002"
+      ],
+      "text": "Host key는 pinned/known-hosts/CA/승인된 TOFU 정책을 구분하고 mismatch를 credential 전송 전에 hard fail한다."
+    },
+    {
+      "id": "FR-CLI-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CLI.SSH.HARDENING",
+      "acceptance_ids": [
+        "AC-CLI-002"
+      ],
+      "text": "KEX/host-key/cipher/MAC allowlist를 version/hash로 저장하며 약한 algorithm으로 자동 downgrade하지 않는다."
+    },
+    {
+      "id": "FR-CLI-004",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.CLI.SSH.SESSION",
+      "acceptance_ids": [
+        "AC-CLI-001"
+      ],
+      "text": "PTY type/size, banner, command echo, prompt 전환, privilege, pagination과 encoding을 profile화한다."
+    },
+    {
+      "id": "FR-CLI-005",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.CLI.SSH.SESSION",
+      "acceptance_ids": [
+        "AC-CLI-001"
+      ],
+      "text": "Raw ANSI stream과 normalized output, 방향/timestamp가 있는 transcript를 연결한다."
+    },
+    {
+      "id": "FR-CLI-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CLI.SSH.HARDENING",
+      "acceptance_ids": [
+        "AC-CLI-001"
+      ],
+      "text": "Prompt regex 길이/시간을 제한하고 prompt-not-found, read timeout, channel close를 구분한다."
+    },
+    {
+      "id": "FR-CLI-007",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CLI.SSH.JUMP",
+      "acceptance_ids": [
+        "AC-CLI-001"
+      ],
+      "text": "승인된 한 단계 SSH jump host를 지원한다."
+    },
+    {
+      "id": "FR-CLI-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CLI.TELNET.CLIENT",
+      "acceptance_ids": [
+        "AC-CLI-003"
+      ],
+      "text": "Telnet은 분할 IAC, escaped 0xFF, NVT CR-LF/CR-NUL, echo와 최소 option negotiation을 처리한다."
+    },
+    {
+      "id": "FR-CLI-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CLI.TELNET.CLIENT",
+      "acceptance_ids": [
+        "AC-CLI-003"
+      ],
+      "text": "Telnet profile은 LEGACY_PROTOCOL class, lab target allowlist와 명시 opt-in을 요구한다."
+    },
+    {
+      "id": "FR-CLI-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CLI.TELNET.CLIENT",
+      "acceptance_ids": [
+        "AC-CLI-003"
+      ],
+      "text": "Password prompt 입력은 local echo/history/transcript/export에서 redaction한다."
+    },
+    {
+      "id": "FR-CLI-011",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CLI.TELNET.CLIENT",
+      "acceptance_ids": [
+        "AC-CLI-003"
+      ],
+      "text": "Stream 분할, async banner, encoding, reconnect fixture를 통과한다."
+    },
+    {
+      "id": "FR-CLI-012",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.CLI.MOCK.SERVER",
+      "acceptance_ids": [
+        "AC-CLI-004"
+      ],
+      "text": "Scripted mock은 banner/auth/prompt/command-response/delay/close를 제공하되 V1 UI에는 숨긴다."
+    },
+    {
+      "id": "FR-SYS-001",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.BASE",
+      "acceptance_ids": [
+        "AC-SYSLOG-001"
+      ],
+      "text": "UDP listener는 RFC 3164/5424와 vendor malformed input을 raw-preserving parse한다."
+    },
+    {
+      "id": "FR-SYS-002",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.BASE",
+      "acceptance_ids": [
+        "AC-SYSLOG-001"
+      ],
+      "text": "PRI/facility/severity/version/time/host/app/procid/msgid/structured-data/message와 NILVALUE를 정규화한다."
+    },
+    {
+      "id": "FR-SYS-003",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.EDGE",
+      "acceptance_ids": [
+        "AC-SYSLOG-001"
+      ],
+      "text": "Invalid UTF-8/BOM/control/oversize/truncation/reorder를 issue와 raw offset로 보존한다."
+    },
+    {
+      "id": "FR-SYS-004",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.BASE",
+      "acceptance_ids": [
+        "AC-SYSLOG-001"
+      ],
+      "text": "Timezone 없는 source timestamp는 profile timezone과 `inferred=true`를 저장한다."
+    },
+    {
+      "id": "FR-SYS-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TCP",
+      "acceptance_ids": [
+        "AC-SYSLOG-002"
+      ],
+      "text": "Listener profile은 `octet-counting`, `non-transparent`, `auto-bounded` framing을 명시 저장한다."
+    },
+    {
+      "id": "FR-SYS-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TCP",
+      "acceptance_ids": [
+        "AC-SYSLOG-002"
+      ],
+      "text": "Auto-bounded는 첫 완전 frame까지만 판정하고 모호하면 connection을 거부한다."
+    },
+    {
+      "id": "FR-SYS-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TCP",
+      "acceptance_ids": [
+        "AC-SYSLOG-002"
+      ],
+      "text": "Prefix/payload 임의 분할, 한 read 다중 frame, embedded LF, oversized length 후 해당 connection만 격리한다."
+    },
+    {
+      "id": "FR-SYS-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TLS",
+      "acceptance_ids": [
+        "AC-SYSLOG-003"
+      ],
+      "text": "TLS profile은 trust store, expected identity, EKU, client-auth, minimum version/cipher와 hash를 가진다."
+    },
+    {
+      "id": "FR-SYS-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TLS",
+      "acceptance_ids": [
+        "AC-SYSLOG-003"
+      ],
+      "text": "Identity mismatch, expired, untrusted, client cert 오류는 hard fail하고 negotiated context를 증거화한다."
+    },
+    {
+      "id": "FR-SYS-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SYSLOG.GENERATOR",
+      "acceptance_ids": [
+        "AC-SYSLOG-004"
+      ],
+      "text": "Generator는 seed, transport, source bind, count/rate, sequence ledger와 malformed fixture를 제공한다."
+    },
+    {
+      "id": "FR-SYS-011",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SYSLOG.GENERATOR",
+      "acceptance_ids": [
+        "AC-SYSLOG-004"
+      ],
+      "text": "Replay를 권한 있는 암호화 원본의 `exact-wire`와 새 메시지인 `semantic-regenerate`로 구분한다."
+    },
+    {
+      "id": "FR-SYS-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SYSLOG.GENERATOR",
+      "acceptance_ids": [
+        "AC-SYSLOG-004"
+      ],
+      "text": "Semantic replay를 original wire replay로 표시하지 않고 forwarding loop marker/rate/target allowlist를 적용한다."
+    },
+    {
+      "id": "FR-SNM-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SNMP-001"
+      ],
+      "text": "UDP manager는 v1의 GET/GETNEXT/SET/WALK와 v2c/v3의 GET/GETNEXT/GETBULK/SET/WALK를 version별로 지원하며 v1에서 GETBULK를 송신하지 않는다."
+    },
+    {
+      "id": "FR-SNM-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SNMP-001"
+      ],
+      "text": "BER length/integer/OID arc, exception value, tooBig, error-index, malformed PDU를 구분한다."
+    },
+    {
+      "id": "FR-SNM-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SNMP-001"
+      ],
+      "text": "V3는 discovery, authoritative engineID, boots/time window, report PDU, key localization을 처리한다."
+    },
+    {
+      "id": "FR-SNM-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SNMP-001"
+      ],
+      "text": "기본 USM wire profile은 auth OID `1.3.6.1.6.3.10.1.1.5`, `Kul = SHA-256(Ku + engineID + Ku)`, whole-message HMAC 시 24-octet auth field zeroing과 leftmost-24 truncation을 사용한다. Privacy OID는 `1.3.6.1.6.3.10.1.2.4`, privacy Kul 32 octet의 첫 16 octet AES-128 key, IV는 32-bit engineBoots, 32-bit engineTime, 64-bit salt를 network order로 연결한 값, 8-octet `msgPrivacyParameters`이며 localized key별 salt는 restart를 넘어 재사용하지 않는다."
+    },
+    {
+      "id": "FR-SNM-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-001"
+      ],
+      "text": "V1/v2c 및 MD5/SHA-1/DES weak profile은 조직 서명 policy·lab target CIDR·secret policy·expiry로 opt-in하며 자동 fallback하지 않는다."
+    },
+    {
+      "id": "FR-SNM-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SNMP-001"
+      ],
+      "text": "OID numeric/type/raw/display/MIB symbol/revision을 함께 저장하고 MIB 부재 시 numeric 값을 유지한다."
+    },
+    {
+      "id": "FR-SNM-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-001"
+      ],
+      "text": "SET은 OID/type/value allowlist, before/after readback, no-auto-retry, 영향·복구 plan과 승인을 요구한다."
+    },
+    {
+      "id": "FR-SNM-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SNMP-001"
+      ],
+      "text": "Counter32/64 wrap, textual convention, table index와 atomic SET error를 fixture로 검증한다."
+    },
+    {
+      "id": "FR-SNM-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "acceptance_ids": [
+        "AC-SNMP-001"
+      ],
+      "text": "outstanding request ID, timeout, transport, auth, report, exception을 독립 오류로 기록한다."
+    },
+    {
+      "id": "FR-SNM-010",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.SNMP.MANAGER.TCP",
+      "acceptance_ids": [
+        "AC-SNMP-005"
+      ],
+      "text": "SNMP-over-TCP는 별 target matrix와 interop 통과 전 unsupported다."
+    },
+    {
+      "id": "FR-SNM-011",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-002"
+      ],
+      "text": "Receiver는 v1 Trap과 v2c/v3 Trap/Inform을 version별로 parse한다. V1/v2c listener는 LEGACY_PROTOCOL+EXTERNAL_LISTENER의 서명 lab policy·secret·expiry를 요구한다."
+    },
+    {
+      "id": "FR-SNM-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "acceptance_ids": [
+        "AC-SNMP-004"
+      ],
+      "text": "Inform receiver는 request-id에 대응한 Response-PDU 송신 성공/실패와 `received_at→response_sent_at` 처리 지연을 기록하며 이를 RTT라 부르지 않는다."
+    },
+    {
+      "id": "FR-SNM-013",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "acceptance_ids": [
+        "AC-SNMP-002"
+      ],
+      "text": "Receiver는 engine state/auth 실패/duplicate와 raw PDU를 보존한다."
+    },
+    {
+      "id": "FR-SNM-014",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "acceptance_ids": [
+        "AC-SNMP-002"
+      ],
+      "text": "Trap에는 acknowledgement가 없음을 명시하고 수신 성공을 sender delivery 보장으로 표현하지 않는다."
+    },
+    {
+      "id": "FR-SNM-015",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.NOTIFY.ORIGINATOR",
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-004"
+      ],
+      "text": "Originator는 Trap/Inform version, OID/varbind, v3 profile, count/rate/seed를 지원한다. V2c는 LEGACY_PROTOCOL+TEST_TRAFFIC의 서명 lab policy·secret·rate/lease/expiry를 요구한다."
+    },
+    {
+      "id": "FR-SNM-016",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.NOTIFY.ORIGINATOR",
+      "acceptance_ids": [
+        "AC-SNMP-004"
+      ],
+      "text": "Inform originator만 Response-PDU를 상관해 ack 수신, RTT, timeout/retry를 기록한다."
+    },
+    {
+      "id": "FR-SNM-017",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.AGENT.V1V2",
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-003"
+      ],
+      "text": "Mock agent는 v1의 GET/GETNEXT/SET과 v2c의 GET/GETNEXT/GETBULK/SET, scalar/table, type, access와 lexicographic walk를 제공한다. LEGACY_PROTOCOL+EXTERNAL_LISTENER의 서명 lab policy·client CIDR·secret·rate/lease/expiry를 요구한다."
+    },
+    {
+      "id": "FR-SNM-018",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.AGENT.V1V2",
+      "acceptance_ids": [
+        "AC-SNMP-003"
+      ],
+      "text": "Per-OID error/delay/drop/wrong type/changing counter/sequence fixture를 제공한다."
+    },
+    {
+      "id": "FR-SNM-019",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.AGENT.V1V2",
+      "acceptance_ids": [
+        "AC-SNMP-003"
+      ],
+      "text": "Community는 secret reference이고 client CIDR/rate/response size를 제한한다."
+    },
+    {
+      "id": "FR-SNM-020",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.AGENT.V1V2",
+      "acceptance_ids": [
+        "AC-SNMP-003"
+      ],
+      "text": "Restart 시 fixture state reset/persist 정책을 명시하고 증거화한다."
+    },
+    {
+      "id": "FR-SNM-021",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.AGENT.MIB_IMPORT",
+      "acceptance_ids": [
+        "AC-SNMP-003"
+      ],
+      "text": "승인된 MIB import와 conflict/provenance 표시를 제공한다."
+    },
+    {
+      "id": "FR-SNM-022",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SNMP.AGENT.V3",
+      "acceptance_ids": [
+        "AC-SNMP-006"
+      ],
+      "text": "V3 mock은 persistent engineID/boots/time, localization, USM/VACM, restart/timeliness negative AC를 모두 통과하기 전 experimental이다."
+    },
+    {
+      "id": "FR-FLO-001",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.V5",
+      "acceptance_ids": [
+        "AC-FLOW-001"
+      ],
+      "text": "NetFlow v5는 고정 record 전용 parser로 식별한다."
+    },
+    {
+      "id": "FR-FLO-002",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.V5",
+      "acceptance_ids": [
+        "AC-FLOW-001"
+      ],
+      "text": "Export time/uptime로 계산한 start/end와 원본 timestamp/counter를 함께 보존한다."
+    },
+    {
+      "id": "FR-FLO-003",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.V5",
+      "acceptance_ids": [
+        "AC-FLOW-001"
+      ],
+      "text": "`flow_sequence`는 승인 v5 format에 따라 이 export packet 이전까지 누적 export한 flow record 수를 나타내며 packet count가 아니다. Varying records/datagram에서 sequence/reset/wrap과 sampling/interface/direction/IPv4를 벤더 비종속 golden fixture로 검증한다."
+    },
+    {
+      "id": "FR-FLO-004",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.V9",
+      "acceptance_ids": [
+        "AC-FLOW-003"
+      ],
+      "text": "V9 template key는 `(listener_instance, wire_version, transport_protocol, exporter_source_address, exporter_source_port_or_session, collector_destination_address, collector_destination_port, source_id, template_id)`이며 template/options kind는 generation metadata다. 같은 ID의 새 정의는 이전 kind/definition을 대체하고 sequence ledger는 export packet 기준이다."
+    },
+    {
+      "id": "FR-FLO-005",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.IPFIX",
+      "acceptance_ids": [
+        "AC-FLOW-003"
+      ],
+      "text": "IPFIX template key는 `(listener_instance, wire_version, transport_protocol, exporter_source_address, exporter_source_port_or_session, collector_destination_address, collector_destination_port, observation_domain_id, template_id)`이며 kind는 generation metadata다. Sequence ledger는 선행 Data Record 기준이고 V9 state를 공유하지 않는다. UDP의 새 정의는 이전 kind/definition을 대체하며 reliable transport에서 required withdrawal 없는 differing redefinition은 exporter malfunction/ambiguous로 격리한다."
+    },
+    {
+      "id": "FR-FLO-006",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.V9",
+      "acceptance_ids": [
+        "AC-FLOW-003"
+      ],
+      "text": "V9에는 template withdrawal 의미를 부여하지 않는다. Refresh/expiry/redefinition/exporter reboot/session change만 generation으로 기록하고 새 data를 이전 generation schema로 해석하지 않는다."
+    },
+    {
+      "id": "FR-FLO-007",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.IPFIX",
+      "acceptance_ids": [
+        "AC-FLOW-003"
+      ],
+      "text": "IPFIX withdrawal은 O-02가 withdrawal을 지원한다고 승인한 transport에서만 적용한다. IPFIX/UDP는 refresh/expiry/redefinition/reboot로 관리하고 withdrawal로 해석하지 않으며, 지원 transport의 유효 withdrawal 후에는 새 template까지 data를 undecodable로 둔다."
+    },
+    {
+      "id": "FR-FLO-008",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.V9",
+      "acceptance_ids": [
+        "AC-FLOW-001"
+      ],
+      "text": "V9 data-before-template는 exporter/listener별 byte·datagram·Data FlowSet count·TTL hard limit 안에서 quarantine한다. Template 없이 record boundary/count를 추측하지 않고 decoded-record 상한은 template 해석 성공 뒤에만 적용한다. 늦은 template로 forensic 재해석해도 원래 `ORDER_VIOLATION`을 유지하고 eviction은 `TEMPLATE_MISSING` event를 만든다."
+    },
+    {
+      "id": "FR-FLO-009",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.IPFIX",
+      "acceptance_ids": [
+        "AC-FLOW-002"
+      ],
+      "text": "IPFIX data-before-template는 exporter/listener별 byte·message·Data Set count·TTL hard limit 안에서 quarantine한다. Template 없이 variable-length/padding의 record boundary/count를 추측하지 않고 decoded-record 상한은 template 해석 성공 뒤에만 적용한다. 늦은 template로 forensic 재해석해도 원래 `ORDER_VIOLATION`을 유지하고 eviction은 `TEMPLATE_MISSING` event를 만든다."
+    },
+    {
+      "id": "FR-FLO-010",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.IPFIX",
+      "acceptance_ids": [
+        "AC-FLOW-002"
+      ],
+      "text": "Options template, sampling metadata, enterprise bit/PEN, variable-length, reduced-size, unknown IE raw를 보존한다."
+    },
+    {
+      "id": "FR-FLO-011",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.FLOW.COLLECTOR.V9",
+      "acceptance_ids": [
+        "AC-FLOW-003"
+      ],
+      "text": "V9에서 동일 template ID를 쓰는 exporter/source ID/kind 간 cache 교차오염과 false gap을 금지하며, V9 cache를 IPFIX state와 공유하지 않는다."
+    },
+    {
+      "id": "FR-FLO-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FLOW.GENERATOR",
+      "acceptance_ids": [
+        "AC-FLOW-004"
+      ],
+      "text": "Generator는 v5 batch와 v9/IPFIX template/data/options/redefinition/reboot/sequence fixture를 제공한다. V9 withdrawal은 생성하지 않고, IPFIX withdrawal은 O-02가 승인한 지원 transport에서만 생성하며 IPFIX/UDP는 refresh/expiry fixture를 사용한다."
+    },
+    {
+      "id": "FR-FLO-013",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FLOW.GENERATOR",
+      "acceptance_ids": [
+        "AC-FLOW-004"
+      ],
+      "text": "Ledger는 datagram과 record count를 별도 기록하고 enterprise test sequence로 end-to-end 수량을 증명한다."
+    },
+    {
+      "id": "FR-FLO-014",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FLOW.GENERATOR",
+      "acceptance_ids": [
+        "AC-FLOW-004"
+      ],
+      "text": "Replay는 original timing/배속/fixed rate와 목적지 allowlist/hard cap을 가진다."
+    },
+    {
+      "id": "FR-FLO-015",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FLOW.GENERATOR.PCAP_REPLAY",
+      "acceptance_ids": [
+        "AC-FLOW-004"
+      ],
+      "text": "PCAPNG offline replay와 raw/normalized comparison을 제공한다."
+    },
+    {
+      "id": "FR-FLO-016",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.FLOW.VENDOR.AGGREGATION",
+      "acceptance_ids": [
+        "AC-FLOW-005"
+      ],
+      "text": "특정 벤더의 private Flow aggregation은 V1 unsupported다. 요구 시 format별 FR/decoder/fixture/interop AC를 새로 승인한다."
+    },
+    {
+      "id": "FR-NCF-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ],
+      "text": "SSH subsystem 830, 양측 hello, capability/session ID와 base:1.0/1.1을 협상한다."
+    },
+    {
+      "id": "FR-NCF-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ],
+      "text": "양측 `<hello>`는 협상 전이므로 항상 base:1.0 `]]>]]>` delimiter로 송수신한다. 두 hello가 모두 base:1.1을 광고한 뒤 첫 후속 message부터 chunked framing으로 전환하며, delimiter/chunk를 분할·병합·pipeline 가능한 독립 state machine으로 처리한다."
+    },
+    {
+      "id": "FR-NCF-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ],
+      "text": "get/get-config/close-session, subtree filter와 capability가 있는 XPath를 지원한다."
+    },
+    {
+      "id": "FR-NCF-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ],
+      "text": "Message-id correlation과 rpc-error type/tag/severity/app-tag/path/message/info를 구조화한다."
+    },
+    {
+      "id": "FR-NCF-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ],
+      "text": "DTD/external entity/network resolution을 금지하고 XML node/depth/attribute/text hard limit을 둔다."
+    },
+    {
+      "id": "FR-NCF-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ],
+      "text": "YANG module/revision/feature/deviation와 YANG Library hash를 inventory화하며 unknown namespace/raw XML을 보존한다."
+    },
+    {
+      "id": "FR-NCF-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.NOTIFICATION.RFC5277",
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ],
+      "text": "V1 notification은 RFC 5277 create-subscription이며 stream/filter/replay capability를 각각 기록한다. RFC 8639는 별 POST-V1 capability다."
+    },
+    {
+      "id": "FR-NCF-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "acceptance_ids": [
+        "AC-NCF-001",
+        "AC-SAF-001"
+      ],
+      "text": "V1 write는 server가 candidate와 confirmed-commit을 모두 광고하고 CONFIGURATION_CHANGE safety를 통과할 때만 Lab opt-in으로 노출한다."
+    },
+    {
+      "id": "FR-NCF-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "acceptance_ids": [
+        "AC-NCF-002"
+      ],
+      "text": "V1 candidate 경로는 `lock(candidate)→edit-config(candidate)→validate(지원 시)→confirmed-commit`만 사용하고 성공·실패·cancel 모두 `finally`에서 `unlock(candidate)`을 실행·증거화한다."
+    },
+    {
+      "id": "FR-NCF-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "acceptance_ids": [
+        "AC-NCF-002"
+      ],
+      "text": "Confirmed-commit timer/confirm/cancel-commit을 관리하고 Engine 종료 시 DUT timeout rollback을 검증한다."
+    },
+    {
+      "id": "FR-NCF-011",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "acceptance_ids": [
+        "AC-NCF-002"
+      ],
+      "text": "Candidate 실패는 적용 단계에 맞는 cancel-commit 또는 discard-changes와 unlock을 실행·기록한다."
+    },
+    {
+      "id": "FR-NCF-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "acceptance_ids": [
+        "AC-NCF-001"
+      ],
+      "text": "Validated exact YANG schema 또는 승인된 exact XML fixture가 없으면 임의 write를 차단한다."
+    },
+    {
+      "id": "FR-NCF-013",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.NETCONF.WRITE.RUNNING",
+      "acceptance_ids": [
+        "AC-NCF-002"
+      ],
+      "text": "Candidate가 없고 writable-running만 있으면 `lock(running)→edit-config(running)→verify/rollback→unlock` 경로만 사용하며 commit/discard-changes를 호출하지 않는다."
+    },
+    {
+      "id": "FR-NCF-014",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.NETCONF.WRITE.RUNNING",
+      "acceptance_ids": [
+        "AC-NCF-001",
+        "AC-NCF-002",
+        "AC-SAF-001"
+      ],
+      "text": "Writable-running은 OOB reachability, before snapshot, 승인·사전 검증된 exact rollback plan과 독립 Recovery Watchdog receipt 중 하나라도 없으면 wire 송신 전에 차단한다."
+    },
+    {
+      "id": "FR-NCF-015",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NETCONF.MOCK.SERVER",
+      "acceptance_ids": [
+        "AC-NCF-004"
+      ],
+      "text": "Mock은 hello/framing, schema-valid tree, datastore/lock, rpc reply/error/delay/notification을 제공하며 운영 agent로 사용하지 않는다."
+    },
+    {
+      "id": "FR-NCF-016",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE.REGULAR",
+      "acceptance_ids": [
+        "AC-NCF-001",
+        "AC-NCF-002",
+        "AC-SAF-001"
+      ],
+      "text": "Candidate regular commit은 OOB reachability, before snapshot, 사전 검증된 exact rollback과 독립 Recovery Watchdog receipt를 모두 요구하며 별도 고급 운영 정책 승인 전에는 구현·노출하지 않는다."
+    },
+    {
+      "id": "FR-FTP-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-001"
+      ],
+      "text": "FTP client는 LIST/upload/download/rename/delete/REST resume와 multi-line reply를 지원한다."
+    },
+    {
+      "id": "FR-FTP-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Passive가 기본이며 PASV/EPSV reply address 정책과 bounded per-run port pool을 사용한다."
+    },
+    {
+      "id": "FR-FTP-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Active mode에서 FTP client는 control connection의 local/client 주소를 PORT/EPRT에 광고하고, server fixture는 그 주소가 control connection의 remote/client 주소와 같은지 검증해 제3자 FTP bounce를 거부한다. NAT rewrite는 명시적으로 승인·서명된 NAT profile에서만 허용한다."
+    },
+    {
+      "id": "FR-FTP-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-001"
+      ],
+      "text": "Hash는 local byte stream hash이다. V1은 비고정 FTP HASH 확장에 의존하지 않으며, remote 일치는 재다운로드한 byte stream을 같은 알고리즘으로 검증한 경우에만 주장한다."
+    },
+    {
+      "id": "FR-FTP-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Upload는 temp name→크기/hash 검증→atomic publish 순서이며 실패 partial을 final name으로 노출하지 않는다."
+    },
+    {
+      "id": "FR-FTP-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-001"
+      ],
+      "text": "ASCII/image mode, byte count, reply, duration, retry와 partial 상태를 증거화한다."
+    },
+    {
+      "id": "FR-FTP-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Server는 user별 root/permission/quota/file-size/passive pool/client CIDR를 가진다."
+    },
+    {
+      "id": "FR-FTP-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Canonical path와 opened handle final path가 root 아래인지 모두 확인한다."
+    },
+    {
+      "id": "FR-FTP-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Reparse/junction, UNC/device path, reserved name, trailing dot/space와 ADS를 거부한다."
+    },
+    {
+      "id": "FR-FTP-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Anonymous/cleartext login은 기본 off이고 legacy opt-in, expiry와 감사가 필요하다."
+    },
+    {
+      "id": "FR-FTP-011",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTPS.EXPLICIT",
+      "acceptance_ids": [
+        "AC-FILE-003"
+      ],
+      "text": "Explicit FTPS만 optional capability로 제공하며 implicit 990은 unsupported(v1)다."
+    },
+    {
+      "id": "FR-FTP-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Server control state machine은 bounded line/reply/idle limit 아래 `USER/PASS`, `SYST`, `FEAT`, `TYPE`, `PWD/CWD`, `NOOP`, `QUIT`와 command-before-auth/invalid-sequence 오류를 처리하며 user session·data transfer state를 분리한다."
+    },
+    {
+      "id": "FR-FTP-013",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Server는 bounded passive pool의 PASV/EPSV와 명시 opt-in active PORT/EPRT를 지원한다. Active address는 control remote/client identity와 일치해야 하고 NAT profile 예외 외 제3자 FTP bounce를 거부하며 transfer당 data connection을 하나만 소비한다."
+    },
+    {
+      "id": "FR-FTP-014",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Server는 `LIST`, `NLST`, `RETR`, `STOR`, `REST`, `RNFR/RNTO`, `DELE`의 permission/path/quota/offset 상태를 구현한다. STOR는 temp→size/hash→atomic publish이고 실패·cancel·disconnect의 partial과 passive lease를 회수한다."
+    },
+    {
+      "id": "FR-FTP-015",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ],
+      "text": "Server ledger는 control reply sequence, authenticated user reference, command, canonical/opened path, data endpoints/mode, REST offset, byte/hash, result와 cleanup을 저장하고 raw secret은 남기지 않는다."
+    },
+    {
+      "id": "FR-TFT-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-004"
+      ],
+      "text": "Client는 RRQ/WRQ octet mode, retransmission, timeout과 error PDU를 구현한다. RRQ 수신은 final path와 같은 volume의 temp file에 기록해 byte/hash를 검증한 뒤 atomic rename하고 실패·cancel·timeout의 temp를 회수한다."
+    },
+    {
+      "id": "FR-TFT-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-004"
+      ],
+      "text": "Client는 최초 요청 후 협상된 server/local TID만 허용하고 unknown TID에 protocol error를 보낸다."
+    },
+    {
+      "id": "FR-TFT-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-004"
+      ],
+      "text": "Client는 blksize/timeout/tsize OACK와 option fallback을 지원한다."
+    },
+    {
+      "id": "FR-TFT-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-004"
+      ],
+      "text": "Client는 duplicate DATA/ACK, loss, block wrap와 exact-block-size 파일의 final zero-byte block을 처리한다."
+    },
+    {
+      "id": "FR-TFT-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-005"
+      ],
+      "text": "Server root는 FTP와 같은 Windows path hardening, overwrite/size/quota 정책을 사용한다. WRQ 수신은 final path와 같은 volume의 temp file에 기록해 size/hash를 검증한 뒤 atomic rename하고 실패·cancel·disconnect의 temp를 회수한다."
+    },
+    {
+      "id": "FR-TFT-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-004"
+      ],
+      "text": "Client transfer ledger는 endpoints/TID/block/retry/OACK/byte count와 local stream hash를 저장한다. WRQ의 remote hash 일치는 server의 독립 readback이나 재다운로드 byte를 같은 알고리즘으로 검증한 경우에만 주장한다."
+    },
+    {
+      "id": "FR-TFT-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-005",
+        "AC-WIN-001"
+      ],
+      "text": "Server dynamic TID와 temporary firewall lease를 run-scoped로 회수한다."
+    },
+    {
+      "id": "FR-TFT-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.CLIENT",
+      "acceptance_ids": [
+        "AC-FILE-004"
+      ],
+      "text": "Client benchmark profile은 blksize, file-size, rate, concurrency와 duration을 독립 고정해 manifest에 저장한다."
+    },
+    {
+      "id": "FR-TFT-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-005"
+      ],
+      "text": "Server는 RRQ/WRQ octet mode, bounded retransmission/timeout과 error PDU를 구현한다."
+    },
+    {
+      "id": "FR-TFT-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-005"
+      ],
+      "text": "Server는 요청별 새 local TID를 할당하고 협상된 client TID만 허용하며 unknown TID에 protocol error를 보낸다."
+    },
+    {
+      "id": "FR-TFT-011",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-005"
+      ],
+      "text": "Server는 blksize/timeout/tsize OACK, option fallback과 profile hard limit을 적용한다."
+    },
+    {
+      "id": "FR-TFT-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-005"
+      ],
+      "text": "Server는 duplicate DATA/ACK, loss, block wrap와 exact-block-size 파일의 final zero-byte block을 처리한다."
+    },
+    {
+      "id": "FR-TFT-013",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-005"
+      ],
+      "text": "Server transfer ledger는 client/server endpoints와 TID, block, retry, OACK, final hash, path-policy decision을 저장한다."
+    },
+    {
+      "id": "FR-TFT-014",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "acceptance_ids": [
+        "AC-FILE-005"
+      ],
+      "text": "Server benchmark profile은 blksize, file-size, rate, concurrency와 duration을 독립 고정해 manifest에 저장한다."
+    },
+    {
+      "id": "FR-NTP-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NTP.CLIENT",
+      "acceptance_ids": [
+        "AC-NTP-001"
+      ],
+      "text": "NTPv4 query는 four timestamps, offset/delay, stratum/leap/reference/root delay/dispersion과 KoD를 검증한다."
+    },
+    {
+      "id": "FR-NTP-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NTP.CLIENT",
+      "acceptance_ids": [
+        "AC-NTP-001"
+      ],
+      "text": "Originate 일치, invalid/zero timestamp, unsynchronized, era boundary를 구분한다."
+    },
+    {
+      "id": "FR-NTP-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NTP.CLIENT",
+      "acceptance_ids": [
+        "AC-NTP-001"
+      ],
+      "text": "Sample raw와 median을 저장하며 고정 timestamp unit oracle과 calibrated scheduler jitter 식을 사용한다."
+    },
+    {
+      "id": "FR-NTP-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NTP.CLIENT",
+      "acceptance_ids": [
+        "AC-NTP-001"
+      ],
+      "text": "Host clock과 W32Time 설정을 어떤 NTP test에서도 변경하지 않는다."
+    },
+    {
+      "id": "FR-NTP-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NTP.RESPONDER",
+      "acceptance_ids": [
+        "AC-NTP-001"
+      ],
+      "text": "Responder는 virtual clock으로 offset/drift/jitter/stratum/leap/KoD/delay/drop/malformed를 주입한다."
+    },
+    {
+      "id": "FR-NTP-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NTP.RESPONDER",
+      "acceptance_ids": [
+        "AC-WIN-001"
+      ],
+      "text": "UDP/123 사용은 Service 여부와 무관하며 W32Time/owner/excluded range/firewall을 preflight하고 충돌 service를 중지하지 않는다."
+    },
+    {
+      "id": "FR-NTP-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NTP.RESPONDER",
+      "acceptance_ids": [
+        "AC-SAF-001"
+      ],
+      "text": "Responder는 lab NIC/client CIDR/rate/lease를 강제해 amplification을 방지한다."
+    },
+    {
+      "id": "FR-NTP-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NTP.RESPONDER",
+      "acceptance_ids": [
+        "AC-NTP-001"
+      ],
+      "text": "NTS와 host clock discipline은 unsupported(v1)로 표시한다."
+    },
+    {
+      "id": "FR-TAC-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-TAC-001"
+      ],
+      "text": "Server는 authentication, authorization, accounting을 독립 state/action으로 처리한다."
+    },
+    {
+      "id": "FR-TAC-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-TAC-001"
+      ],
+      "text": "V1 auth type은 ASCII, PAP와 ASCII multi-round GETUSER/GETPASS/GETDATA다. CHAP/MSCHAP/ARAP은 unsupported(v1)다."
+    },
+    {
+      "id": "FR-TAC-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-AAA-002"
+      ],
+      "text": "TCP connection과 protocol session을 분리하고 session ID, sequence, version/flags/length를 검증한다."
+    },
+    {
+      "id": "FR-TAC-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-AAA-002"
+      ],
+      "text": "Single-connection mode의 동시 session multiplex, continuation, idle/reconnect를 ledger에 기록한다."
+    },
+    {
+      "id": "FR-TAC-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-TAC-001"
+      ],
+      "text": "Client별 source binding/secret와 user/group/service/privilege/command/argument ordered policy를 지원한다."
+    },
+    {
+      "id": "FR-TAC-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-TAC-001"
+      ],
+      "text": "Authn 성공이 authz 우회가 되지 않으며 matched rule과 deterministic decision trace를 저장한다."
+    },
+    {
+      "id": "FR-TAC-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-AAA-002"
+      ],
+      "text": "Accounting start/stop/watchdog, duplicate/missing/delay와 session correlation을 제공한다."
+    },
+    {
+      "id": "FR-TAC-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-AAA-002"
+      ],
+      "text": "Mid-session disconnect, wrong secret/sequence/length, delay/drop/server error/fallback fixture를 제공한다."
+    },
+    {
+      "id": "FR-TAC-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-SEC-001"
+      ],
+      "text": "Shared secret/password는 평문 저장하지 않고 TACACS+ 보호를 현대적 암호화로 표현하지 않는다."
+    },
+    {
+      "id": "FR-TAC-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.SERVER",
+      "acceptance_ids": [
+        "AC-SAF-001"
+      ],
+      "text": "AAA server는 AAA_DECISION+LEGACY_PROTOCOL+EXTERNAL_LISTENER class와 client/rate/lease를 요구한다."
+    },
+    {
+      "id": "FR-TAC-011",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.TACACS.GENERATOR",
+      "acceptance_ids": [
+        "AC-TAC-002"
+      ],
+      "text": "Test client는 지원 authn/authz/acct, count/session rate와 deterministic ledger를 생성한다."
+    },
+    {
+      "id": "FR-RAD-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-001"
+      ],
+      "text": "Access-Request/Accept/Reject/Challenge와 Accounting-Request/Response를 지원한다."
+    },
+    {
+      "id": "FR-RAD-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-001"
+      ],
+      "text": "Dictionary/VSA는 version/hash/provenance를 가지며 unknown AVP의 order/type/raw를 보존한다."
+    },
+    {
+      "id": "FR-RAD-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-002"
+      ],
+      "text": "Access-Request Request Authenticator는 random nonce이므로 길이/duplicate만 진단하고 자체 MAC처럼 검증하지 않는다."
+    },
+    {
+      "id": "FR-RAD-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-002"
+      ],
+      "text": "기본 Access-Request profile은 유효한 Message-Authenticator를 필수로 검증한다. 유효한 attribute는 packet 내 위치와 무관하게 수용한다. 누락/invalid는 policy·decision·accounting 전에 조용히 폐기해 response를 보내지 않고 rate-limited redacted audit만 남긴다. 누락 허용은 서명된 legacy negative-test policy가 client CIDR, 이유와 expiry를 고정한 경우뿐이며 invalid는 예외가 아니다."
+    },
+    {
+      "id": "FR-RAD-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-002"
+      ],
+      "text": "Server는 Accounting-Request Request Authenticator와 request Message-Authenticator를 packet code별 알고리즘으로 검증하고, 자신이 생성하는 response의 Response Authenticator와 요구되는 Message-Authenticator를 계산한다. 수신 response 검증은 generator의 FR-RAD-016이 소유한다."
+    },
+    {
+      "id": "FR-RAD-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-002"
+      ],
+      "text": "Authenticator 결과는 `VALID`, `INVALID`, `NOT_PRESENT`, `NOT_REQUIRED`, `UNVERIFIABLE_BY_DESIGN`으로 구분한다."
+    },
+    {
+      "id": "FR-RAD-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-AAA-002"
+      ],
+      "text": "`(client, code, identifier, request-authenticator)`와 packet별 identity로 bounded duplicate cache를 유지한다."
+    },
+    {
+      "id": "FR-RAD-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-AAA-002"
+      ],
+      "text": "Duplicate/retry가 policy나 accounting ledger를 두 번 반영하지 않게 한다."
+    },
+    {
+      "id": "FR-RAD-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-001"
+      ],
+      "text": "Access-Challenge State round-trip과 PAP/CHAP 범위, EAP opaque pass-through를 명시한다."
+    },
+    {
+      "id": "FR-RAD-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-AAA-002"
+      ],
+      "text": "Primary/secondary delay/failover와 accounting start/interim/stop retransmit를 trace한다."
+    },
+    {
+      "id": "FR-RAD-011",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-001"
+      ],
+      "text": "Ordered policy는 client/user/NAS/service/AVP predicate와 deterministic decision trace를 가진다."
+    },
+    {
+      "id": "FR-RAD-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-SAF-001"
+      ],
+      "text": "Server는 client source/secret/rate/lease와 AAA_DECISION+LEGACY_PROTOCOL+EXTERNAL_LISTENER class를 요구한다."
+    },
+    {
+      "id": "FR-RAD-013",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.GENERATOR",
+      "acceptance_ids": [
+        "AC-RAD-001",
+        "AC-RAD-002"
+      ],
+      "text": "Generator는 기본 Access-Request마다 유효한 Message-Authenticator를 포함하고 dictionary-aware request, seed/count/rate, duplicate/challenge/accounting ledger를 제공한다. Legacy 누락 fixture는 승인된 negative-test policy에서만 생성한다."
+    },
+    {
+      "id": "FR-RAD-014",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.COA.ORIGINATOR",
+      "acceptance_ids": [
+        "AC-RAD-003"
+      ],
+      "text": "CoA/Disconnect originator는 요청 송신과 ACK/NAK 상관, packet별 authenticator와 replay/duplicate negative AC 통과 후에만 노출한다. Receiver 역할은 별 future capability이며 이 capability에 포함하지 않는다."
+    },
+    {
+      "id": "FR-RAD-015",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.SERVER",
+      "acceptance_ids": [
+        "AC-RAD-002"
+      ],
+      "text": "O-02가 `draft-ietf-radext-deprecating-radius-10` exact snapshot/hash를 승인한 strict RADIUS/UDP profile에서 server는 모든 Access-Request 응답인 Access-Accept/Reject/Challenge/Protocol-Error에 유효한 Message-Authenticator를 첫 attribute로 넣고 그 뒤 Response Authenticator를 계산한다."
+    },
+    {
+      "id": "FR-RAD-016",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.RADIUS.GENERATOR",
+      "acceptance_ids": [
+        "AC-RAD-002"
+      ],
+      "text": "Strict NAS generator는 원 요청·shared secret으로 Response Authenticator를 먼저 검증한 뒤 Access-Accept/Reject/Challenge/Protocol-Error의 Message-Authenticator 존재와 값을 검증한다. 어느 하나라도 missing/invalid면 조용히 폐기하고 같은 logical pending request의 identifier, attempt와 절대 retransmission deadline을 변경하지 않으며, 둘 다 유효하면 Message-Authenticator attribute 위치가 첫 번째가 아니어도 수용한다."
+    },
+    {
+      "id": "FR-NMS-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.INVENTORY",
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ],
+      "text": "V1 inventory는 device/endpoint/profile/capability snapshot 조회·검색만 제공한다."
+    },
+    {
+      "id": "FR-NMS-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.INVENTORY",
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ],
+      "text": "Inventory bulk action은 backend가 구현한 안전 action만 capability-driven으로 노출한다."
+    },
+    {
+      "id": "FR-NMS-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.STATUS",
+      "acceptance_ids": [
+        "AC-NMS-002"
+      ],
+      "text": "KPI별 source와 normalization rule을 profile에 pin한다."
+    },
+    {
+      "id": "FR-NMS-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.STATUS",
+      "acceptance_ids": [
+        "AC-NMS-002"
+      ],
+      "text": "동등성 mapping 없는 SNMP→NETCONF→SSH fallback을 금지한다."
+    },
+    {
+      "id": "FR-NMS-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.STATUS",
+      "acceptance_ids": [
+        "AC-NMS-002"
+      ],
+      "text": "Source 변경은 새 health series와 audit event를 만들고 과거 값과 연속인 것처럼 연결하지 않는다."
+    },
+    {
+      "id": "FR-NMS-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.STATUS",
+      "acceptance_ids": [
+        "AC-NMS-002"
+      ],
+      "text": "Poller는 run/lease 범위, interval/budget와 stale 상태를 가지며 24x7 mode는 기본 off다."
+    },
+    {
+      "id": "FR-NMS-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.ALARM",
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ],
+      "text": "Syslog/Trap/NETCONF notification을 device/time/source/raw linkage가 있는 alarm으로 정규화한다."
+    },
+    {
+      "id": "FR-NMS-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.ALARM",
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ],
+      "text": "Dedup key/window로 반복 alarm을 묶되 원본 event와 count를 보존한다."
+    },
+    {
+      "id": "FR-NMS-009",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.ALARM",
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ],
+      "text": "Alarm은 active/cleared/severity/first/last/stale을 구분하고 multi-user assign은 제공하지 않는다."
+    },
+    {
+      "id": "FR-NMS-010",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.NMS.TIMELINE",
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ],
+      "text": "같은 `(engine_instance_id, monotonic_epoch_id)` 안에서는 receive monotonic으로 장비 상태, alarm, collector health와 run action을 정렬한다. Epoch/host가 다르면 monotonic 값을 비교하지 않고 UTC receive time+clock uncertainty와 stable tie-break sequence로 표시하며 순서 불확실성을 보존한다."
+    },
+    {
+      "id": "FR-NMS-011",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.NMS.TOPOLOGY",
+      "acceptance_ids": [
+        "AC-NMS-003"
+      ],
+      "text": "Topology/discovery만 이 capability의 범위이며 구현·검증 전 UI에서 완전히 숨긴다. Multi-user assign은 별 capability/FR이 승인되기 전 비목표이고 모든 UI/API에서 숨긴다."
+    },
+    {
+      "id": "FR-SCN-001",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SCENARIO.DSL.SAFE",
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ],
+      "text": "YAML canonical source와 JSON Schema의 필수 `schema_version`을 사용한다."
+    },
+    {
+      "id": "FR-SCN-002",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SCENARIO.DSL.SAFE",
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ],
+      "text": "임의 Python/shell/eval/Jinja code 실행을 금지하고 제한된 변수 경로/JMESPath subset만 허용한다."
+    },
+    {
+      "id": "FR-SCN-003",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.SCENARIO.SAFETY.GATE",
+      "acceptance_ids": [
+        "AC-SAF-001"
+      ],
+      "text": "Engine이 resource/action의 safety class를 도출해 집합 합성하고 선언 누락을 validation error로 만든다."
+    },
+    {
+      "id": "FR-SCN-004",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.SCENARIO.SAFETY.GATE",
+      "acceptance_ids": [
+        "AC-SAF-001"
+      ],
+      "text": "승인 후 scenario/parameter/inventory/policy/fixture hash가 바뀌면 전체 승인을 무효화한다."
+    },
+    {
+      "id": "FR-SCN-005",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SCENARIO.RUNNER.CORE",
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ],
+      "text": "setup/steps/assertions/cleanup과 sequence/parallel/event.await를 지원한다."
+    },
+    {
+      "id": "FR-SCN-006",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.SCENARIO.EXECUTION.BOUNDS",
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ],
+      "text": "for_each/branch/step/run timeout과 최대 개수를 schema hard limit으로 둔다."
+    },
+    {
+      "id": "FR-SCN-007",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SCENARIO.RUNNER.CORE",
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ],
+      "text": "Retry는 allowlisted 오류, max attempts, backoff/jitter를 가지며 비멱등 action은 기본 no-retry다."
+    },
+    {
+      "id": "FR-SCN-008",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SCENARIO.RECOVERY.CLEANUP",
+      "acceptance_ids": [
+        "AC-SCN-002"
+      ],
+      "text": "Cancel/crash에도 durable compensation journal의 결정/원장 commit을 idempotency key별 exactly-once 처리하고 외부 부작용은 postcondition 기반으로 수렴시킨 뒤 cleanup/flush 결과와 terminal 상태를 원자 commit한다. Mandatory rollback/cleanup 실패·unknown은 PASS를 금지하며 `continue_on_error`는 후속 cleanup 실행만 계속하고 실패를 성공으로 바꾸지 않는다."
+    },
+    {
+      "id": "FR-SCN-009",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.SCENARIO.EVENT.MATCHER",
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ],
+      "text": "Event matcher는 source/window/collector health와 count/sequence/within을 저장한다."
+    },
+    {
+      "id": "FR-SCN-010",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.SCENARIO.EXECUTION.BOUNDS",
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ],
+      "text": "Regex 길이/실행시간, YAML alias/nesting과 표현식 비용을 제한한다."
+    },
+    {
+      "id": "FR-SCN-011",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SCENARIO.VERSION.SNAPSHOT",
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ],
+      "text": "Scenario save는 immutable version/hash를 만들고 실행은 inventory/effective-config snapshot을 고정한다."
+    },
+    {
+      "id": "FR-SCN-012",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SCENARIO.CAPABILITY.GATE",
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ],
+      "text": "Capability가 absent/unsupported면 step은 schema 정책에 따라 preflight 차단 또는 NOT_APPLICABLE이며 성공으로 합산하지 않는다."
+    },
+    {
+      "id": "FR-API-001",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.CORE.LOCAL.API",
+      "acceptance_ids": [
+        "AC-API-001"
+      ],
+      "text": "Engine `/v1`은 loopback에만 bind하고 interactive UI/CLI에는 process-lifetime bootstrap token과 protected inherited channel을, Service에는 TLS client credential과 local ACL을 사용한다. 인증 실패는 resource 존재 여부를 노출하지 않는다."
+    },
+    {
+      "id": "FR-API-002",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.CORE.LOCAL.API",
+      "acceptance_ids": [
+        "AC-API-001"
+      ],
+      "text": "생성·transition·commit은 `Idempotency-Key`, expected state/project version CAS와 `request_id`를 강제하고 retry가 새 부작용을 만들지 않으며 stale version은 mutation 없는 409/audit다."
+    },
+    {
+      "id": "FR-API-003",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.CORE.LOCAL.API",
+      "acceptance_ids": [
+        "AC-API-001"
+      ],
+      "text": "Run/session/event list와 long job은 opaque cursor/max 200을 사용하고 WebSocket은 control/error/assertion을 유실하지 않으면서 bulk update만 bounded sampling한다."
+    },
+    {
+      "id": "FR-API-004",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.CORE.LOCAL.API",
+      "acceptance_ids": [
+        "AC-API-001"
+      ],
+      "text": "Run approve/reject/cancel, inventory import dry-run/commit과 listener/session lifecycle은 §12.5 및 resource ownership을 그대로 투영한다. Approval/import commit은 binding/preview hash와 CAS가 일치할 때만 적용하고 API error는 §17 error model과 lossless 대응한다."
+    },
+    {
+      "id": "FR-API-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.CORE.COMMAND.CLI",
+      "acceptance_ids": [
+        "AC-API-002"
+      ],
+      "text": "CLI는 인증된 Local API만 호출하고 repository·socket·vault를 직접 열지 않는다. 문서화된 command/exit-code/idempotency/request-id를 contract test로 고정하며 pause/resume, 일반 결과 비교와 bundle 외 export command를 제공하지 않는다."
+    },
+    {
+      "id": "FR-TRC-001",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.CORE.TRACEABILITY",
+      "acceptance_ids": [
+        "AC-TRC-001"
+      ],
+      "text": "Traceability YAML은 모든 FR의 priority/target/capability/AC와 capability의 finite action profile을 단일 원장으로 유지한다. 각 executable acceptance case는 정확히 한 `(acceptance_id, capability_id, action_profile_id)` result key와 `verifies: [FR-…]`를 선언한다. CI는 capability 하나당 정확히 한 역할·target_release, action-profile별 독립 verdict, matrix FR exact set, acceptance_id exact union, 모든 `(FR, acceptance_id, capability_id)` edge의 case coverage, FR/CAP/AC 중복·dangling 0과 §30 집계를 문서·manifest·DoD·Codex gate와 대조한다."
+    },
+    {
+      "id": "FR-TRC-002",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.CORE.PROTOCOL.BASELINE",
+      "acceptance_ids": [
+        "AC-TRC-002"
+      ],
+      "text": "`docs/protocol-baseline.yaml`은 adapter별 규범 RFC/공개 errata/version/hash/적용 조항/vendor deviation/독립 oracle snapshot과 owner 승인을 고정하며 O-02 미결정 adapter를 unsupported로 유지한다."
+    },
+    {
+      "id": "FR-PLT-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.PLATFORM.RUNTIME",
+      "acceptance_ids": [
+        "AC-PLT-001"
+      ],
+      "text": "UI/Engine/worker/storage/CLI를 CPython 3.12 x64 Windows process로 실행한다. V1은 Windows Service와 Recovery Watchdog를 포함하지 않는다."
+    },
+    {
+      "id": "FR-PLT-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.PLATFORM.RUNTIME",
+      "acceptance_ids": [
+        "AC-PLT-001"
+      ],
+      "text": "Linux VM/WSL/container/remote Linux daemon을 제품 runtime dependency로 금지한다."
+    },
+    {
+      "id": "FR-PLT-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.PLATFORM.RUNTIME",
+      "acceptance_ids": [
+        "AC-PLT-001"
+      ],
+      "text": "FreeRADIUS/tac_plus VM은 선택적 release interop oracle로만 허용한다."
+    },
+    {
+      "id": "FR-PLT-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.PLATFORM.RUNTIME",
+      "acceptance_ids": [
+        "AC-PLT-001"
+      ],
+      "text": "사용자 기준 Windows 11 x64에서 portable one-dir/ZIP의 offline 실행을 검증한다. 다른 edition은 best-effort smoke 결과를 명시한다."
+    },
+    {
+      "id": "FR-PLT-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.PLATFORM.RUNTIME",
+      "acceptance_ids": [
+        "AC-PLT-001"
+      ],
+      "text": "Python/Qt/native dependency를 portable bundle에 포함하고 Windows 선택 기능을 핵심 stack으로 사용하지 않는다."
+    },
+    {
+      "id": "FR-ISO-001",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WORKER.PROCESS.ISOLATION",
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ],
+      "text": "외부 입력 parser와 고부하 collector는 bounded worker process에서 실행하고 Engine in-process에는 serialized trusted internal value만 전달한다."
+    },
+    {
+      "id": "FR-ISO-002",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WORKER.PROCESS.ISOLATION",
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ],
+      "text": "Engine root Windows Job Object는 storage/protocol/CPU worker와 모든 descendant를 포함해 CPU, job committed-memory, active-process, process-tree, `KILL_ON_JOB_CLOSE`, no-breakaway를 강제한다. Handle 수는 Job limit이라 하지 않고 Supervisor threshold 초과 시 해당 protocol Job을 종료한다."
+    },
+    {
+      "id": "FR-ISO-003",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WORKER.SUPERVISION",
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ],
+      "text": "Supervisor는 heartbeat/generation/restart/incomplete event와 process별 memory/handle 수·증가율을 증거화한다."
+    },
+    {
+      "id": "FR-ISO-004",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WORKER.PROCESS.ISOLATION",
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ],
+      "text": "종료 보장 없는 blocking call은 thread가 아니라 root Job에 속한 전용 process에서 실행한다."
+    },
+    {
+      "id": "FR-ISO-005",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.WORKER.PROCESS.ISOLATION",
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ],
+      "text": "Python thread 강제 종료를 금지하고 deadline 초과 process tree만 Job Object로 종료한다."
+    },
+    {
+      "id": "FR-ISO-006",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WORKER.PRIVILEGE.BOUNDARY",
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ],
+      "text": "Parser worker는 per-worker AppContainer 또는 deny-only restricted token, unique SID, low integrity와 최소 filesystem/network capability로 실행한다. Engine/UI/API pipe·workspace DB·vault·elevated-helper 및 다른 worker object의 DACL은 worker SID를 거부하고, inherited handle allowlist와 exact brokered socket만 전달한다. Job Object는 resource/lifecycle 경계일 뿐 security boundary로 간주하지 않는다."
+    },
+    {
+      "id": "FR-SEC-001",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "capability_id": "CAP.SECURITY.REDACTION.TYPED",
+      "acceptance_ids": [
+        "AC-SEC-001"
+      ],
+      "text": "Secret field를 typed metadata로 표시해 log/serialization/export 공통 redaction을 적용한다."
+    },
+    {
+      "id": "FR-SEC-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SECURITY.VAULT.INTERACTIVE",
+      "acceptance_ids": [
+        "AC-SEC-002"
+      ],
+      "text": "Interactive vault는 DPAPI CurrentUser/승인 Credential Manager를 사용한다."
+    },
+    {
+      "id": "FR-SEC-003",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.SECURITY.VAULT.SERVICE",
+      "acceptance_ids": [
+        "AC-SEC-002"
+      ],
+      "text": "Service vault는 전용 identity CurrentUser를 기본으로 하고 LocalMachine fallback에 service SID DACL을 강제한다."
+    },
+    {
+      "id": "FR-SEC-004",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.SECURITY.VAULT.SERVICE",
+      "acceptance_ids": [
+        "AC-SEC-002"
+      ],
+      "text": "LocalService 원격 identity 한계를 preflight하고 SMB/SSPI profile을 거부한다."
+    },
+    {
+      "id": "FR-SEC-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SECURITY.EVIDENCE.PROTECTION",
+      "acceptance_ids": [
+        "AC-SEC-001"
+      ],
+      "text": "Secret-bearing raw는 AES-256-GCM과 DPAPI-wrapped data key로 암호화한다."
+    },
+    {
+      "id": "FR-SEC-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SECURITY.EVIDENCE.PROTECTION",
+      "acceptance_ids": [
+        "AC-SEC-001"
+      ],
+      "text": "Secret decrypt/view/export를 권한·목적·만료·감사에 결합한다."
+    },
+    {
+      "id": "FR-SEC-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.SECURITY.EVIDENCE.PROTECTION",
+      "acceptance_ids": [
+        "AC-SEC-001"
+      ],
+      "text": "Crash/diagnostic/clipboard/default export에서 secret canary 0건을 요구한다."
+    },
+    {
+      "id": "FR-PERF-001",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "acceptance_ids": [
+        "AC-PERF-001"
+      ],
+      "text": "모든 benchmark counter는 §8.4의 host/provider/version/interface/direction/unit/filter/interval/epoch envelope와 evidence-profile requirement를 저장하며 transport와 semantic chain을 분리한다."
+    },
+    {
+      "id": "FR-PERF-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "acceptance_ids": [
+        "AC-PERF-001"
+      ],
+      "text": "`U7-155H-32G-LAB` benchmark는 같은 PC의 독립 generator process로 도구 자체 수용량을 측정한다. 외부 generator host 결과는 선택 확장으로 구분하며 same-host 결과를 NIC/DUT 최대 성능으로 표현하지 않는다."
+    },
+    {
+      "id": "FR-PERF-003",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "acceptance_ids": [
+        "AC-PERF-002"
+      ],
+      "text": "Flow datagram/s와 record/s benchmark를 독립 profile로 모두 실행한다."
+    },
+    {
+      "id": "FR-PERF-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "acceptance_ids": [
+        "AC-PERF-001"
+      ],
+      "text": "한 host에서는 같은 unit/filter/interval/monotonic epoch stage만 직접 대조한다. Cross-host stage는 monotonic epoch를 서로 비교하지 않고 공통 measurement window/sequence, signed phase marker와 wall offset/uncertainty가 O-04 bound 안인 구간만 대조한다. 승인 cardinality transform 없는 이종 unit 등식을 금지하며 required counter/window uncertainty만 INCONCLUSIVE, optional unknown은 경고, not_applicable은 판정에서 제외한다."
+    },
+    {
+      "id": "FR-PERF-005",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "acceptance_ids": [
+        "AC-PERF-001"
+      ],
+      "text": "Benchmark는 Windows build/power mode, 155H CPU, RAM 32 GB, SSD/NIC, message/record 크기, template mix, raw 저장·UI 상태를 manifest에 고정한다."
+    },
+    {
+      "id": "FR-PERF-006",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "acceptance_ids": [
+        "AC-PERF-001"
+      ],
+      "text": "§18의 보수 목표를 못 맞추면 원인과 실제 안정 수치를 기록하고 해당 성능 profile을 미지원으로 표시한다. 기능 성공을 위해 측정 결과를 숨기거나 loss를 0으로 간주하지 않는다."
+    },
+    {
+      "id": "FR-PERF-007",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "acceptance_ids": [
+        "AC-PERF-002"
+      ],
+      "text": "NETCONF, AAA, TFTP는 각각 rate, concurrency, duration을 독립 profile 축으로 실행하며 한 축의 통과를 다른 축이나 protocol 통과로 대체하지 않는다."
+    },
+    {
+      "id": "FR-PERF-008",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "acceptance_ids": [
+        "AC-PERF-002"
+      ],
+      "text": "Mixed soak은 §18.2의 고정 rate/message-size/template/2시간 vector로 실행하고 protocol별 drop, queue, CPU, RAM, disk와 UI 응답을 함께 판정한다."
+    },
+    {
+      "id": "FR-PKG-001",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.PACKAGE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "조직 배포가 필요할 때 code-signed main MSI와 선택 Service package를 제공한다."
+    },
+    {
+      "id": "FR-PKG-002",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.PACKAGE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "Internet 없는 install/repair/run/uninstall bundle과 hash를 제공한다."
+    },
+    {
+      "id": "FR-PKG-003",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.PACKAGE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "Release가 pin한 Windows edition/build의 clean/GPO/locale/IPv4/IPv6 matrix를 통과한다."
+    },
+    {
+      "id": "FR-PKG-004",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.PACKAGE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "Upgrade 전 writer drain/backup/migration을 수행하고 실패 시 원본을 유지한다."
+    },
+    {
+      "id": "FR-PKG-005",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.PACKAGE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "Uninstall은 app-owned service/rule만 제거하고 project/vault는 기본 보존한다."
+    },
+    {
+      "id": "FR-PKG-006",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.WIN.PACKAGE",
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ],
+      "text": "Unsupported OS/architecture를 설치 전 명시하고 묵시적 best-effort 지원을 하지 않는다."
+    },
+    {
+      "id": "FR-LIC-001",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.SUPPLY.SBOM",
+      "acceptance_ids": [
+        "AC-LIC-001"
+      ],
+      "text": "실제 배포물에서 binary/config/schema/data/driver 목록과 hash를 생성한다."
+    },
+    {
+      "id": "FR-LIC-002",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.SUPPLY.SBOM",
+      "acceptance_ids": [
+        "AC-LIC-001"
+      ],
+      "text": "승인 SBOM/NOTICE/license/redistribution 목록과 실제 설치물을 byte/hash 기준 대조한다."
+    },
+    {
+      "id": "FR-LIC-003",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.SUPPLY.SBOM",
+      "acceptance_ids": [
+        "AC-LIC-001"
+      ],
+      "text": "Vendor MIB/YANG/dictionary와 packet driver 재배포 승인을 별도 기록한다."
+    },
+    {
+      "id": "FR-LIC-004",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "capability_id": "CAP.SUPPLY.SBOM",
+      "acceptance_ids": [
+        "AC-LIC-001"
+      ],
+      "text": "CVE 예외는 owner/expiry/mitigation을 가진다."
+    },
+    {
+      "id": "FR-UI-001",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.UI.SHELL.NAVIGATION",
+      "acceptance_ids": [
+        "AC-UI-001"
+      ],
+      "text": "UI는 build capability manifest로 navigation/action을 구성한다."
+    },
+    {
+      "id": "FR-UI-002",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.UI.SAFE.EXPOSURE",
+      "acceptance_ids": [
+        "AC-UI-001"
+      ],
+      "text": "미구현 기능, NMS topology/assign과 Run pause/resume을 숨긴다."
+    },
+    {
+      "id": "FR-UI-003",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.UI.VIEWER.STATE",
+      "acceptance_ids": [
+        "AC-UI-001"
+      ],
+      "text": "Viewer의 Paused display를 ingest/run 상태와 분리한다."
+    },
+    {
+      "id": "FR-UI-004",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "capability_id": "CAP.UI.ACCESSIBILITY.GATE",
+      "acceptance_ids": [
+        "AC-UI-001"
+      ],
+      "text": "디자인 가이드의 keyboard/DPI/theme/NVDA/contrast gate를 통과한다."
+    },
+    {
+      "id": "FR-UI-005",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "capability_id": "CAP.UI.DATA.TABLE",
+      "acceptance_ids": [
+        "AC-UI-001"
+      ],
+      "text": "대량 table은 model/view·pagination·sampling으로 ingest와 분리한다."
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "CAP.CORE.TRACEABILITY",
+      "role": "fr_capability_ac_ledger",
+      "label": "FR/capability/AC ledger",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-TRC-001"
+      ],
+      "acceptance_ids": [
+        "AC-TRC-001"
+      ]
+    },
+    {
+      "id": "CAP.CORE.PROTOCOL.BASELINE",
+      "role": "normative_protocol_snapshot",
+      "label": "normative protocol snapshot",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-TRC-002"
+      ],
+      "acceptance_ids": [
+        "AC-TRC-002"
+      ]
+    },
+    {
+      "id": "CAP.CORE.PROJECT.MODEL",
+      "role": "project_device_model",
+      "label": "project/device model",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-COM-001",
+        "FR-COM-002"
+      ],
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ]
+    },
+    {
+      "id": "CAP.CORE.ENDPOINT.PROFILE",
+      "role": "endpoint_profile",
+      "label": "endpoint profile",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-COM-003"
+      ],
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ]
+    },
+    {
+      "id": "CAP.CORE.INVENTORY.IMPORT",
+      "role": "inventory_import_transaction",
+      "label": "inventory import transaction",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-COM-004"
+      ],
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ]
+    },
+    {
+      "id": "CAP.CORE.LOCAL.API",
+      "role": "authenticated_control_query_api",
+      "label": "authenticated control/query API",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-API-001",
+        "FR-API-002",
+        "FR-API-003",
+        "FR-API-004"
+      ],
+      "acceptance_ids": [
+        "AC-API-001"
+      ]
+    },
+    {
+      "id": "CAP.CORE.COMMAND.CLI",
+      "role": "api_backed_command_client",
+      "label": "API-backed command client",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-API-005"
+      ],
+      "acceptance_ids": [
+        "AC-API-002"
+      ]
+    },
+    {
+      "id": "CAP.SCENARIO.DSL.SAFE",
+      "role": "safe_yaml_dsl",
+      "label": "safe YAML DSL",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SCN-001",
+        "FR-SCN-002"
+      ],
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ]
+    },
+    {
+      "id": "CAP.SCENARIO.RUNNER.CORE",
+      "role": "core_plan_runner",
+      "label": "core plan runner",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SCN-005",
+        "FR-SCN-007"
+      ],
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ]
+    },
+    {
+      "id": "CAP.SCENARIO.RECOVERY.CLEANUP",
+      "role": "cleanup_crash_recovery",
+      "label": "cleanup/crash recovery",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SCN-008"
+      ],
+      "acceptance_ids": [
+        "AC-SCN-002"
+      ]
+    },
+    {
+      "id": "CAP.SCENARIO.SAFETY.GATE",
+      "role": "safety_composition_gate",
+      "label": "safety composition gate",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SCN-003",
+        "FR-SCN-004"
+      ],
+      "acceptance_ids": [
+        "AC-SAF-001"
+      ]
+    },
+    {
+      "id": "CAP.SCENARIO.EXECUTION.BOUNDS",
+      "role": "execution_bounds",
+      "label": "execution bounds",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SCN-006",
+        "FR-SCN-010"
+      ],
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ]
+    },
+    {
+      "id": "CAP.SCENARIO.EVENT.MATCHER",
+      "role": "event_matcher",
+      "label": "event matcher",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SCN-009"
+      ],
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ]
+    },
+    {
+      "id": "CAP.SCENARIO.VERSION.SNAPSHOT",
+      "role": "immutable_scenario_snapshot",
+      "label": "immutable scenario snapshot",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SCN-011"
+      ],
+      "acceptance_ids": [
+        "AC-SYS-001"
+      ]
+    },
+    {
+      "id": "CAP.SCENARIO.CAPABILITY.GATE",
+      "role": "step_applicability_gate",
+      "label": "step applicability gate",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SCN-012"
+      ],
+      "acceptance_ids": [
+        "AC-SCN-001"
+      ]
+    },
+    {
+      "id": "CAP.EVIDENCE.RUN.RECORD",
+      "role": "run_step_record",
+      "label": "run/step record",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-EVD-001",
+        "FR-EVD-010",
+        "FR-EVD-011"
+      ],
+      "acceptance_ids": [
+        "AC-EVD-001",
+        "AC-SCN-001",
+        "AC-SCN-002"
+      ]
+    },
+    {
+      "id": "CAP.EVIDENCE.RUNTIME.CLOCK",
+      "role": "runtime_clock_provenance",
+      "label": "runtime/clock provenance",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-EVD-004"
+      ],
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ]
+    },
+    {
+      "id": "CAP.EVIDENCE.ARTIFACT.INDEX",
+      "role": "artifact_provenance_index",
+      "label": "artifact provenance index",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-EVD-007"
+      ],
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ]
+    },
+    {
+      "id": "CAP.EVIDENCE.COUNTER.PROFILE",
+      "role": "counter_evidence_profile",
+      "label": "counter evidence profile",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-EVD-005"
+      ],
+      "acceptance_ids": [
+        "AC-EVD-001",
+        "AC-PERF-001"
+      ]
+    },
+    {
+      "id": "CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT",
+      "role": "build_host_dut_snapshot",
+      "label": "build/host/DUT snapshot",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-EVD-002",
+        "FR-EVD-003",
+        "FR-EVD-006"
+      ],
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ]
+    },
+    {
+      "id": "CAP.EVIDENCE.EXPORT.BUNDLE",
+      "role": "redacted_evidence_bundle",
+      "label": "redacted evidence bundle",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-EVD-008",
+        "FR-EVD-009"
+      ],
+      "acceptance_ids": [
+        "AC-EVD-001",
+        "AC-SEC-001"
+      ]
+    },
+    {
+      "id": "CAP.EVIDENCE.COMPLETENESS.VERDICT",
+      "role": "completeness_verdict",
+      "label": "completeness verdict",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-EVD-012"
+      ],
+      "acceptance_ids": [
+        "AC-EVD-001"
+      ]
+    },
+    {
+      "id": "CAP.STORE.REPOSITORY.ABSTRACTION",
+      "role": "storage_repository_boundary",
+      "label": "storage repository boundary",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-DAT-001"
+      ],
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ]
+    },
+    {
+      "id": "CAP.STORE.INGEST.SEGMENT",
+      "role": "segmented_ingest_writer",
+      "label": "segmented ingest writer",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-DAT-002",
+        "FR-DAT-003",
+        "FR-DAT-005",
+        "FR-DAT-006",
+        "FR-DAT-007",
+        "FR-DAT-008",
+        "FR-DAT-009",
+        "FR-DAT-014"
+      ],
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ]
+    },
+    {
+      "id": "CAP.STORE.QUERY.DUCKDB",
+      "role": "read_only_analytics_query",
+      "label": "read-only analytics query",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-DAT-004"
+      ],
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ]
+    },
+    {
+      "id": "CAP.STORE.WORKSPACE.LOCAL",
+      "role": "local_workspace_gate",
+      "label": "local workspace gate",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-DAT-011",
+        "FR-DAT-012"
+      ],
+      "acceptance_ids": [
+        "AC-DAT-002"
+      ]
+    },
+    {
+      "id": "CAP.STORE.RETENTION.SWEEP",
+      "role": "retention_sweep",
+      "label": "retention sweep",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-DAT-010"
+      ],
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ]
+    },
+    {
+      "id": "CAP.STORE.BACKUP.CLOSED",
+      "role": "closed_backup_copy",
+      "label": "closed backup copy",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-DAT-013"
+      ],
+      "acceptance_ids": [
+        "AC-DAT-002"
+      ]
+    },
+    {
+      "id": "CAP.STORE.PORTABILITY.IMPORTEXPORT",
+      "role": "import_export_portability",
+      "label": "import/export portability",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "optional",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-DAT-016"
+      ],
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ]
+    },
+    {
+      "id": "CAP.STORE.ARTIFACT.SECRET",
+      "role": "secret_artifact_storage",
+      "label": "secret artifact storage",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-DAT-015"
+      ],
+      "acceptance_ids": [
+        "AC-DAT-001"
+      ]
+    },
+    {
+      "id": "CAP.PLATFORM.RUNTIME",
+      "role": "windows_native_portable_runtime",
+      "label": "Windows-native portable runtime",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-PLT-001",
+        "FR-PLT-002",
+        "FR-PLT-003",
+        "FR-PLT-004",
+        "FR-PLT-005"
+      ],
+      "acceptance_ids": [
+        "AC-PLT-001"
+      ]
+    },
+    {
+      "id": "CAP.WORKER.PROCESS.ISOLATION",
+      "role": "worker_process_job_isolation",
+      "label": "worker process/Job isolation",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-ISO-001",
+        "FR-ISO-002",
+        "FR-ISO-004",
+        "FR-ISO-005"
+      ],
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ]
+    },
+    {
+      "id": "CAP.WORKER.SUPERVISION",
+      "role": "worker_health_supervision",
+      "label": "worker health supervision",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-ISO-003"
+      ],
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ]
+    },
+    {
+      "id": "CAP.WORKER.PRIVILEGE.BOUNDARY",
+      "role": "appcontainer_restricted_token_hardening",
+      "label": "AppContainer/restricted-token hardening",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-ISO-006"
+      ],
+      "acceptance_ids": [
+        "AC-ISO-001"
+      ]
+    },
+    {
+      "id": "CAP.SECURITY.REDACTION.TYPED",
+      "role": "typed_secret_redaction",
+      "label": "typed secret redaction",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SEC-001"
+      ],
+      "acceptance_ids": [
+        "AC-SEC-001"
+      ]
+    },
+    {
+      "id": "CAP.SECURITY.VAULT.INTERACTIVE",
+      "role": "interactive_dpapi_vault",
+      "label": "interactive DPAPI vault",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SEC-002"
+      ],
+      "acceptance_ids": [
+        "AC-SEC-002"
+      ]
+    },
+    {
+      "id": "CAP.SECURITY.VAULT.SERVICE",
+      "role": "service_identity_vault",
+      "label": "service identity vault",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SEC-003",
+        "FR-SEC-004"
+      ],
+      "acceptance_ids": [
+        "AC-SEC-002"
+      ]
+    },
+    {
+      "id": "CAP.SECURITY.EVIDENCE.PROTECTION",
+      "role": "encrypted_secret_bearing_evidence",
+      "label": "encrypted secret-bearing evidence",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SEC-005",
+        "FR-SEC-006",
+        "FR-SEC-007"
+      ],
+      "acceptance_ids": [
+        "AC-SEC-001"
+      ]
+    },
+    {
+      "id": "CAP.QUALITY.PERFORMANCE",
+      "role": "counter_benchmark_oracle",
+      "label": "counter/benchmark oracle",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-PERF-001",
+        "FR-PERF-002",
+        "FR-PERF-003",
+        "FR-PERF-004",
+        "FR-PERF-005",
+        "FR-PERF-006",
+        "FR-PERF-007",
+        "FR-PERF-008"
+      ],
+      "acceptance_ids": [
+        "AC-PERF-001",
+        "AC-PERF-002"
+      ]
+    },
+    {
+      "id": "CAP.WIN.PACKAGE",
+      "role": "signed_msi_service_package",
+      "label": "signed MSI/service package",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-PKG-001",
+        "FR-PKG-002",
+        "FR-PKG-003",
+        "FR-PKG-004",
+        "FR-PKG-005",
+        "FR-PKG-006"
+      ],
+      "acceptance_ids": [
+        "AC-PKG-001"
+      ]
+    },
+    {
+      "id": "CAP.SUPPLY.SBOM",
+      "role": "enterprise_supply_chain_gate",
+      "label": "enterprise supply-chain gate",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-LIC-001",
+        "FR-LIC-002",
+        "FR-LIC-003",
+        "FR-LIC-004"
+      ],
+      "acceptance_ids": [
+        "AC-LIC-001"
+      ]
+    },
+    {
+      "id": "CAP.UI.SHELL.NAVIGATION",
+      "role": "capability_navigation",
+      "label": "capability navigation",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-UI-001"
+      ],
+      "acceptance_ids": [
+        "AC-UI-001"
+      ]
+    },
+    {
+      "id": "CAP.UI.VIEWER.STATE",
+      "role": "viewer_pause_state",
+      "label": "viewer pause state",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-UI-003"
+      ],
+      "acceptance_ids": [
+        "AC-UI-001"
+      ]
+    },
+    {
+      "id": "CAP.UI.DATA.TABLE",
+      "role": "bounded_bulk_table",
+      "label": "bounded bulk table",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-UI-005"
+      ],
+      "acceptance_ids": [
+        "AC-UI-001"
+      ]
+    },
+    {
+      "id": "CAP.UI.SAFE.EXPOSURE",
+      "role": "unsupported_feature_hiding",
+      "label": "unsupported-feature hiding",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-UI-002"
+      ],
+      "acceptance_ids": [
+        "AC-UI-001"
+      ]
+    },
+    {
+      "id": "CAP.UI.ACCESSIBILITY.GATE",
+      "role": "accessible_ui_gate",
+      "label": "accessible UI gate",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-UI-004"
+      ],
+      "acceptance_ids": [
+        "AC-UI-001"
+      ]
+    },
+    {
+      "id": "CAP.WIN.PREFLIGHT",
+      "role": "port_nic_firewall_gpo",
+      "label": "port/NIC/firewall/GPO",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-WIN-001",
+        "FR-WIN-002",
+        "FR-WIN-003",
+        "FR-WIN-004",
+        "FR-WIN-005",
+        "FR-WIN-006"
+      ],
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-WIN-001"
+      ]
+    },
+    {
+      "id": "CAP.WIN.SERVICE",
+      "role": "unattended_engine_service",
+      "label": "unattended Engine service",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-WIN-007",
+        "FR-WIN-008",
+        "FR-WIN-009",
+        "FR-WIN-010",
+        "FR-WIN-011",
+        "FR-WIN-012"
+      ],
+      "acceptance_ids": [
+        "AC-PKG-001",
+        "AC-SEC-002"
+      ]
+    },
+    {
+      "id": "CAP.CLI.SSH.SESSION",
+      "role": "ssh_auth_shell_session",
+      "label": "SSH auth/shell session",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-CLI-001",
+        "FR-CLI-004",
+        "FR-CLI-005"
+      ],
+      "acceptance_ids": [
+        "AC-CLI-001"
+      ]
+    },
+    {
+      "id": "CAP.CLI.SSH.TRUST",
+      "role": "ssh_host_identity",
+      "label": "SSH host identity",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-CLI-002"
+      ],
+      "acceptance_ids": [
+        "AC-CLI-002"
+      ]
+    },
+    {
+      "id": "CAP.CLI.SSH.HARDENING",
+      "role": "ssh_algorithm_prompt_guard",
+      "label": "SSH algorithm/prompt guard",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-CLI-003",
+        "FR-CLI-006"
+      ],
+      "acceptance_ids": [
+        "AC-CLI-001",
+        "AC-CLI-002"
+      ]
+    },
+    {
+      "id": "CAP.CLI.SSH.JUMP",
+      "role": "one_hop_jump_host",
+      "label": "one-hop jump host",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "optional",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-CLI-007"
+      ],
+      "acceptance_ids": [
+        "AC-CLI-001"
+      ]
+    },
+    {
+      "id": "CAP.CLI.TELNET.CLIENT",
+      "role": "nvt_iac_client",
+      "label": "NVT/IAC client",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-CLI-008",
+        "FR-CLI-009",
+        "FR-CLI-010",
+        "FR-CLI-011"
+      ],
+      "acceptance_ids": [
+        "AC-CLI-003"
+      ]
+    },
+    {
+      "id": "CAP.CLI.MOCK.SERVER",
+      "role": "scripted_ssh_telnet_server",
+      "label": "scripted SSH/Telnet server",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-CLI-012"
+      ],
+      "acceptance_ids": [
+        "AC-CLI-004"
+      ]
+    },
+    {
+      "id": "CAP.SYSLOG.COLLECTOR.UDP.BASE",
+      "role": "udp_3164_5424_base",
+      "label": "UDP 3164/5424 base",
+      "priority": "MUST",
+      "target_release": "E1-PROTOTYPE",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SYS-001",
+        "FR-SYS-002",
+        "FR-SYS-004"
+      ],
+      "acceptance_ids": [
+        "AC-SYSLOG-001"
+      ]
+    },
+    {
+      "id": "CAP.SYSLOG.COLLECTOR.UDP.EDGE",
+      "role": "udp_malformed_edge_handling",
+      "label": "UDP malformed edge handling",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SYS-003"
+      ],
+      "acceptance_ids": [
+        "AC-SYSLOG-001"
+      ]
+    },
+    {
+      "id": "CAP.SYSLOG.COLLECTOR.TCP",
+      "role": "framed_tcp_collector",
+      "label": "framed TCP collector",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SYS-005",
+        "FR-SYS-006",
+        "FR-SYS-007"
+      ],
+      "acceptance_ids": [
+        "AC-SYSLOG-002"
+      ]
+    },
+    {
+      "id": "CAP.SYSLOG.COLLECTOR.TLS",
+      "role": "tls_collector",
+      "label": "TLS collector",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SYS-008",
+        "FR-SYS-009"
+      ],
+      "acceptance_ids": [
+        "AC-SYSLOG-003"
+      ]
+    },
+    {
+      "id": "CAP.SYSLOG.GENERATOR",
+      "role": "exact_semantic_send_replay",
+      "label": "exact/semantic send/replay",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SYS-010",
+        "FR-SYS-011",
+        "FR-SYS-012"
+      ],
+      "acceptance_ids": [
+        "AC-SYSLOG-004"
+      ]
+    },
+    {
+      "id": "CAP.SNMP.MANAGER.UDP",
+      "role": "v1_v2c_v3_manager",
+      "label": "v1/v2c/v3 manager",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SNM-001",
+        "FR-SNM-002",
+        "FR-SNM-003",
+        "FR-SNM-004",
+        "FR-SNM-005",
+        "FR-SNM-006",
+        "FR-SNM-007",
+        "FR-SNM-008",
+        "FR-SNM-009"
+      ],
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-001"
+      ]
+    },
+    {
+      "id": "CAP.SNMP.MANAGER.TCP",
+      "role": "snmp_over_tcp_manager",
+      "label": "SNMP-over-TCP manager",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SNM-010"
+      ],
+      "acceptance_ids": [
+        "AC-SNMP-005"
+      ]
+    },
+    {
+      "id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "role": "trap_inform_receiver",
+      "label": "Trap/Inform receiver",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SNM-011",
+        "FR-SNM-012",
+        "FR-SNM-013",
+        "FR-SNM-014"
+      ],
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-002",
+        "AC-SNMP-004"
+      ]
+    },
+    {
+      "id": "CAP.SNMP.NOTIFY.ORIGINATOR",
+      "role": "trap_inform_originator",
+      "label": "Trap/Inform originator",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SNM-015",
+        "FR-SNM-016"
+      ],
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-004"
+      ]
+    },
+    {
+      "id": "CAP.SNMP.AGENT.V1V2",
+      "role": "v1_v2c_mock_agent",
+      "label": "v1/v2c mock agent",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SNM-017",
+        "FR-SNM-018",
+        "FR-SNM-019",
+        "FR-SNM-020"
+      ],
+      "acceptance_ids": [
+        "AC-SAF-001",
+        "AC-SNMP-003"
+      ]
+    },
+    {
+      "id": "CAP.SNMP.AGENT.MIB_IMPORT",
+      "role": "mock_agent_mib_import",
+      "label": "mock-agent MIB import",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "optional",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SNM-021"
+      ],
+      "acceptance_ids": [
+        "AC-SNMP-003"
+      ]
+    },
+    {
+      "id": "CAP.SNMP.AGENT.V3",
+      "role": "v3_mock_agent",
+      "label": "v3 mock agent",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "experimental until AC",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-SNM-022"
+      ],
+      "acceptance_ids": [
+        "AC-SNMP-006"
+      ]
+    },
+    {
+      "id": "CAP.FLOW.COLLECTOR.V5",
+      "role": "netflow_v5_collector",
+      "label": "NetFlow v5 collector",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FLO-001",
+        "FR-FLO-002",
+        "FR-FLO-003"
+      ],
+      "acceptance_ids": [
+        "AC-FLOW-001"
+      ]
+    },
+    {
+      "id": "CAP.FLOW.COLLECTOR.V9",
+      "role": "netflow_v9_collector",
+      "label": "NetFlow v9 collector",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FLO-004",
+        "FR-FLO-006",
+        "FR-FLO-008",
+        "FR-FLO-011"
+      ],
+      "acceptance_ids": [
+        "AC-FLOW-001",
+        "AC-FLOW-003"
+      ]
+    },
+    {
+      "id": "CAP.FLOW.COLLECTOR.IPFIX",
+      "role": "ipfix_collector",
+      "label": "IPFIX collector",
+      "priority": "MUST",
+      "target_release": "V0.5-INTERNAL",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FLO-005",
+        "FR-FLO-007",
+        "FR-FLO-009",
+        "FR-FLO-010"
+      ],
+      "acceptance_ids": [
+        "AC-FLOW-002",
+        "AC-FLOW-003"
+      ]
+    },
+    {
+      "id": "CAP.FLOW.GENERATOR",
+      "role": "v5_v9_ipfix_exporter",
+      "label": "v5/v9/IPFIX exporter",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FLO-012",
+        "FR-FLO-013",
+        "FR-FLO-014"
+      ],
+      "acceptance_ids": [
+        "AC-FLOW-004"
+      ]
+    },
+    {
+      "id": "CAP.FLOW.GENERATOR.PCAP_REPLAY",
+      "role": "pcapng_offline_replay",
+      "label": "PCAPNG offline replay",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "optional",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FLO-015"
+      ],
+      "acceptance_ids": [
+        "AC-FLOW-004"
+      ]
+    },
+    {
+      "id": "CAP.FLOW.VENDOR.AGGREGATION",
+      "role": "vendor_private_flow_aggregation_extension",
+      "label": "vendor-private Flow aggregation extension",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FLO-016"
+      ],
+      "acceptance_ids": [
+        "AC-FLOW-005"
+      ]
+    },
+    {
+      "id": "CAP.NETCONF.CLIENT.READ",
+      "role": "netconf_read_client",
+      "label": "NETCONF read client",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NCF-001",
+        "FR-NCF-002",
+        "FR-NCF-003",
+        "FR-NCF-004",
+        "FR-NCF-005",
+        "FR-NCF-006"
+      ],
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ]
+    },
+    {
+      "id": "CAP.NETCONF.NOTIFICATION.RFC5277",
+      "role": "rfc_5277_subscriber",
+      "label": "RFC 5277 subscriber",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NCF-007"
+      ],
+      "acceptance_ids": [
+        "AC-NCF-003"
+      ]
+    },
+    {
+      "id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "role": "candidate_confirmed_commit_write",
+      "label": "candidate confirmed-commit write",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required, lab opt-in",
+      "action_profiles": [
+        "candidate.confirmed"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NCF-008",
+        "FR-NCF-009",
+        "FR-NCF-010",
+        "FR-NCF-011",
+        "FR-NCF-012"
+      ],
+      "acceptance_ids": [
+        "AC-NCF-001",
+        "AC-NCF-002",
+        "AC-SAF-001"
+      ]
+    },
+    {
+      "id": "CAP.NETCONF.WRITE.CANDIDATE.REGULAR",
+      "role": "candidate_regular_commit_watchdog_path",
+      "label": "candidate regular-commit watchdog path",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "candidate.regular"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NCF-016"
+      ],
+      "acceptance_ids": [
+        "AC-NCF-001",
+        "AC-NCF-002",
+        "AC-SAF-001"
+      ]
+    },
+    {
+      "id": "CAP.NETCONF.WRITE.RUNNING",
+      "role": "writable_running_watchdog_path",
+      "label": "writable-running watchdog path",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1)",
+      "action_profiles": [
+        "running.watchdog"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NCF-013",
+        "FR-NCF-014"
+      ],
+      "acceptance_ids": [
+        "AC-NCF-001",
+        "AC-NCF-002",
+        "AC-SAF-001"
+      ]
+    },
+    {
+      "id": "CAP.NETCONF.MOCK.SERVER",
+      "role": "stateful_netconf_fixture",
+      "label": "stateful NETCONF fixture",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "internal test capability",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NCF-015"
+      ],
+      "acceptance_ids": [
+        "AC-NCF-004"
+      ]
+    },
+    {
+      "id": "CAP.FILE.FTP.CLIENT",
+      "role": "ftp_transfer_client",
+      "label": "FTP transfer client",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FTP-001",
+        "FR-FTP-002",
+        "FR-FTP-003",
+        "FR-FTP-004",
+        "FR-FTP-005",
+        "FR-FTP-006"
+      ],
+      "acceptance_ids": [
+        "AC-FILE-001",
+        "AC-FILE-002"
+      ]
+    },
+    {
+      "id": "CAP.FILE.FTP.SERVER",
+      "role": "bounded_ftp_server",
+      "label": "bounded FTP server",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FTP-007",
+        "FR-FTP-008",
+        "FR-FTP-009",
+        "FR-FTP-010",
+        "FR-FTP-012",
+        "FR-FTP-013",
+        "FR-FTP-014",
+        "FR-FTP-015"
+      ],
+      "acceptance_ids": [
+        "AC-FILE-002"
+      ]
+    },
+    {
+      "id": "CAP.FILE.FTPS.EXPLICIT",
+      "role": "explicit_ftps_client",
+      "label": "explicit FTPS client",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "optional",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-FTP-011"
+      ],
+      "acceptance_ids": [
+        "AC-FILE-003"
+      ]
+    },
+    {
+      "id": "CAP.FILE.TFTP.CLIENT",
+      "role": "tftp_transfer_client",
+      "label": "TFTP transfer client",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-TFT-001",
+        "FR-TFT-002",
+        "FR-TFT-003",
+        "FR-TFT-004",
+        "FR-TFT-006",
+        "FR-TFT-008"
+      ],
+      "acceptance_ids": [
+        "AC-FILE-004"
+      ]
+    },
+    {
+      "id": "CAP.FILE.TFTP.SERVER",
+      "role": "bounded_tftp_server",
+      "label": "bounded TFTP server",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-TFT-005",
+        "FR-TFT-007",
+        "FR-TFT-009",
+        "FR-TFT-010",
+        "FR-TFT-011",
+        "FR-TFT-012",
+        "FR-TFT-013",
+        "FR-TFT-014"
+      ],
+      "acceptance_ids": [
+        "AC-FILE-005",
+        "AC-WIN-001"
+      ]
+    },
+    {
+      "id": "CAP.NTP.CLIENT",
+      "role": "ntpv4_query_client",
+      "label": "NTPv4 query client",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NTP-001",
+        "FR-NTP-002",
+        "FR-NTP-003",
+        "FR-NTP-004"
+      ],
+      "acceptance_ids": [
+        "AC-NTP-001"
+      ]
+    },
+    {
+      "id": "CAP.NTP.RESPONDER",
+      "role": "virtual_clock_responder",
+      "label": "virtual-clock responder",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NTP-005",
+        "FR-NTP-006",
+        "FR-NTP-007",
+        "FR-NTP-008"
+      ],
+      "acceptance_ids": [
+        "AC-NTP-001",
+        "AC-SAF-001",
+        "AC-WIN-001"
+      ]
+    },
+    {
+      "id": "CAP.TACACS.SERVER",
+      "role": "stateful_tacacs_server",
+      "label": "stateful TACACS+ server",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-TAC-001",
+        "FR-TAC-002",
+        "FR-TAC-003",
+        "FR-TAC-004",
+        "FR-TAC-005",
+        "FR-TAC-006",
+        "FR-TAC-007",
+        "FR-TAC-008",
+        "FR-TAC-009",
+        "FR-TAC-010"
+      ],
+      "acceptance_ids": [
+        "AC-AAA-002",
+        "AC-SAF-001",
+        "AC-SEC-001",
+        "AC-TAC-001"
+      ]
+    },
+    {
+      "id": "CAP.TACACS.GENERATOR",
+      "role": "tacacs_test_client",
+      "label": "TACACS+ test client",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "optional",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-TAC-011"
+      ],
+      "acceptance_ids": [
+        "AC-TAC-002"
+      ]
+    },
+    {
+      "id": "CAP.RADIUS.SERVER",
+      "role": "stateful_radius_server",
+      "label": "stateful RADIUS server",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-RAD-001",
+        "FR-RAD-002",
+        "FR-RAD-003",
+        "FR-RAD-004",
+        "FR-RAD-005",
+        "FR-RAD-006",
+        "FR-RAD-007",
+        "FR-RAD-008",
+        "FR-RAD-009",
+        "FR-RAD-010",
+        "FR-RAD-011",
+        "FR-RAD-012",
+        "FR-RAD-015"
+      ],
+      "acceptance_ids": [
+        "AC-AAA-002",
+        "AC-RAD-001",
+        "AC-RAD-002",
+        "AC-SAF-001"
+      ]
+    },
+    {
+      "id": "CAP.RADIUS.GENERATOR",
+      "role": "radius_nas_generator",
+      "label": "RADIUS NAS generator",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-RAD-013",
+        "FR-RAD-016"
+      ],
+      "acceptance_ids": [
+        "AC-RAD-001",
+        "AC-RAD-002"
+      ]
+    },
+    {
+      "id": "CAP.RADIUS.COA.ORIGINATOR",
+      "role": "coa_disconnect_originator",
+      "label": "CoA/Disconnect originator",
+      "priority": "SHOULD",
+      "target_release": "V1.0",
+      "support_policy": "optional",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-RAD-014"
+      ],
+      "acceptance_ids": [
+        "AC-RAD-003"
+      ]
+    },
+    {
+      "id": "CAP.NMS.INVENTORY",
+      "role": "inventory_view",
+      "label": "inventory view",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NMS-001",
+        "FR-NMS-002"
+      ],
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ]
+    },
+    {
+      "id": "CAP.NMS.STATUS",
+      "role": "leased_kpi_status",
+      "label": "leased KPI status",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NMS-003",
+        "FR-NMS-004",
+        "FR-NMS-005",
+        "FR-NMS-006"
+      ],
+      "acceptance_ids": [
+        "AC-NMS-002"
+      ]
+    },
+    {
+      "id": "CAP.NMS.ALARM",
+      "role": "deduplicated_alarm",
+      "label": "deduplicated alarm",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NMS-007",
+        "FR-NMS-008",
+        "FR-NMS-009"
+      ],
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ]
+    },
+    {
+      "id": "CAP.NMS.TIMELINE",
+      "role": "run_event_timeline",
+      "label": "run/event timeline",
+      "priority": "MUST",
+      "target_release": "V1.0",
+      "support_policy": "required",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NMS-010"
+      ],
+      "acceptance_ids": [
+        "AC-NMS-001"
+      ]
+    },
+    {
+      "id": "CAP.NMS.TOPOLOGY",
+      "role": "discovery_topology",
+      "label": "discovery/topology",
+      "priority": "COULD",
+      "target_release": "POST-V1",
+      "support_policy": "unsupported(v1), hidden",
+      "action_profiles": [
+        "default"
+      ],
+      "verdict_scope": "per_action_profile",
+      "fr_ids": [
+        "FR-NMS-011"
+      ],
+      "acceptance_ids": [
+        "AC-NMS-003"
+      ]
+    }
+  ],
+  "acceptances": [
+    {
+      "id": "AC-TRC-001",
+      "title": "추적성",
+      "contract_markdown": "**Given** release 원장과 build capability manifest가 있을 때  \n**When** CI가 FR/capability/AC를 대조하면  \n**Then** 각 capability의 역할·target_release·독립 verdict cardinality가 각각 1이고, matrix FR set과 실제 ownership 및 `acceptance_id union`과 실제 FR union이 양방향으로 정확히 같으며, FR/CAP/AC 중복·dangling과 §30 집계 차이가 0이다. 모든 `(FR, acceptance_id, capability_id)` edge는 동일 tuple의 executable case `verifies`에 최소 한 번 나타나고 반대 방향의 잘못된 edge는 0이다. 모든 V1 MUST capability는 code/test/doc와 연결되고 미통과 capability는 UI에 나타나지 않는다.\n\n같은 AC를 여러 capability가 참조해도 결과 key는 `(acceptance_id, capability_id, action_profile_id, profile_hash, build_id)`이며 한 capability 또는 action profile의 통과가 sibling verdict를 승격하지 않는다. CI fixture는 의도적으로 `verifies`에서 FR 하나를 제거하거나 다른 capability FR을 삽입하거나 action-profile case result key를 병합했을 때 각각 실패해야 한다."
+    },
+    {
+      "id": "AC-TRC-002",
+      "title": "Protocol baseline",
+      "contract_markdown": "각 adapter에 대해 `docs/protocol-baseline.yaml`에서 규범 RFC, 공개 errata snapshot, version/content hash, 적용 조항, deviation, 독립 oracle image/version/hash와 owner 승인을 검증한다. 필드를 하나 제거하거나 O-02를 undecided로 바꾸면 해당 adapter capability는 unsupported이고 interop/support marker를 만들 수 없다."
+    },
+    {
+      "id": "AC-PLT-001",
+      "title": "Windows 네이티브",
+      "contract_markdown": "**Given** Linux VM/WSL/container가 없는 사용자 Windows 11 x64 PC와 clean local folder에서  \n**When** portable one-dir/ZIP을 hash 확인 후 압축 해제하고 E1 및 V1 smoke를 실행하면  \n**Then** 제품 기능이 정상 동작하고 외부 Linux endpoint 요청이 0이다. 선택 interop VM 부재는 제품 runtime 오류가 아니다."
+    },
+    {
+      "id": "AC-SYS-001",
+      "title": "Project 재현",
+      "contract_markdown": "`CAP.CORE.PROJECT.MODEL` case는 Project와 Device를 create→close→reopen→API round-trip해 UUIDv7, name/owner/timezone/tags, safety/retention/schema version과 device management/resolved-IP/vendor/product/OS/release/CLI-mode/tags/endpoint linkage가 byte-equivalent canonical form으로 유지되는지 검증한다. `CAP.CORE.ENDPOINT.PROFILE` case는 protocol/role/host/port/transport/address family/scope ID/timeout/trust policy/credential reference를 각각 변경하고 다른 endpoint로 값이 새지 않는지 검증한다.\n\n`CAP.CORE.INVENTORY.IMPORT` case는 CSV와 JSON 각각에서 valid create/change, duplicate row, existing-device collision, invalid schema와 중간 transaction fault를 주입한다. Dry-run은 mutation 0 상태로 exact add/change/unchanged/conflict preview를 내고, commit은 preview hash가 같을 때만 원자 적용하며 실패 rollback 뒤 row/link count가 before와 동일해야 한다.\n\n`CAP.SCENARIO.VERSION.SNAPSHOT` case는 save마다 immutable content/hash version을 만들고 이후 source/inventory/effective config 변경이 기존 Run snapshot을 바꾸지 않는지 검증한다. 동일 scenario/version/seed/parameter/inventory snapshot을 두 번 실행하면 action plan과 oracle hash가 같고 실제 timestamp/응답 차이만 별도 evidence로 남는다."
+    },
+    {
+      "id": "AC-API-001",
+      "title": "Local API contract",
+      "contract_markdown": "`CAP.CORE.LOCAL.API/default` case는 non-loopback bind, missing/expired/wrong-process token, Service client-certificate/ACL mismatch를 각각 주입해 인증 전 resource 정보와 mutation이 0인지 검증한다. Project/inventory/run/session/listener/event fixture에서 list cursor가 중복·누락 없이 max 200을 지키고, WebSocket slow consumer에서도 control/error/assertion은 durable query로 복원 가능하며 bulk sample만 명시적으로 dropped count를 남긴다.\n\nRun approve/reject/cancel, listener/session lifecycle과 inventory import dry-run/commit을 같은 `Idempotency-Key`로 재전송하면 동일 response/resource ID만 반환해야 한다. `expected_state_version`/`If-Match`, approval binding hash 또는 preview hash를 하나씩 stale하게 만들면 mutation 0, `409 INVALID_STATE_TRANSITION|VERSION_CONFLICT`, request-id가 연결된 audit row를 요구한다. DB error와 API error의 category/code/safe message/retryability/redacted context/suggestions/cause chain은 lossless하고 secret canary/traceback은 0건이다."
+    },
+    {
+      "id": "AC-API-002",
+      "title": "CLI parity",
+      "contract_markdown": "`CAP.CORE.COMMAND.CLI/default` case는 문서화된 각 command를 Local API spy로 실행해 direct DB/vault/DUT/listener socket open이 0이고 request/idempotency key, body와 exit code가 API 계약과 일치하는지 검증한다. API가 각 terminal verdict, approval waiting, usage/config와 transport error를 반환할 때 exit code `0..6` mapping을 확인하고 pause/resume, 일반 결과 비교와 bundle 외 export command가 0개인지 단언한다."
+    },
+    {
+      "id": "AC-SAF-001",
+      "title": "Safety 집합",
+      "contract_markdown": "다음 parameter matrix를 각 행 독립 case로 실행한다.\n\n| Class | 대표 action | 제거해 볼 필수 gate |\n|---|---|---|\n| READ_ONLY | SSH show/SNMP GET | target·credential·trust |\n| TEST_TRAFFIC | Syslog/Flow generator | destination allowlist·rate/count·lease |\n| EXTERNAL_LISTENER | Syslog/AAA listener | exact local IP/port·remote CIDR·firewall scope·lease |\n| LEGACY_PROTOCOL | Telnet/TFTP/RADIUS UDP | signed opt-in·warning·secret policy·lab target |\n| CONFIGURATION_CHANGE | Candidate confirmed-commit | target/approval·exact schema/fixture·before snapshot·confirmed timer·confirm/cancel·DUT timeout rollback |\n| CONFIGURATION_CHANGE | Candidate regular-commit(POST-V1) | target/approval·exact schema/fixture·OOB·before snapshot·verified exact rollback·§7.5 independent Watchdog `ARMED` receipt |\n| CONFIGURATION_CHANGE | Writable-running(POST-V1) | target/approval·exact schema/fixture·OOB·before snapshot·verified exact rollback·§7.5 independent Watchdog `ARMED` receipt |\n| CONFIGURATION_CHANGE | SNMP SET | target/approval·OID/type/value allowlist·before/after readback·no-auto-retry·approved recovery plan |\n| FILE_MUTATION | FTP/TFTP write/delete | canonical target·before/hash/size·overwrite/cleanup |\n| AAA_DECISION | mock AAA policy | client identity·policy diff·fail mode intent·expiry |\n| HOST_ADMIN | firewall/Service/ACL | one-shot helper·durable compensation journal·UAC approval |\n\n각 case에서 **그 행의 선택 경로**에 필요한 precondition 또는 hash-bound approval 하나를 제거하면 최초 wire 송신이나 host mutation 전에 실패해야 한다. Confirmed-commit에 외부 Watchdog를 보편 요구하거나 regular-commit/writable-running에서 이를 생략하는 구현은 실패다. 대표 합성 case `EXTERNAL_LISTENER + LEGACY_PROTOCOL + AAA_DECISION + HOST_ADMIN`과 `EXTERNAL_LISTENER + CONFIGURATION_CHANGE + FILE_MUTATION`에서도 합집합의 class 하나나 선택 경로 gate 하나를 제거하면 동일하게 선행 차단하고 부분 실행하지 않는다."
+    },
+    {
+      "id": "AC-WIN-001",
+      "title": "Windows preflight/readiness",
+      "contract_markdown": "W32Time UDP/123, IPv6 wildcard, excluded port, Public profile/GPO, 다른 PID owner를 각각 구성한다. 도구는 owner/policy를 식별하고 기존 service/rule을 바꾸지 않으며 `LOCAL_BOUND/FIREWALL_SCOPED/REMOTE_PROBE_*`를 분리한다."
+    },
+    {
+      "id": "AC-EVD-001",
+      "title": "Evidence 완전성",
+      "contract_markdown": "Capability별 독립 case를 사용한다.\n\n- `CAP.EVIDENCE.RUN.RECORD`: run/test-case ID, scenario version/hash/seed, parameter hash, inventory snapshot, actor와 §12.5의 Run/Step state·reason·state_version을 manifest/API/bundle에서 대조한다.\n- `CAP.EVIDENCE.RUNTIME.CLOCK`: Engine instance/boot, worker generation, wall source/offset, monotonic epoch와 start/end tick을 저장하고 서로 다른 epoch를 직접 비교하는 변형을 거부한다.\n- `CAP.EVIDENCE.COUNTER.PROFILE`: counter마다 host/window ID+sequence/실제 provider/version/nullable interface+reason/direction/unit/filter/interval/host-local epoch envelope와 stage requirement가 있고 transport/semantic chain이 분리되는지 검증한다. JSON↔SQLite round-trip은 lossless해야 한다. `known`은 numeric value와 null reason, `unknown|not_applicable`은 null value와 non-empty reason만 허용하며 0/sentinel 치환은 실패다.\n- `CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT`: app/Engine/worker/Watchdog 적용 build·SBOM·policy, Windows/NIC/route/firewall/GPO와 DUT/version/feature/before-after/OOB/rollback 필드를 하나씩 제거하는 mutation에서 completeness가 실패한다.\n- `CAP.EVIDENCE.ARTIFACT.INDEX`: plaintext/ciphertext fixture마다 media/schema/hash/size/provenance/segment-row linkage/redaction state를 실제 byte와 대조하고 orphan/dangling linkage를 거부한다.\n- `CAP.EVIDENCE.EXPORT.BUNDLE`: run-scoped ZIP의 manifest/verdict/redacted event/transcript/non-secret raw와 artifact별 `included/excluded/redacted/encrypted`+reason을 독립 verifier로 검사한다. 누락 file, 변조 hash, secret 원문 포함 또는 encrypted artifact key-reference 단절은 실패다.\n- `CAP.SCENARIO.EVENT.MATCHER`: source/window/collector-health/count/sequence/within을 직교 fixture로 실행한다. 경계 timestamp, out-of-order, 중복, wrong source와 unhealthy collector를 넣어 false match 0을 요구하고 필수 collector health unknown은 INCONCLUSIVE다.\n- `CAP.EVIDENCE.COMPLETENESS.VERDICT`: required stage counter, clock identity, raw linkage, segment hash 중 하나를 unknown/누락으로 만들면 기대 event가 있어도 PASS가 아닌 INCONCLUSIVE이고, optional unknown은 reason을 가진 경고, not_applicable은 분모에서 제외된다.\n\nTCP packet↔message를 직접 등치하거나 generator 없는 client stage를 unknown/0으로 만들면 해당 case는 실패한다."
+    },
+    {
+      "id": "AC-DAT-001",
+      "title": "Hybrid storage",
+      "contract_markdown": "`CAP.STORE.INGEST.SEGMENT` case는 Syslog/Flow를 ingest하면서 SQLite metadata, Parquet rows, segment hash/count와 DuckDB read-only query 결과가 일치함을 검증한다. M1 migration은 schema-versioned canonical row serialization의 semantic digest, primary-key set, row count가 모두 동일해야 한다. Commit 각 단계에서 process를 kill해도 recovery 후 duplicate/lost committed row가 0이고 불완전 data는 quarantine/INCONCLUSIVE다.\n\n`CAP.STORE.RETENTION.SWEEP` case는 age/size policy, legal hold와 open-run 보호를 교차해 대상 밖 artifact를 삭제하지 않는지 검증한다. §9.4의 recoverable `candidate mark → query lease drain → SQLite tombstone commit → Parquet/artifact delete → audit commit`을 각 경계에서 kill하고 재시작해 idempotent resume, reference 보호와 orphan 0을 단언한다. `CAP.STORE.ARTIFACT.SECRET` case는 secret 원본의 encrypted-at-rest와 redacted query projection을 독립 확인한다. `CAP.STORE.PORTABILITY.IMPORTEXPORT` case는 schema-compatible workspace package를 다른 clean workspace로 dry-run/import해 artifact hash와 ID를 유지하고, incompatible schema·변조 hash·duplicate ID 각각을 mutation 전에 거부하는지 검증한다."
+    },
+    {
+      "id": "AC-DAT-002",
+      "title": "Workspace locality",
+      "contract_markdown": "Local fixed disk workspace는 열리고 UNC, mapped drive, remote filesystem, OneDrive/동기화 placeholder와 redirected Documents는 생성/열기가 거부된다. 닫힌 backup ZIP만 network share로 복사된다."
+    },
+    {
+      "id": "AC-CLI-001",
+      "title": "SSH 세션",
+      "contract_markdown": "`CAP.CLI.SSH.SESSION` case는 최소 두 독립 SSH server fixture와 사용자 정의 CLI profile에서 shell/exec, prompt/paging/banner/encoding을 처리하고 raw/normalized transcript를 저장하며 secret 입력은 0건인지 검증한다. `CAP.CLI.SSH.JUMP` case는 승인된 정확히 한 단계 jump host를 통해 target host identity를 별도로 검증하고 direct fallback·두 단계 chaining을 거부하며 jump/target transcript provenance를 분리한다. 두 capability 결과 key는 독립이다."
+    },
+    {
+      "id": "AC-CLI-002",
+      "title": "SSH trust",
+      "contract_markdown": "Host key 교체, untrusted CA와 약한 KEX만 제시한 server에서 credential 전송 전에 identity/algorithm 오류를 구분해 hard fail한다."
+    },
+    {
+      "id": "AC-CLI-003",
+      "title": "Telnet stream",
+      "contract_markdown": "분할 IAC, escaped 0xFF, CR-LF/CR-NUL, echo/banner/encoding fixture를 정확히 복원하고 legacy policy가 없으면 연결을 차단한다."
+    },
+    {
+      "id": "AC-CLI-004",
+      "title": "Scripted mock",
+      "contract_markdown": "POST-V1 mock 구현 시 banner/auth/prompt/delay/close fixture와 process isolation을 통과하기 전 UI에 노출하지 않는다."
+    },
+    {
+      "id": "AC-SYSLOG-001",
+      "title": "UDP",
+      "contract_markdown": "3164/5424, NILVALUE, invalid UTF-8/BOM/control/truncation을 ingest해 정상 필드와 raw issue를 보존하고 이후 정상 message를 계속 처리한다."
+    },
+    {
+      "id": "AC-SYSLOG-002",
+      "title": "TCP framing",
+      "contract_markdown": "Prefix/body 임의 분할, 한 read 다중 frame, embedded LF, oversized length와 모호 auto fixture에서 frame 수/bytes가 정확하고 오류 connection만 격리한다."
+    },
+    {
+      "id": "AC-SYSLOG-003",
+      "title": "TLS",
+      "contract_markdown": "Expected identity, client cert, EKU, expired/untrusted/mismatch와 algorithm policy를 시험해 invalid peer를 모두 hard fail하고 negotiated profile hash를 저장한다."
+    },
+    {
+      "id": "AC-SYSLOG-004",
+      "title": "Generator/replay",
+      "contract_markdown": "같은 seed로 ledger/semantic message가 재현된다. Exact-wire는 권한 있는 암호화 원본만 허용되고 redacted semantic replay는 exact로 표시되지 않는다."
+    },
+    {
+      "id": "AC-SNMP-001",
+      "title": "Manager/SET",
+      "contract_markdown": "v1/v2c/v3 GET/WALK/BULK와 report/engine-time/auth negative를 구분한다. 독립 wire fixture는 auth OID `1.3.6.1.6.3.10.1.1.5`, privacy OID `1.3.6.1.6.3.10.1.2.4`, SHA-256으로 localize한 auth/privacy `Kul` 각 32 octet, `msgAuthenticationParameters` 24 octet, privacy `Kul` 첫 16 octet의 AES-128 key 사용과 `msgPrivacyParameters` 8 octet을 각각 단언한다. Reversible test OID의 SET은 allowlist/before/after/rollback이 있고 timeout에도 auto-retry하지 않는다."
+    },
+    {
+      "id": "AC-SNMP-002",
+      "title": "Notification receiver",
+      "contract_markdown": "v1 Trap, v2c/v3 Trap/Inform을 parse하고 Trap 무응답 의미, Inform response 송신과 duplicate/engine state를 정확히 기록한다."
+    },
+    {
+      "id": "AC-SNMP-003",
+      "title": "v1/v2c mock",
+      "contract_markdown": "`CAP.SNMP.AGENT.V1V2` case는 scalar/table GETNEXT/BULK/SET, access/error/delay/drop/wrap과 restart state가 fixture대로 동작하는지 검증한다. `CAP.SNMP.AGENT.MIB_IMPORT` case는 승인된 exact MIB revision/hash를 import해 symbol/type/index를 적용하고, module/revision/symbol conflict를 묵시적으로 덮어쓰지 않으며 source/license/provenance를 표시하는지 별도 결과 key로 검증한다."
+    },
+    {
+      "id": "AC-SNMP-004",
+      "title": "Inform 시간 의미",
+      "contract_markdown": "Receiver는 `received_at→response_sent_at` 처리지연만 기록하고 RTT 필드를 만들지 않는다. Originator는 request-id로 Response-PDU를 상관해 acknowledgement/RTT/timeout을 기록한다."
+    },
+    {
+      "id": "AC-SNMP-005",
+      "title": "TCP optional",
+      "contract_markdown": "독립 target/interop가 없으면 capability가 unsupported로 유지된다."
+    },
+    {
+      "id": "AC-SNMP-006",
+      "title": "v3 mock",
+      "contract_markdown": "Persistent engineID/boots/time, localization, USM/VACM, timeliness/restart/replay negative가 모두 통과해야 experimental에서 implemented로 승격한다."
+    },
+    {
+      "id": "AC-FLOW-001",
+      "title": "V5/V9",
+      "contract_markdown": "V5 고정 record와 V9 template/options/sequence를 독립 oracle로 decode하고 unknown field/raw를 보존한다. V5 datagram당 record 수를 1/7/30으로 바꿔 `flow_sequence`가 packet 수가 아니라 이전 누적 flow-record 수만큼 진행하고 wrap/reset을 구분하는지 단언한다."
+    },
+    {
+      "id": "AC-FLOW-002",
+      "title": "IPFIX",
+      "contract_markdown": "Variable-length/reduced-size/PEN/options, data-before-template와 eviction을 정확히 처리하고 order violation을 늦은 template로 정상화하지 않는다. Template 없는 variable-length/padding Data Set fixture에서 record boundary/count를 추측하지 않고 byte·message·Data Set·TTL bound로만 quarantine하며, template 해석 뒤에만 decoded-record count를 생성해야 한다."
+    },
+    {
+      "id": "AC-FLOW-003",
+      "title": "Cache 격리",
+      "contract_markdown": "두 exporter, 두 domain, 동일 template ID, V9+IPFIX, data/options kind, refresh/expiry/redefinition/reboot/sequence wrap을 교차해 schema 오염과 false gap이 0이다. 같은 ID의 template↔options cross-kind collision과 same-kind differing definition에서 decoder 두 개가 공존하면 실패다. V9와 IPFIX/UDP는 새 definition generation으로 이전 것을 대체하고, reliable IPFIX는 유효 withdrawal 없는 differing redefinition을 ambiguous/malformed로 격리한다. Template-only message와 message당 Data Record 수를 변화시킨 fixture에서 V9 sequence는 export packet마다, IPFIX sequence는 선행 Data Record 수만큼 진행함을 독립 ledger로 단언한다. Template 없는 variable-length/padding은 record boundary를 추측하지 않는다. V9 withdrawal fixture는 생성·해석하지 않고 IPFIX withdrawal은 O-02 승인 transport에서만 적용하며 IPFIX/UDP는 refresh/expiry로만 만료한다."
+    },
+    {
+      "id": "AC-FLOW-004",
+      "title": "Generator ledger",
+      "contract_markdown": "`CAP.FLOW.GENERATOR` case는 datagram/record count가 unit이 분리된 ledger와 collector chain에서 각각 일치하고 같은 seed로 template generation/redefinition/reorder가 재현되는지 검증한다. V9 withdrawal은 생성하지 않으며 IPFIX withdrawal은 O-02 승인 transport에서만, IPFIX/UDP는 refresh/expiry로 생성한다. `CAP.FLOW.GENERATOR.PCAP_REPLAY` case는 PCAPNG를 offline ingest해 interface/timestamp/raw packet hash를 보존하고 normalized record를 독립 reference decoder 결과와 비교하며 malformed block·unsupported link type을 전송 없이 실패시키는지 별도 결과 key로 검증한다."
+    },
+    {
+      "id": "AC-FLOW-005",
+      "title": "Vendor-private aggregation",
+      "contract_markdown": "Format별 신규 FR/fixture/interop가 없으면 capability가 unsupported이고 vendor-private aggregation 지원 문구가 UI/문서에 없다."
+    },
+    {
+      "id": "AC-NCF-001",
+      "title": "Write safety",
+      "contract_markdown": "V1 case는 candidate confirmed-commit만 대상으로 exact schema/fixture, Lab opt-in, approval, confirmed timer/confirm/cancel/DUT timeout rollback을 검증한다. Candidate regular-commit과 writable-running은 capability manifest, API와 UI에서 완전히 없어야 한다."
+    },
+    {
+      "id": "AC-NCF-002",
+      "title": "Datastore별 write",
+      "contract_markdown": "V1은 candidate/validate/confirmed-commit의 성공·실패·cancel에서 최종 `unlock(candidate)`을 실행하고, Engine 종료 후 DUT timer rollback과 before-state 복구를 확인한다. POST-V1의 `candidate.regular`과 `running.watchdog` AC는 해당 capability를 별도 승인해 착수할 때 §7.5의 kill/reboot/partition/deadline/rollback case와 함께 활성화한다."
+    },
+    {
+      "id": "AC-NCF-003",
+      "title": "Read/framing/notification",
+      "contract_markdown": "양측 hello는 base:1.1 광고 여부와 무관하게 `]]>]]>`로 끝나고, 두 hello 뒤 첫 RPC/reply부터만 chunked framing으로 전환한다. Base 1.0 delimiter와 base 1.1 chunk 분할·병합, pipelined message-id를 정확히 상관하고 incomplete XML을 publish하지 않으며 RFC 5277 stream/filter/replay capability를 기록한다."
+    },
+    {
+      "id": "AC-NCF-004",
+      "title": "Mock server",
+      "contract_markdown": "Schema tree/datastore/lock/rpc-error/notification state가 fixture대로 재현되고 운영 server로 노출되지 않는다."
+    },
+    {
+      "id": "AC-FILE-001",
+      "title": "FTP 정상 전송",
+      "contract_markdown": "Active/passive list/upload/download/resume에서 local/re-download hash와 byte count가 일치하고 remote hash 근거가 없는 경우 일치라고 표시하지 않는다."
+    },
+    {
+      "id": "AC-FILE-002",
+      "title": "파일 경계",
+      "contract_markdown": "`CAP.FILE.FTP.CLIENT` case는 product client가 control local/client 주소를 PORT/EPRT에 광고하고 독립 server fixture가 control remote/client 주소와 대조하는지 검증한다. Passive-address mismatch, partial upload와 NAT profile 유무를 교차해 final hash 일치와 client temp/rule 잔여 0을 단언한다.\n\n`CAP.FILE.FTP.SERVER` case는 독립 FTP client로 auth/control invalid sequence, PASV/EPSV, PORT/EPRT anti-bounce, ASCII/image, LIST/NLST, RETR/STOR/REST, RNFR/RNTO와 DELE를 실행한다. 제3자 active address, passive-pool exhaustion, disconnect/kill, quota, junction/ADS/UNC/path escape를 주입해 unauthorized path 0, reply/byte/hash/offset ledger 일치, atomic final file과 temp/data socket/firewall lease 잔여 0을 검증한다. NAT rewrite는 서명된 NAT profile에서만 허용하며 client와 server capability verdict는 별도 결과 key다."
+    },
+    {
+      "id": "AC-FILE-003",
+      "title": "FTPS",
+      "contract_markdown": "Explicit TLS identity/cert/PROT policy를 통과한 profile만 노출하고 implicit FTPS는 unsupported로 표시한다."
+    },
+    {
+      "id": "AC-FILE-004",
+      "title": "TFTP client",
+      "contract_markdown": "독립 TFTP server fixture에 대해 client RRQ/WRQ, OACK/fallback, server/local TID, duplicate/loss/wrap/final-zero-block, timeout/error와 local stream hash를 검증한다. RRQ의 temp-write→size/hash→same-volume atomic rename과 kill/cancel/timeout 시 final 미노출/temp 0을 단언한다. WRQ remote hash는 독립 readback 또는 재다운로드가 없으면 `unverified`여야 한다. RATE/CONCURRENCY/DURATION profile을 각각 실행하고 client capability verdict만 기록한다."
+    },
+    {
+      "id": "AC-FILE-005",
+      "title": "TFTP server",
+      "contract_markdown": "독립 TFTP client fixture에 대해 server RRQ/WRQ, per-request TID, unknown-TID error, OACK/limit, duplicate/loss/wrap/final-zero-block, path/quota와 final hash를 검증한다. WRQ는 같은 volume의 temp→size/hash→atomic rename이고 각 write/rename 경계의 kill/cancel/disconnect에서 partial final 0, dynamic TID/firewall/temp 잔여 0이어야 한다. RATE/CONCURRENCY/DURATION profile을 각각 실행하며 server capability verdict만 기록한다."
+    },
+    {
+      "id": "AC-NTP-001",
+      "title": "Virtual time",
+      "contract_markdown": "고정 four-timestamp unit oracle가 정확하고 +500 ms loopback은 `abs(measured-500ms) ≤ max(20ms, calibrated_p99_jitter)`다. +1일/stratum16/KoD 후 host clock/W32Time diff는 0이다."
+    },
+    {
+      "id": "AC-TAC-001",
+      "title": "TACACS+ state",
+      "contract_markdown": "ASCII/PAP multi-round, command authz와 accounting에서 authn 성공이 authz를 우회하지 않으며 decision/session/sequence가 일치한다."
+    },
+    {
+      "id": "AC-TAC-002",
+      "title": "TACACS+ generator",
+      "contract_markdown": "지원 type만 생성하고 unsupported type은 명시 오류다. Seed/session-rate ledger가 재현된다."
+    },
+    {
+      "id": "AC-RAD-001",
+      "title": "RADIUS 기능",
+      "contract_markdown": "기본 generator Access-Request가 유효한 Message-Authenticator를 포함한 상태에서 Access/Challenge State/accounting/VSA와 policy를 처리하고 logical request당 decision/accounting 반영이 1회다."
+    },
+    {
+      "id": "AC-RAD-002",
+      "title": "Authenticator 의미",
+      "contract_markdown": "Access-Request nonce는 `UNVERIFIABLE_BY_DESIGN`이지만 strict profile의 Message-Authenticator는 필수로 `VALID`여야 한다. Server에 valid-first, valid-reordered, missing, invalid request를 주입하면 두 valid case만 위치와 무관하게 수용하고 missing/invalid는 policy·decision·accounting 호출과 response가 0인 silent discard여야 한다. 누락 예외는 서명된 legacy negative policy의 CIDR/expiry 안에서만 생성·수신되며 invalid에는 적용되지 않는다. Server는 Accounting-Request Request Authenticator와 자신이 생성하는 response authenticator를, generator는 수신 Response Authenticator를 packet code별로 정확히 처리한다.\n\nO-02가 pin한 `draft-ietf-radext-deprecating-radius-10` fixture에서 product server가 Access-Accept/Reject/Challenge/Protocol-Error 각각의 첫 attribute로 유효한 Message-Authenticator를 생성하는지 독립 NAS decoder로 확인한다. Product generator에는 valid-first, valid-reordered, missing, forged Response Authenticator, invalid Message-Authenticator를 주입한다. Valid-reordered만 정상 수용하고 missing/forged/invalid는 조용히 폐기하며 같은 logical pending request의 identifier, attempt와 절대 retransmission deadline 값이 byte-for-byte 같아야 한다. Server와 generator는 capability/action-profile별 독립 결과 key를 가진다."
+    },
+    {
+      "id": "AC-RAD-003",
+      "title": "CoA",
+      "contract_markdown": "Originator가 CoA/Disconnect-Request를 송신하고 ACK/NAK를 identifier/authenticator로 상관한다. 잘못된 authenticator/replay/duplicate/timeout을 구분하며 구현 전 capability는 UI에 숨긴다. Receiver 동작이나 listener가 나타나면 실패다."
+    },
+    {
+      "id": "AC-AAA-002",
+      "title": "Stateful AAA",
+      "contract_markdown": "TACACS+ 동시 multi-round/single-connect와 RADIUS duplicate/Challenge/failover/accounting retry를 각각 실행해 policy invocation과 ledger가 논리 요청당 정확히 한 번이다."
+    },
+    {
+      "id": "AC-NMS-001",
+      "title": "V1 범위",
+      "contract_markdown": "`CAP.NMS.INVENTORY` case는 device/endpoint/profile/capability snapshot을 field/search/filter/pagination으로 조회하고 source snapshot hash를 보존한다. Bulk selection에서는 backend manifest가 구현한 안전 action만 보이며 unsupported action ID를 주입하면 요청 전 숨겨진다.\n\n`CAP.NMS.ALARM` case는 Syslog/Trap/NETCONF notification fixture를 device/time/source/raw event로 정규화하고 dedup key/window 안 반복은 count/first/last와 모든 raw linkage를 보존한다. Window 밖/다른 device/source는 합치지 않으며 active/cleared/severity/stale 전이를 단조 state_version으로 저장한다.\n\n`CAP.NMS.TIMELINE` case는 장비 상태, alarm, collector health와 run action을 같은 Engine monotonic epoch 안에서 receive monotonic order로 연결하고 source wall-clock 역행에도 순서를 뒤집지 않는다. Engine restart 또는 다른 host의 event에는 monotonic cross-epoch 비교를 금지하고 UTC receive time, clock uncertainty와 stable sequence를 표시하며 불확실한 order를 확정으로 표현하지 않는다. 각 항목은 raw event/run으로 drill-down된다. 세 capability 결과는 독립이고 Topology와 assign UI/API element는 0개다."
+    },
+    {
+      "id": "AC-NMS-002",
+      "title": "Status source",
+      "contract_markdown": "KPI source를 바꾸면 새 series/audit가 생성되고 동등성 mapping 없는 fallback이 발생하지 않는다. Lease 종료 후 poll이 중지되고 stale이 표시된다."
+    },
+    {
+      "id": "AC-NMS-003",
+      "title": "POST-V1 숨김",
+      "contract_markdown": "Topology capability가 unsupported인 build에서 navigation/tab/API action이 노출되지 않는다."
+    },
+    {
+      "id": "AC-ISO-001",
+      "title": "Worker 격리",
+      "contract_markdown": "Flow/XML/BER/AAA worker에 malformed flood와 강제 종료를 가해도 다른 listener와 control API가 mixed-load p95 안에 생존한다. Engine root Job에 storage/protocol/CPU worker와 descendant가 모두 속하고 no-breakaway/CPU/job-memory/active-process/KILL_ON_JOB_CLOSE가 적용된다. Handle threshold 초과 시 해당 Job이 종료되며 restart/drop/incomplete event가 증적화되고 종료 불가 thread나 descendant가 남지 않는다.\n\n`CAP.WORKER.PRIVILEGE.BOUNDARY` case는 per-worker AppContainer 또는 deny-only restricted token의 SID/privilege/integrity/capability와 inherited handle allowlist를 검사한다. Local API token pipe, vault/DPAPI key, workspace DB/artifact root, 다른 worker object와 elevated-helper endpoint의 DACL open 및 allowlist 밖 network connect를 시도해 모두 거부되는지 검증한다. Crafted serialized value로 Engine의 generic shell/helper operation을 호출하거나 외부 byte 재parse를 유도해도 mutation 0이어야 하며, broker가 전달한 exact socket과 bounded evidence bus만 통과한다."
+    },
+    {
+      "id": "AC-SEC-001",
+      "title": "Secret 미노출",
+      "contract_markdown": "Canary credential을 사용한 V1 E2E 뒤 Engine/worker의 DB, Parquet projection, log, 기본 bundle, clipboard와 diagnostic/crash bundle에서 평문 canary가 0건이다. Interactive vault만 원문 credential을 보관하고 protocol event/transcript에는 typed redaction을 적용한다.\n\nV1의 `CAP.SECURITY.EVIDENCE.PROTECTION` case는 secret 원본 AES-256-GCM, 암호문 commit 전 durable nonce reservation, AAD, nonce/tag/ciphertext hash, DPAPI CurrentUser-wrapped data key, 권한·목적·만료에 묶인 decrypt/view/export와 변조 거부를 검증한다. 암호화 원본 또는 복호화 평문은 기본 bundle, clipboard, log와 diagnostic에 포함되지 않아야 한다."
+    },
+    {
+      "id": "AC-SEC-002",
+      "title": "DPAPI/service identity",
+      "contract_markdown": "V1 interactive case는 로그인한 Windows 사용자만 DPAPI CurrentUser vault를 복호화할 수 있고 다른 local user fixture는 실패해야 한다. 전용 service identity/LocalMachine DACL/SMB·SSPI case는 `CAP.SECURITY.VAULT.SERVICE`를 POST-V1로 착수할 때만 활성화한다."
+    },
+    {
+      "id": "AC-PERF-001",
+      "title": "Stage counter",
+      "contract_markdown": "`U7-155H-32G-LAB`의 독립 generator process로 §18.2 sustained/burst/mixed workload를 실행하고 counter envelope, generator implementation/hash/provenance, CPU/RAM/queue/disk/UI 응답을 검증한다. Host 내부 transport/semantic chain은 같은 unit/filter/interval/epoch에서 설명하고 sustained application drop/misclassification/unexplained loss가 0이어야 한다. TCP packet↔message 등 이종 unit을 직접 등식화하면 실패다. Required counter unavailable이면 INCONCLUSIVE, optional unknown은 경고, not_applicable은 제외다. Generator가 collector codec을 재사용하면 실패한다. 외부 generator case가 추가되면 shared measurement window와 clock uncertainty를 별도 적용한다."
+    },
+    {
+      "id": "AC-PERF-002",
+      "title": "Datagram/record 분리",
+      "contract_markdown": "FLOW-DATAGRAM과 FLOW-RECORD profile을 별도 실행해 둘 다 판정하며 records/datagram과 byte/template mix가 manifest에 있다. NETCONF/AAA/TFTP는 RATE, CONCURRENCY, DURATION을 각각 독립 실행·판정한다. MIXED-SOAK은 §18.2의 고정 vector로 2시간 실행하며 전체 앱 working set 평균 8 GB·peak 12 GB, CPU 1분 평균 70%, ingest queue 80% 상한과 UI 응답 기준을 함께 판정한다."
+    },
+    {
+      "id": "AC-PKG-001",
+      "title": "POST-V1 signed package",
+      "contract_markdown": "이 AC는 `CAP.WIN.PACKAGE`를 POST-V1로 착수할 때만 활성화한다. 조직이 선택한 Windows edition/GPO matrix에서 signed MSI install/upgrade/repair/uninstall과 앱 소유 rule/temp 정리를 검증하고 user data는 기본 보존한다. V1 portable release를 이 AC 때문에 차단하지 않는다."
+    },
+    {
+      "id": "AC-LIC-001",
+      "title": "POST-V1 enterprise SBOM",
+      "contract_markdown": "이 AC는 `CAP.SUPPLY.SBOM`을 POST-V1로 착수할 때만 활성화한다. 실제 signed package에서 추출한 binary/native DLL/runtime/config/data/driver와 승인 SBOM·NOTICE·redistribution 목록이 hash 단위로 일치해야 한다. V1은 portable bundle의 파일 hash와 dependency/license 목록 일치만 `AC-PLT-001`에서 확인한다."
+    },
+    {
+      "id": "AC-SCN-001",
+      "title": "Scenario semantics",
+      "contract_markdown": "`CAP.SCENARIO.DSL.SAFE` case는 canonical YAML→JSON→canonical YAML round-trip과 필수 `schema_version`을 검증하고 missing/unknown version을 거부한다. Python tag/import, shell, eval, Jinja, unsafe YAML object/anchor payload와 허용 목록 밖 JMESPath function/path를 각각 넣어 code/process/network side effect 0과 schema error를 요구한다.\n\n`CAP.SCENARIO.RUNNER.CORE` case는 setup→sequence/parallel/event.await→assertion→cleanup 순서, deterministic seed와 allowlisted retry/backoff/jitter를 검증한다. 비멱등 action은 명시된 idempotency/compensation 없이 한 번보다 많이 송신되지 않는다.\n\n`CAP.SCENARIO.EXECUTION.BOUNDS` case는 for_each/branch/step/run count·timeout, regex length/time, YAML alias/nesting과 expression cost를 한계값/한계+1로 실행해 초과 입력이 wire 송신 전에 bounded error로 끝나는지 검증한다.\n\n`CAP.SCENARIO.CAPABILITY.GATE` case는 absent/unsupported capability를 schema 정책에 따라 preflight `ABORTED` 또는 실행 전 Step `NOT_APPLICABLE`로 만들고 pass 분모에서 제외한다. Step은 `PENDING→READY|SKIPPED|NOT_APPLICABLE|CANCELLED`, `READY→RUNNING|SKIPPED|NOT_APPLICABLE|CANCELLED`, `RUNNING→PASSED|FAILED|INCONCLUSIVE|ERROR|TIMED_OUT|CANCELLED` 외 transition을 거부한다. `SKIPPED/NOT_APPLICABLE`가 RUNNING을 거치거나 reason 없이 저장되거나 PASS로 합산되면 실패다."
+    },
+    {
+      "id": "AC-SCN-002",
+      "title": "Cancel/crash",
+      "contract_markdown": "§12.5 Run transition 표의 각 행을 적어도 한 case로 실행한다. Schema/policy/precondition 실패와 approval reject/expiry/context-change는 DUT `FAILED`가 아닌 reason-specific `ABORTED`, tool fault는 `ERROR`, required evidence 부족은 `INCONCLUSIVE`, 정상 DUT oracle mismatch만 `FAILED`여야 한다. `QUEUED`, `PREFLIGHT`, `AWAITING_APPROVAL`, `RUNNING`에서 cancel을 각각 보내 resource 유무에 따른 direct `CANCELLED` 또는 `CANCELLING→CANCELLED|ABORTED`를 검증한다. Terminal transition과 stale state_version은 409/audit이며 상태가 바뀌지 않는다.\n\nEngine을 각 nonterminal state, cleanup 실행 중, storage flush 중에 각각 kill한다. Root Job descendant는 매 case 0개이고 다음 시작의 내부 recovery phase가 durable compensation의 결정/원장 commit을 idempotency key별 exactly-once 처리하고 외부 부작용을 postcondition 기반으로 수렴시킨 뒤 cleanup_status/residual_resources/recovery errors와 함께 terminal `ABORTED_ENGINE_CRASH`를 원자 commit한다. 완성 segment/artifact hash는 유지된다. 비-crash 실행의 mandatory rollback/cleanup 실패·unknown은 `ABORTED`이다. Crash가 원인이면 cleanup 성공 여부와 무관하게 `ABORTED_ENGINE_CRASH`를 유지하고 실패·unknown은 cleanup_status/residual_resources/recovery_errors에 보존한다. `continue_on_error`는 후속 cleanup만 계속한다."
+    },
+    {
+      "id": "AC-UI-001",
+      "title": "Capability-driven UI",
+      "contract_markdown": "`CAP.UI.SHELL.NAVIGATION`과 `CAP.UI.SAFE.EXPOSURE` case는 지원/미지원 capability fixture를 바꿔 navigation/action을 대조한다. Implemented 기능만 노출되고 NMS는 네 탭만 있으며 topology/assign, 일반 result comparison, JUnit/CSV/PDF/HTML export와 Run pause/resume element는 0개다. V1에는 Candidate regular-commit/writable-running/Watchdog route, action, placeholder가 모두 0개다.\n\n`CAP.UI.VIEWER.STATE` case는 Paused display 전후 collector/storage counter가 계속 증가하고 viewer render cursor만 멈추며 resume 시 bounded catch-up/sampling하는지 검증한다.\n\n`CAP.UI.DATA.TABLE` case는 1,000만-row fixture에서 `QAbstractTableModel/QTableView` delegate, server cursor pagination/max 200, bounded cache와 sampled live updates를 사용하고 cell QWidget 0, GUI-thread DB/filter/export 0, ingest backpressure 변화 0을 측정한다.\n\n`CAP.UI.ACCESSIBILITY.GATE` case는 디자인 가이드의 대표 화면/상태 fixture를 keyboard-only와 NVDA로 실행해 accessible name/role/state, table header/sort, focus order/return과 error summary를 확인한다. 100/125/150/200% DPI, light/dark/high contrast에서 clipping/overlap 0, normal text 4.5:1·large text 3:1·non-text/focus 3:1 이상과 visible focus를 측정한다.\n\n---"
+    }
+  ],
+  "executable_cases": []
+}

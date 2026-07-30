@@ -1,0 +1,37 @@
+{
+  "capabilities": [
+    "urn:ietf:params:netconf:base:1.0",
+    "urn:ietf:params:netconf:base:1.1",
+    "urn:ietf:params:netconf:capability:candidate:1.0",
+    "urn:ietf:params:netconf:capability:confirmed-commit:1.1",
+    "urn:ietf:params:netconf:capability:validate:1.1",
+    "urn:ietf:params:netconf:capability:notification:1.0"
+  ],
+  "confirmed_commit": {
+    "confirmed_hostname": "nv-fixture",
+    "rollback_hostname": "nv-before",
+    "timeout_seconds": 120
+  },
+  "datastores": {
+    "candidate": {
+      "system": {
+        "hostname": "nv-before"
+      }
+    },
+    "running": {
+      "system": {
+        "hostname": "nv-before"
+      }
+    }
+  },
+  "lock_state": {
+    "candidate": {
+      "owner_session_id": null
+    },
+    "running": {
+      "owner_session_id": null
+    }
+  },
+  "profile_type": "netconf-state",
+  "schema_version": "1.0"
+}

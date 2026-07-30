@@ -1,0 +1,30 @@
+
+#53
+<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base
+#53
+:1.0" message-id="101">
+  <rpc-error>
+    <error-type
+#53
+>protocol</error-type>
+    <error-tag>operation-not-s
+#53
+upported</error-tag>
+    <error-severity>error</error
+#53
+-severity>
+    <error-app-tag>fixture-policy</error-a
+#53
+pp-tag>
+    <error-path>/interfaces</error-path>
+    
+#53
+<error-message xml:lang="en">Fixture rejection</error
+#53
+-message>
+    <error-info><bad-element>get</bad-eleme
+#44
+nt></error-info>
+  </rpc-error>
+</rpc-reply>
+##

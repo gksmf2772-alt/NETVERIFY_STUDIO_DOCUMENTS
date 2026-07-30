@@ -1,0 +1,590 @@
+{
+  "schema_version": "1.0",
+  "serialization": "json-compatible-yaml-1.2",
+  "schema": {
+    "path": "schemas/netconf-fixture-manifest.schema.json",
+    "sha256": "e6ec4bbe5e498ea51b4b0d918afd06bc601b2dca6a9cea9e3eb4fd76bf7e285d"
+  },
+  "baseline_id": "O-02",
+  "generated_by": "tools.netconf_fixtures:1",
+  "normative_snapshots": [
+    {
+      "document_id": "RFC5277",
+      "content_sha256": "6e1c4f4d33ba6e2b1c414c7ddf9c94c67bc432acdea96232467b780e73fde89c",
+      "errata_sha256": "a5b2de7f94ecb6658ad2e39b0c8a56cb42cd2db2758d00e5ee89caf33dab71ee"
+    },
+    {
+      "document_id": "RFC6241",
+      "content_sha256": "989b44560e4663267618b4b6bfc4cf0c7772fa2b59b5980936d9b073cbbd5314",
+      "errata_sha256": "3aec93f0f0c150d0319e79d9b393f4eb2fcb449acf868e566f9b4ad026d5ad8a"
+    },
+    {
+      "document_id": "RFC6242",
+      "content_sha256": "5329ead0bd518e2f4551eab270da40913119ff85f4941fcfa9dadff612be459c",
+      "errata_sha256": "18c175c61a8e3833e0d25b213f98886143c39375acfadf3e1896658df98549eb"
+    },
+    {
+      "document_id": "RFC8525",
+      "content_sha256": "64a7cd650c620ee49b311d59169097b9a3db56fa67230ce6f1db9c51f068c266",
+      "errata_sha256": "14325f05912c4a0bbc10d240895f2faf5356ef8c667f7e4d0fca1a2829efc967"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "NETCONF-FIXTURE-CLIENT-HELLO-BASE11",
+      "path": "client-hello-base11.wire",
+      "kind": "wire-message",
+      "sha256": "9cb89784a65633b38679f49e52cea2079d43a24a3058d1c805b1b9a60fdedcd6",
+      "bytes": 550,
+      "roles": [
+        "netconf-base-1.0-delimiter"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "8.1"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "3.1",
+            "4.3"
+          ]
+        }
+      ],
+      "direction": "client-to-server",
+      "framing": "eom",
+      "expected": {
+        "message_count": 1,
+        "xml_roots": [
+          "hello"
+        ],
+        "message_ids": [],
+        "operations": [
+          "hello"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-SERVER-HELLO-BASE11",
+      "path": "server-hello-base11.wire",
+      "kind": "wire-message",
+      "sha256": "70b48823136984ebbdf1183cc46068933fee79ea04cfdfffa3728ff2e3762ee9",
+      "bytes": 581,
+      "roles": [
+        "netconf-base-1.0-delimiter"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "8.1"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "3.1",
+            "4.3"
+          ]
+        }
+      ],
+      "direction": "server-to-client",
+      "framing": "eom",
+      "expected": {
+        "message_count": 1,
+        "xml_roots": [
+          "hello"
+        ],
+        "message_ids": [],
+        "operations": [
+          "hello"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-GET-CHUNKED",
+      "path": "get-request-chunked.wire",
+      "kind": "wire-message",
+      "sha256": "5a056faf8108a0ea5a1882afa119508a3e9bc31ae372ae41fa0a6c42b862a776",
+      "bytes": 224,
+      "roles": [
+        "netconf-base-1.1-chunked-framing"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "4.1",
+            "7.7"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.1",
+            "4.2"
+          ]
+        }
+      ],
+      "direction": "client-to-server",
+      "framing": "chunked",
+      "expected": {
+        "message_count": 1,
+        "xml_roots": [
+          "rpc"
+        ],
+        "message_ids": [
+          "101"
+        ],
+        "operations": [
+          "get"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-RPC-ERROR-CHUNKED",
+      "path": "rpc-error-chunked.wire",
+      "kind": "wire-message",
+      "sha256": "e0f13bcefb7ba0cf17ae428d82ede7055648df20b4739610d9e5f125596bfef5",
+      "bytes": 517,
+      "roles": [
+        "netconf-base-1.1-chunked-framing",
+        "netconf-rpc-error-correlation",
+        "netconf-lock-and-error"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "4.2",
+            "4.3",
+            "4.5"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.1",
+            "4.2"
+          ]
+        }
+      ],
+      "direction": "server-to-client",
+      "framing": "chunked",
+      "expected": {
+        "message_count": 1,
+        "xml_roots": [
+          "rpc-reply"
+        ],
+        "message_ids": [
+          "101"
+        ],
+        "operations": [
+          "rpc-error"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-CANDIDATE-CONFIRM-SUCCESS",
+      "path": "candidate-confirm-success.wire",
+      "kind": "wire-stream",
+      "sha256": "17dc80addc5c6ac63f9607d0e1afa1a6947e2dc50d2ac696851d35786d26a2f1",
+      "bytes": 1362,
+      "roles": [
+        "netconf-candidate-confirmed-commit-rollback",
+        "stateful-netconf-datastore",
+        "netconf-lock-and-error"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "7.2",
+            "7.5",
+            "7.6",
+            "8.3",
+            "8.4",
+            "8.5",
+            "8.6"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.2"
+          ]
+        }
+      ],
+      "direction": "client-to-server",
+      "framing": "chunked",
+      "expected": {
+        "message_count": 6,
+        "xml_roots": [
+          "rpc",
+          "rpc",
+          "rpc",
+          "rpc",
+          "rpc",
+          "rpc"
+        ],
+        "message_ids": [
+          "201",
+          "202",
+          "203",
+          "204",
+          "205",
+          "206"
+        ],
+        "operations": [
+          "lock",
+          "edit-config",
+          "validate",
+          "commit",
+          "commit",
+          "unlock"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-CANDIDATE-CANCEL-ROLLBACK",
+      "path": "candidate-cancel-rollback.wire",
+      "kind": "wire-stream",
+      "sha256": "4f7017d6b8fb0ecbf1bbaab4b008fcfaa5c6b501748365329eba50089832ca10",
+      "bytes": 1312,
+      "roles": [
+        "netconf-candidate-confirmed-commit-rollback",
+        "stateful-netconf-datastore",
+        "netconf-lock-and-error"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "7.2",
+            "7.5",
+            "7.6",
+            "8.3",
+            "8.4"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.2"
+          ]
+        }
+      ],
+      "direction": "client-to-server",
+      "framing": "chunked",
+      "expected": {
+        "message_count": 6,
+        "xml_roots": [
+          "rpc",
+          "rpc",
+          "rpc",
+          "rpc",
+          "rpc",
+          "rpc"
+        ],
+        "message_ids": [
+          "301",
+          "302",
+          "303",
+          "304",
+          "305",
+          "306"
+        ],
+        "operations": [
+          "lock",
+          "edit-config",
+          "commit",
+          "cancel-commit",
+          "discard-changes",
+          "unlock"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-CANDIDATE-TIMEOUT-ROLLBACK",
+      "path": "candidate-timeout-rollback.wire",
+      "kind": "wire-stream",
+      "sha256": "df1d99b065e29ea31b5152bd494e3517dfb6fcc323b6b7816843fecb241cac88",
+      "bytes": 826,
+      "roles": [
+        "netconf-candidate-confirmed-commit-rollback"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "7.2",
+            "7.5",
+            "8.3",
+            "8.4"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.2",
+            "5"
+          ]
+        }
+      ],
+      "direction": "client-to-server",
+      "framing": "chunked",
+      "expected": {
+        "message_count": 3,
+        "xml_roots": [
+          "rpc",
+          "rpc",
+          "rpc"
+        ],
+        "message_ids": [
+          "401",
+          "402",
+          "403"
+        ],
+        "operations": [
+          "lock",
+          "edit-config",
+          "commit"
+        ],
+        "transport_event": "disconnect-after-send",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-RFC5277-SUBSCRIPTION",
+      "path": "rfc5277-subscription.wire",
+      "kind": "wire-message",
+      "sha256": "f936f114bc799c5d6dcfe6a847ae46c1372166cb99c8c6c3083a63283450b2e7",
+      "bytes": 433,
+      "roles": [
+        "rfc5277-stream-filter-replay",
+        "rfc5277-notification-stream"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC5277",
+          "sections": [
+            "2.1",
+            "3.2",
+            "3.3",
+            "3.6"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.2"
+          ]
+        }
+      ],
+      "direction": "client-to-server",
+      "framing": "chunked",
+      "expected": {
+        "message_count": 1,
+        "xml_roots": [
+          "rpc"
+        ],
+        "message_ids": [
+          "501"
+        ],
+        "operations": [
+          "create-subscription"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-RFC5277-NOTIFICATION",
+      "path": "rfc5277-notification.wire",
+      "kind": "wire-message",
+      "sha256": "cf78037df80ab4e8cc4e32e4e12e69f11f4c2a9d7a6abc3c7bf8fc5dafcd712a",
+      "bytes": 492,
+      "roles": [
+        "rfc5277-stream-filter-replay",
+        "rfc5277-notification-stream"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC5277",
+          "sections": [
+            "2.2",
+            "3.2",
+            "3.3",
+            "4"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.2"
+          ]
+        }
+      ],
+      "direction": "server-to-client",
+      "framing": "chunked",
+      "expected": {
+        "message_count": 1,
+        "xml_roots": [
+          "notification"
+        ],
+        "message_ids": [],
+        "operations": [
+          "notification"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-YANG-LIBRARY",
+      "path": "yang-library-reply.wire",
+      "kind": "wire-message",
+      "sha256": "8757fd3cea1bae0e70fd412912092f9b22b3dec660d9644c931671dd706347fc",
+      "bytes": 1002,
+      "roles": [
+        "yang-library-inventory",
+        "stateful-netconf-datastore"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "4.2",
+            "7.7"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.2"
+          ]
+        },
+        {
+          "document_id": "RFC8525",
+          "sections": [
+            "3",
+            "4"
+          ]
+        }
+      ],
+      "direction": "server-to-client",
+      "framing": "chunked",
+      "expected": {
+        "message_count": 1,
+        "xml_roots": [
+          "rpc-reply"
+        ],
+        "message_ids": [
+          "601"
+        ],
+        "operations": [
+          "data"
+        ],
+        "transport_event": "none",
+        "profile_type": null
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-MOCK-STATE",
+      "path": "mock-state-profile.json",
+      "kind": "state-profile",
+      "sha256": "3bb2f143b0dd4ab72dffda81dfa19afca707bb97a44a2a01452976e3bff58002",
+      "bytes": 858,
+      "roles": [
+        "stateful-netconf-datastore",
+        "netconf-lock-and-error"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "5.1",
+            "7.5",
+            "7.6",
+            "8.3",
+            "8.4"
+          ]
+        },
+        {
+          "document_id": "RFC5277",
+          "sections": [
+            "3.2"
+          ]
+        },
+        {
+          "document_id": "RFC8525",
+          "sections": [
+            "3",
+            "4"
+          ]
+        }
+      ],
+      "direction": "local",
+      "framing": "json",
+      "expected": {
+        "message_count": 0,
+        "xml_roots": [],
+        "message_ids": [],
+        "operations": [],
+        "transport_event": "none",
+        "profile_type": "netconf-state"
+      }
+    },
+    {
+      "id": "NETCONF-FIXTURE-MOCK-FAULTS",
+      "path": "mock-transport-fault-profile.json",
+      "kind": "behavior-profile",
+      "sha256": "5ab070abe9c344526525fe503d7a47deecce1f7b10c73e753cfdd739354d9e69",
+      "bytes": 336,
+      "roles": [
+        "netconf-delay-and-drop"
+      ],
+      "rfc_refs": [
+        {
+          "document_id": "RFC6241",
+          "sections": [
+            "2.1",
+            "4.5"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "sections": [
+            "4.1",
+            "5"
+          ]
+        }
+      ],
+      "direction": "local",
+      "framing": "json",
+      "expected": {
+        "message_count": 0,
+        "xml_roots": [],
+        "message_ids": [],
+        "operations": [],
+        "transport_event": "delay-or-drop",
+        "profile_type": "netconf-transport-fault"
+      }
+    }
+  ]
+}

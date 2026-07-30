@@ -1,0 +1,532 @@
+{
+  "schema_version": "1.0",
+  "serialization": "json-compatible-yaml-1.2",
+  "schema": {
+    "path": "schemas/protocol-baseline.schema.json",
+    "sha256": "d3ebc1f420ea6de73a7dfa5d346fc770ea0b7e6c270bfeb7664bb21249308edf"
+  },
+  "baseline_id": "O-02",
+  "document_snapshots": [
+    {
+      "id": "RFC5277",
+      "title": "NETCONF Event Notifications",
+      "publication_date": "2008-07",
+      "information_url": "https://www.rfc-editor.org/info/rfc5277/",
+      "content": {
+        "url": "https://www.rfc-editor.org/rfc/rfc5277.txt",
+        "retrieved_at": "2026-07-30T02:00:03Z",
+        "bytes": 70878,
+        "sha256": "6e1c4f4d33ba6e2b1c414c7ddf9c94c67bc432acdea96232467b780e73fde89c",
+        "cache_filename": "rfc5277.txt"
+      },
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc5277",
+        "retrieved_at": "2026-07-30T02:00:06Z",
+        "bytes": 12720,
+        "sha256": "a5b2de7f94ecb6658ad2e39b0c8a56cb42cd2db2758d00e5ee89caf33dab71ee",
+        "cache_filename": "errata-rfc5277.html",
+        "records": [
+          {
+            "id": 6770,
+            "status": "Rejected",
+            "type": "Technical"
+          }
+        ]
+      },
+      "errata_policy": "verified-apply; held-review; rejected-provenance-only"
+    },
+    {
+      "id": "RFC6241",
+      "title": "Network Configuration Protocol (NETCONF)",
+      "publication_date": "2011-06",
+      "information_url": "https://www.rfc-editor.org/info/rfc6241/",
+      "content": {
+        "url": "https://www.rfc-editor.org/rfc/rfc6241.txt",
+        "retrieved_at": "2026-07-30T02:00:04Z",
+        "bytes": 209465,
+        "sha256": "989b44560e4663267618b4b6bfc4cf0c7772fa2b59b5980936d9b073cbbd5314",
+        "cache_filename": "rfc6241.txt"
+      },
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc6241",
+        "retrieved_at": "2026-07-30T02:00:07Z",
+        "bytes": 96337,
+        "sha256": "3aec93f0f0c150d0319e79d9b393f4eb2fcb449acf868e566f9b4ad026d5ad8a",
+        "cache_filename": "errata-rfc6241.html",
+        "records": [
+          {
+            "id": 3980,
+            "status": "Verified",
+            "type": "Technical"
+          },
+          {
+            "id": 4066,
+            "status": "Verified",
+            "type": "Technical"
+          },
+          {
+            "id": 5388,
+            "status": "Verified",
+            "type": "Technical"
+          },
+          {
+            "id": 5790,
+            "status": "Verified",
+            "type": "Technical"
+          },
+          {
+            "id": 5401,
+            "status": "Held for Document Update",
+            "type": "Technical"
+          },
+          {
+            "id": 3569,
+            "status": "Held for Document Update",
+            "type": "Editorial"
+          },
+          {
+            "id": 3821,
+            "status": "Held for Document Update",
+            "type": "Editorial"
+          },
+          {
+            "id": 3822,
+            "status": "Held for Document Update",
+            "type": "Editorial"
+          },
+          {
+            "id": 3823,
+            "status": "Held for Document Update",
+            "type": "Editorial"
+          },
+          {
+            "id": 4544,
+            "status": "Rejected",
+            "type": "Technical"
+          },
+          {
+            "id": 4856,
+            "status": "Rejected",
+            "type": "Technical"
+          },
+          {
+            "id": 7624,
+            "status": "Rejected",
+            "type": "Technical"
+          },
+          {
+            "id": 5443,
+            "status": "Rejected",
+            "type": "Editorial"
+          },
+          {
+            "id": 5596,
+            "status": "Rejected",
+            "type": "Editorial"
+          }
+        ]
+      },
+      "errata_policy": "verified-apply; held-review; rejected-provenance-only"
+    },
+    {
+      "id": "RFC6242",
+      "title": "Using the NETCONF Protocol over Secure Shell (SSH)",
+      "publication_date": "2011-06",
+      "information_url": "https://www.rfc-editor.org/info/rfc6242/",
+      "content": {
+        "url": "https://www.rfc-editor.org/rfc/rfc6242.txt",
+        "retrieved_at": "2026-07-30T02:00:04Z",
+        "bytes": 22704,
+        "sha256": "5329ead0bd518e2f4551eab270da40913119ff85f4941fcfa9dadff612be459c",
+        "cache_filename": "rfc6242.txt"
+      },
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc6242",
+        "retrieved_at": "2026-07-30T02:00:08Z",
+        "bytes": 19661,
+        "sha256": "18c175c61a8e3833e0d25b213f98886143c39375acfadf3e1896658df98549eb",
+        "cache_filename": "errata-rfc6242.html",
+        "records": [
+          {
+            "id": 8569,
+            "status": "Verified",
+            "type": "Editorial"
+          },
+          {
+            "id": 5305,
+            "status": "Rejected",
+            "type": "Technical"
+          }
+        ]
+      },
+      "errata_policy": "verified-apply; held-review; rejected-provenance-only"
+    },
+    {
+      "id": "RFC8525",
+      "title": "YANG Library",
+      "publication_date": "2019-03",
+      "information_url": "https://www.rfc-editor.org/info/rfc8525/",
+      "content": {
+        "url": "https://www.rfc-editor.org/rfc/rfc8525.txt",
+        "retrieved_at": "2026-07-30T02:00:05Z",
+        "bytes": 57003,
+        "sha256": "64a7cd650c620ee49b311d59169097b9a3db56fa67230ce6f1db9c51f068c266",
+        "cache_filename": "rfc8525.txt"
+      },
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc8525",
+        "retrieved_at": "2026-07-30T02:00:09Z",
+        "bytes": 12821,
+        "sha256": "14325f05912c4a0bbc10d240895f2faf5356ef8c667f7e4d0fca1a2829efc967",
+        "cache_filename": "errata-rfc8525.html",
+        "records": [
+          {
+            "id": 6484,
+            "status": "Held for Document Update",
+            "type": "Technical"
+          }
+        ]
+      },
+      "errata_policy": "verified-apply; held-review; rejected-provenance-only"
+    }
+  ],
+  "records": [
+    {
+      "id": "O-02-NETCONF-CLIENT",
+      "protocol": "NETCONF",
+      "role": "client_manager",
+      "status": "pending-owner-approval",
+      "capability_ids": [
+        "CAP.NETCONF.CLIENT.READ",
+        "CAP.NETCONF.NOTIFICATION.RFC5277",
+        "CAP.NETCONF.WRITE.CANDIDATE",
+        "CAP.NETCONF.WRITE.CANDIDATE.REGULAR",
+        "CAP.NETCONF.WRITE.RUNNING"
+      ],
+      "normative_document_ids": [
+        "RFC6241",
+        "RFC6242",
+        "RFC5277",
+        "RFC8525"
+      ],
+      "applicability": [
+        {
+          "document_id": "RFC6241",
+          "included_sections": [
+            "1.2-1.3 protocol overview and capability exchange",
+            "2 transport requirements",
+            "3 XML considerations",
+            "4 RPC model and message-id pipelining",
+            "5 configuration model",
+            "6 subtree filtering",
+            "7.1-7.2 get-config and edit-config",
+            "7.5-7.8 lock, unlock, get, and close-session",
+            "8.1 capability exchange",
+            "8.3-8.6 candidate, confirmed-commit, rollback-on-error, and validate",
+            "8.9 XPath when advertised",
+            "9 security considerations"
+          ],
+          "excluded_sections": [
+            "7.3-7.4 copy-config and delete-config are not exposed by the V1 action set",
+            "7.9 kill-session is not exposed by the V1 action set",
+            "8.2 writable-running automation remains POST-V1",
+            "8.7-8.8 startup and URL operations are not exposed by the V1 action set"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "included_sections": [
+            "3 NETCONF SSH subsystem startup and hello exchange",
+            "4 base:1.0 delimiter and base:1.1 chunked framing",
+            "5 subsystem exit behavior",
+            "6 security considerations"
+          ],
+          "excluded_sections": [
+            "7-9 registry, acknowledgements, and references do not define runtime actions"
+          ]
+        },
+        {
+          "document_id": "RFC5277",
+          "included_sections": [
+            "2 notification operations",
+            "3 capability, stream, replay, and filter semantics",
+            "4 event notification XML schema",
+            "6 interleave capability when advertised",
+            "7 security considerations"
+          ],
+          "excluded_sections": [
+            "5 examples are fixture guidance, not a separate supported action",
+            "8-10 registry, acknowledgements, and references do not define runtime actions"
+          ]
+        },
+        {
+          "document_id": "RFC8525",
+          "included_sections": [
+            "1-2 YANG Library concepts and objectives",
+            "3-4 YANG Library data model and module",
+            "6 security considerations"
+          ],
+          "excluded_sections": [
+            "5 and 7 registry and reference material do not define runtime actions",
+            "appendices are fixture guidance and do not imply RFC 8526 get-data support"
+          ]
+        }
+      ],
+      "vendor_deviation_policy": "none-approved",
+      "vendor_deviations": [],
+      "golden_fixtures": {
+        "status": "pending",
+        "required_roles": [
+          "netconf-base-1.0-delimiter",
+          "netconf-base-1.1-chunked-framing",
+          "netconf-rpc-error-correlation",
+          "netconf-candidate-confirmed-commit-rollback",
+          "rfc5277-stream-filter-replay",
+          "yang-library-inventory"
+        ],
+        "items": [
+          {
+            "kind": "fixture-corpus",
+            "id": "netconf-golden-corpus-v1",
+            "status": "locally-validated",
+            "roles": [
+              "netconf-base-1.0-delimiter",
+              "netconf-base-1.1-chunked-framing",
+              "netconf-rpc-error-correlation",
+              "netconf-candidate-confirmed-commit-rollback",
+              "rfc5277-stream-filter-replay",
+              "yang-library-inventory"
+            ],
+            "manifest_path": "tests/fixtures/netconf/manifest.yaml",
+            "manifest_sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+            "fixture_count": 12,
+            "external_oracle_status": "pending"
+          }
+        ]
+      },
+      "independent_oracles": {
+        "status": "pending",
+        "required_roles": [
+          "independent-netconf-server",
+          "independent-xml-framing-decoder"
+        ],
+        "items": [
+          {
+            "kind": "oracle-source",
+            "id": "netopeer2",
+            "status": "source-selected",
+            "roles": [
+              "independent-netconf-server"
+            ],
+            "usage": "verification-only",
+            "repository_url": "https://github.com/CESNET/netopeer2",
+            "version": "v2.8.7",
+            "commit_sha": "5be28a93e783b41d1c284c1275c9b24237d0454d",
+            "source_archive": {
+              "url": "https://github.com/CESNET/netopeer2/archive/refs/tags/v2.8.7.tar.gz",
+              "retrieved_at": "2026-07-30T02:38:13Z",
+              "bytes": 406681,
+              "sha256": "15fc71bc79e0dd69d741b1c396615260971cf418029183456ece55ae68b4897f"
+            },
+            "license": "BSD-3-Clause",
+            "runtime": "linux-netconf-server",
+            "image_digest": null
+          },
+          {
+            "kind": "oracle-source",
+            "id": "libnetconf2",
+            "status": "source-selected",
+            "roles": [
+              "independent-xml-framing-decoder"
+            ],
+            "usage": "verification-only",
+            "repository_url": "https://github.com/CESNET/libnetconf2",
+            "version": "v4.4.10",
+            "commit_sha": "2add91c6f2e5864463922aa27293f8956ee9cbbe",
+            "source_archive": {
+              "url": "https://github.com/CESNET/libnetconf2/archive/refs/tags/v4.4.10.tar.gz",
+              "retrieved_at": "2026-07-30T02:38:15Z",
+              "bytes": 514027,
+              "sha256": "ee52910da3e09f7cfb00f980ec7adb66b792373278b28ec43476934cb123112b"
+            },
+            "license": "BSD-3-Clause",
+            "runtime": "native-library",
+            "image_digest": null
+          }
+        ]
+      },
+      "owner_approval": {
+        "status": "pending",
+        "required_owner_role": "project_owner",
+        "owner": null,
+        "approved_at": null,
+        "approval_hash": null
+      },
+      "support_marker": "unsupported",
+      "blocking_reasons": [
+        "OWNER_APPROVAL_PENDING",
+        "GOLDEN_FIXTURE_PENDING",
+        "INDEPENDENT_ORACLE_PENDING"
+      ]
+    },
+    {
+      "id": "O-02-NETCONF-MOCK-SERVER",
+      "protocol": "NETCONF",
+      "role": "server_mock",
+      "status": "pending-owner-approval",
+      "capability_ids": [
+        "CAP.NETCONF.MOCK.SERVER"
+      ],
+      "normative_document_ids": [
+        "RFC6241",
+        "RFC6242",
+        "RFC5277",
+        "RFC8525"
+      ],
+      "applicability": [
+        {
+          "document_id": "RFC6241",
+          "included_sections": [
+            "1.2-1.3 protocol overview and capability exchange",
+            "2-6 transport, XML, RPC, configuration, and filtering behavior",
+            "7.1-7.2 and 7.5-7.8 V1 client-facing operation fixtures",
+            "8.1 and 8.3-8.6 advertised capability fixtures",
+            "9 security considerations"
+          ],
+          "excluded_sections": [
+            "7.3-7.4 and 7.9 are outside the V1 mock action contract",
+            "8.2 writable-running automation remains POST-V1",
+            "8.7-8.9 startup, URL, and XPath fixtures require a later explicit profile"
+          ]
+        },
+        {
+          "document_id": "RFC6242",
+          "included_sections": [
+            "3-5 subsystem startup, framing, and exit behavior",
+            "6 security considerations"
+          ],
+          "excluded_sections": [
+            "7-9 registry, acknowledgements, and references do not define fixture actions"
+          ]
+        },
+        {
+          "document_id": "RFC5277",
+          "included_sections": [
+            "2-4 subscription, notification, stream, replay, filter, and XML schema behavior",
+            "6 interleave behavior when advertised",
+            "7 security considerations"
+          ],
+          "excluded_sections": [
+            "5 examples are fixture guidance",
+            "8-10 registry, acknowledgements, and references do not define fixture actions"
+          ]
+        },
+        {
+          "document_id": "RFC8525",
+          "included_sections": [
+            "3-4 YANG Library data model and module fixture",
+            "6 security considerations"
+          ],
+          "excluded_sections": [
+            "1-2 are design context rather than distinct fixture actions",
+            "5, 7, and appendices do not imply additional supported operations"
+          ]
+        }
+      ],
+      "vendor_deviation_policy": "none-approved",
+      "vendor_deviations": [],
+      "golden_fixtures": {
+        "status": "pending",
+        "required_roles": [
+          "stateful-netconf-datastore",
+          "netconf-lock-and-error",
+          "netconf-delay-and-drop",
+          "rfc5277-notification-stream",
+          "yang-library-inventory"
+        ],
+        "items": [
+          {
+            "kind": "fixture-corpus",
+            "id": "netconf-golden-corpus-v1",
+            "status": "locally-validated",
+            "roles": [
+              "stateful-netconf-datastore",
+              "netconf-lock-and-error",
+              "netconf-delay-and-drop",
+              "rfc5277-notification-stream",
+              "yang-library-inventory"
+            ],
+            "manifest_path": "tests/fixtures/netconf/manifest.yaml",
+            "manifest_sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+            "fixture_count": 12,
+            "external_oracle_status": "pending"
+          }
+        ]
+      },
+      "independent_oracles": {
+        "status": "pending",
+        "required_roles": [
+          "independent-netconf-client",
+          "independent-xml-framing-decoder"
+        ],
+        "items": [
+          {
+            "kind": "oracle-source",
+            "id": "ncclient",
+            "status": "source-selected",
+            "roles": [
+              "independent-netconf-client"
+            ],
+            "usage": "verification-only",
+            "repository_url": "https://github.com/ncclient/ncclient",
+            "version": "v0.7.1",
+            "commit_sha": "b213b18cf2711dc8c16aaa26a5961829bfbba78e",
+            "source_archive": {
+              "url": "https://github.com/ncclient/ncclient/archive/refs/tags/v0.7.1.tar.gz",
+              "retrieved_at": "2026-07-30T02:38:16Z",
+              "bytes": 123786,
+              "sha256": "984476fa2489fa725bc3188aeb61506fd921bf654ef594e53194d2c5c280e0d5"
+            },
+            "license": "Apache-2.0",
+            "runtime": "python-netconf-client",
+            "image_digest": null
+          },
+          {
+            "kind": "oracle-source",
+            "id": "libnetconf2",
+            "status": "source-selected",
+            "roles": [
+              "independent-xml-framing-decoder"
+            ],
+            "usage": "verification-only",
+            "repository_url": "https://github.com/CESNET/libnetconf2",
+            "version": "v4.4.10",
+            "commit_sha": "2add91c6f2e5864463922aa27293f8956ee9cbbe",
+            "source_archive": {
+              "url": "https://github.com/CESNET/libnetconf2/archive/refs/tags/v4.4.10.tar.gz",
+              "retrieved_at": "2026-07-30T02:38:15Z",
+              "bytes": 514027,
+              "sha256": "ee52910da3e09f7cfb00f980ec7adb66b792373278b28ec43476934cb123112b"
+            },
+            "license": "BSD-3-Clause",
+            "runtime": "native-library",
+            "image_digest": null
+          }
+        ]
+      },
+      "owner_approval": {
+        "status": "pending",
+        "required_owner_role": "project_owner",
+        "owner": null,
+        "approved_at": null,
+        "approval_hash": null
+      },
+      "support_marker": "unsupported",
+      "blocking_reasons": [
+        "OWNER_APPROVAL_PENDING",
+        "GOLDEN_FIXTURE_PENDING",
+        "INDEPENDENT_ORACLE_PENDING"
+      ]
+    }
+  ]
+}
