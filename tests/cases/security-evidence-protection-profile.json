@@ -1,0 +1,62 @@
+{
+  "schema_version": "security-evidence-protection-profile/v1",
+  "profile_id": "PROFILE.SECURITY.EVIDENCE.PROTECTION.LOCAL.V1",
+  "capability_id": "CAP.SECURITY.EVIDENCE.PROTECTION",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SEC-005",
+    "FR-SEC-006",
+    "FR-SEC-007"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/security/artifact_crypto.py",
+      "sha256": "edb2324e1aca340f8035e0a0c7c6569761cf10f08eeccf444e68613a4960f96e"
+    },
+    {
+      "path": "src/netverify/security/evidence_protection.py",
+      "sha256": "a2d4cb6cd849575d3c47a83c618b256f5c6aade3bb41e88d1730bd6f17cc0ccc"
+    },
+    {
+      "path": "src/netverify/security/dpapi.py",
+      "sha256": "785197ad2f7769ff5b7ed9946c6e449e62b858532c4f98d8532152574baa9a8e"
+    },
+    {
+      "path": "src/netverify/security/__init__.py",
+      "sha256": "5c460e518734f73021605f6ea761ef83393d5e290a8f595380fb6f0f16b93913"
+    },
+    {
+      "path": "tests/test_artifact_crypto.py",
+      "sha256": "ed80277d19a4b9a8edec30fb566931175d3474f5c32e41126eb80a059c588d0d"
+    },
+    {
+      "path": "tests/test_dpapi.py",
+      "sha256": "2785fcebc225bbdd4367a9d722ac041d4e43b5024e2269dd4ed32174ca5e1c8a"
+    },
+    {
+      "path": "tests/test_evidence_protection.py",
+      "sha256": "b667df527f90eff699065493124cd62592a876862ab640a65ac9e35c0572fc91"
+    },
+    {
+      "path": "tests/test_evidence_protection_acceptance.py",
+      "sha256": "c3018083369c3ad9c51cccd6f596d6989dc8507c6251beffd2e0c66e49675976"
+    },
+    {
+      "path": "tests/test_evidence_bundle.py",
+      "sha256": "fef38f82cf5c683568f3a7c1ac8ab065863c254b9677908e836ee9fd8e884032"
+    }
+  ],
+  "runtime_contract": [
+    "SECRET_BEARING originals use AES-256-GCM with authenticated project, artifact, schema, classification, provenance, key-reference and durable nonce-reservation context",
+    "a nonce is atomically and durably reserved per data-key reference before ciphertext is committed and remains consumed after a restart or incomplete commit",
+    "project data keys are stored only as Windows DPAPI CurrentUser-wrapped values and reopen under the same interactive identity",
+    "decrypt, view and encrypted export require an artifact-scoped, purpose-bound, active grant and a durable audit record before output is returned"
+  ],
+  "mutation_contract": [
+    "AAD, nonce, tag, ciphertext, key reference and durable commit receipt mutation fail closed",
+    "wrong artifact scope, purpose, expired or not-yet-valid grants are denied and durably audited",
+    "audit commit failure prevents plaintext or ciphertext from being returned",
+    "the plaintext canary is absent from durable nonce, key, ciphertext, receipt, audit and default serialized export files"
+  ],
+  "release_claim": "Windows-local evidence-protection edge for FR-SEC-005, FR-SEC-006 and FR-SEC-007 using real DPAPI CurrentUser, durable filesystem ledgers and focused canary checks; this does not claim another-user DPAPI denial or full Engine/worker DB, Parquet, clipboard and diagnostic/crash E2E"
+}

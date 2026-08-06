@@ -1,0 +1,2378 @@
+{
+  "schema_version": "1.0",
+  "schema": {
+    "path": "schemas/capability-build-manifest.schema.json",
+    "sha256": "0deacb59c491065e670487be4360b29741a5728f4eab1ae39452092e69085f4d"
+  },
+  "traceability": {
+    "path": "docs/requirements/traceability.yaml",
+    "sha256": "6b2d2f8257ab15d3f764c4ddea194ebb35ff925d33dc48fed517cdc6ca1e2744"
+  },
+  "protocol_baseline": {
+    "path": "docs/protocol-baseline.yaml",
+    "sha256": "b2b47deaa2c14a7dcc4ebeb23bca1900084d77a07a7c5230acefd455a5f59ee7"
+  },
+  "build_id": "ledger-sha256:6b2d2f8257ab15d3f764c4ddea194ebb35ff925d33dc48fed517cdc6ca1e2744",
+  "gate_documents": [
+    {
+      "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+      "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+    },
+    {
+      "path": "docs/FEATURE_PROGRESS.md",
+      "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+    },
+    {
+      "path": "docs/VERIFICATION.md",
+      "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+    }
+  ],
+  "capability_profiles": [
+    {
+      "capability_id": "CAP.CORE.TRACEABILITY",
+      "role": "fr_capability_ac_ledger",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/traceability-profile.json",
+        "sha256": "7de7e1045a1d0bba92a4a37d7db15dd3a55bf959852c94bb77d106ba44576eac"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-CORE-TRACEABILITY-MANIFEST-GATE",
+          "acceptance_id": "AC-TRC-001",
+          "profile_hash": "7de7e1045a1d0bba92a4a37d7db15dd3a55bf959852c94bb77d106ba44576eac",
+          "build_id": "source-sha256:4721f28e34375ef7375012549f1d21d491bb837577ef3150d7f688b546035898"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "tools/traceability.py",
+          "sha256": "f9c20d7436326c4c889c993a1617e0c7e1efc54e057b147a48695dc3d8a88bf8"
+        },
+        {
+          "path": "tools/capability_manifest.py",
+          "sha256": "4721f28e34375ef7375012549f1d21d491bb837577ef3150d7f688b546035898"
+        },
+        {
+          "path": "schemas/traceability.schema.json",
+          "sha256": "5c15f77bdeb3606b27bfd465792f7c043dea418171a265c0333a2e3129020169"
+        },
+        {
+          "path": "schemas/capability-build-manifest.schema.json",
+          "sha256": "0deacb59c491065e670487be4360b29741a5728f4eab1ae39452092e69085f4d"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/test_traceability.py",
+          "sha256": "27dcdaff3bee6f668efa4957c311c328d584b7dd566db7521e13e0adc448c17a"
+        },
+        {
+          "path": "tests/test_traceability_acceptance.py",
+          "sha256": "22f97138105359c8e49fc14f925dd3f1ed59aeac598f0e74358dd6e494fe67d7"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CORE.PROTOCOL.BASELINE",
+      "role": "normative_protocol_snapshot",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/protocol-baseline-profile.json",
+        "sha256": "1be8ca826041e027e7112804d08a998b689be24a1765e9e22e2e4d3f181dbb7c"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-CORE-PROTOCOL-BASELINE-O02-GATE",
+          "acceptance_id": "AC-TRC-002",
+          "profile_hash": "1be8ca826041e027e7112804d08a998b689be24a1765e9e22e2e4d3f181dbb7c",
+          "build_id": "source-sha256:ec6d1da46d198126c572fd1f0efacda63660493392eacf5ffe481e2f8860b31a"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "tools/protocol_baseline.py",
+          "sha256": "ec6d1da46d198126c572fd1f0efacda63660493392eacf5ffe481e2f8860b31a"
+        },
+        {
+          "path": "tools/capability_manifest.py",
+          "sha256": "4721f28e34375ef7375012549f1d21d491bb837577ef3150d7f688b546035898"
+        },
+        {
+          "path": "schemas/protocol-baseline.schema.json",
+          "sha256": "d3ebc1f420ea6de73a7dfa5d346fc770ea0b7e6c270bfeb7664bb21249308edf"
+        },
+        {
+          "path": "schemas/capability-build-manifest.schema.json",
+          "sha256": "0deacb59c491065e670487be4360b29741a5728f4eab1ae39452092e69085f4d"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/test_protocol_baseline.py",
+          "sha256": "b6099df5a9e215f5c2e2c6632307f5e19325de23a66a9b9df893bb11b1c31113"
+        },
+        {
+          "path": "tests/test_protocol_baseline_acceptance.py",
+          "sha256": "aab8a9d183b6087820ad67c34a07ec268c6e0c6c2e24e2b215aaacee4228212b"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "docs/protocol-baseline.yaml",
+          "sha256": "b2b47deaa2c14a7dcc4ebeb23bca1900084d77a07a7c5230acefd455a5f59ee7"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CORE.PROJECT.MODEL",
+      "role": "project_device_model",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-CORE-PROJECT-MODEL-ROUNDTRIP",
+          "acceptance_id": "AC-SYS-001",
+          "profile_hash": "d3a79447877dcf8f3d72664170dba7a88e6446f9d76ede2a12b31e152eeb5289",
+          "build_id": "source-sha256:46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CORE.ENDPOINT.PROFILE",
+      "role": "endpoint_profile",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-CORE-ENDPOINT-PROFILE-ISOLATION",
+          "acceptance_id": "AC-SYS-001",
+          "profile_hash": "25ff7a1532ce7c496d5dae580f7eba6a7349b231b0dbdd1f95c75a5dc9e0fc02",
+          "build_id": "source-sha256:46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CORE.INVENTORY.IMPORT",
+      "role": "inventory_import_transaction",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-CORE-INVENTORY-IMPORT-ATOMIC",
+          "acceptance_id": "AC-SYS-001",
+          "profile_hash": "021b75ad41e52a9271239e5068c46b2b50ac7b8c0951e49a6f0ae3937bcbf2b3",
+          "build_id": "source-sha256:ce27c1bd0cbefdaae9f4a67852485a22a963d4eed43944839a60970d51150a30"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CORE.LOCAL.API",
+      "role": "authenticated_control_query_api",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-LOCAL-API-CONTROL-CONTRACT",
+          "acceptance_id": "AC-API-001",
+          "profile_hash": "3b089725b8e34acd438edd74361f75973cb39dbb98f983ee8fc674aba7a5349d",
+          "build_id": "source-sha256:1efa14a6494c92d2611ab338956220aaab69c6218bb0ddc6859bd3cb76a4d866"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CORE.COMMAND.CLI",
+      "role": "api_backed_command_client",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-CORE-COMMAND-CLI-PARITY",
+          "acceptance_id": "AC-API-002",
+          "profile_hash": "9283997ac12283f3c97152a19b400d2dd4f7f2b14f7fd612f3cb5cf820b749aa",
+          "build_id": "source-sha256:a618c15e173779707086f60553181b1d088f14484ffd68f6af922575231c7105"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SCENARIO.DSL.SAFE",
+      "role": "safe_yaml_dsl",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SCENARIO-DSL-SAFE",
+          "acceptance_id": "AC-SCN-001",
+          "profile_hash": "4c631ca35af35fbbb52a067e433e0c7fb199679b31fcfbc4b87feeed7af0d382",
+          "build_id": "source-sha256:35702a29f1fa7390e7876fa39508f96a2119890f5121675eaaede5cb052d2f05"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SCENARIO.RUNNER.CORE",
+      "role": "core_plan_runner",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SCENARIO-RUNNER-CORE",
+          "acceptance_id": "AC-SCN-001",
+          "profile_hash": "b66ddb4648751be8d2ad9e8a1772e18f9a9512cb9863d0d426f822d0c3f532ad",
+          "build_id": "source-sha256:1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SCENARIO.RECOVERY.CLEANUP",
+      "role": "cleanup_crash_recovery",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SCENARIO-RECOVERY-PROCESS-KILL",
+          "acceptance_id": "AC-SCN-002",
+          "profile_hash": "bc83af793e8fe157de441a75539056e1209b456e88d77d2efca5d6a7f003ab5d",
+          "build_id": "source-sha256:e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SCENARIO.SAFETY.GATE",
+      "role": "safety_composition_gate",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SCENARIO-SAFETY-COMPOSITION",
+          "acceptance_id": "AC-SAF-001",
+          "profile_hash": "6f20bc16daf37c67e5e083c15c991f120b43f03747af2df73ff82e3b055923d2",
+          "build_id": "source-sha256:4e303503452e2fe910f44acf922a9269891d71c4e4d93c4612583f56c28cb292"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SCENARIO.EXECUTION.BOUNDS",
+      "role": "execution_bounds",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SCENARIO-EXECUTION-BOUNDS",
+          "acceptance_id": "AC-SCN-001",
+          "profile_hash": "8fe025094f2eb71a7193df22ce798ebe2d30628f40c29a3c0e0b94829a2c368e",
+          "build_id": "source-sha256:0f1ce747d3c04b775c16428c4007d128f16e675461e1e5475db02f1f63240810"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SCENARIO.EVENT.MATCHER",
+      "role": "event_matcher",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SCENARIO-EVENT-MATCHER",
+          "acceptance_id": "AC-EVD-001",
+          "profile_hash": "003926f4a55d00cd8cb95c370409cbe5e920194b12badf621704fbd7b3c2517c",
+          "build_id": "source-sha256:b97daa4810c697ba16afcd2ecfccf2b0117642e1ed517dbbb5d80ce7cc1d3633"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SCENARIO.VERSION.SNAPSHOT",
+      "role": "immutable_scenario_snapshot",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SCENARIO-VERSION-SNAPSHOT",
+          "acceptance_id": "AC-SYS-001",
+          "profile_hash": "e96cf93e3c64369a66c853b8ccad2039fc2d086c53ec765657b137a438033dfc",
+          "build_id": "source-sha256:d8e0897cb3c26394f1911d5d1e321108fbce0c67053cddee48c32147b7d18379"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SCENARIO.CAPABILITY.GATE",
+      "role": "step_applicability_gate",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SCENARIO-CAPABILITY-GATE",
+          "acceptance_id": "AC-SCN-001",
+          "profile_hash": "18a195bac0beb1e44807684e453fa6903e2979291e6e3d2fa04e1d90604d3101",
+          "build_id": "source-sha256:1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.EVIDENCE.RUN.RECORD",
+      "role": "run_step_record",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-EVIDENCE-RUN-RECORD-VERTICAL",
+          "acceptance_id": "AC-EVD-001",
+          "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+          "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+        },
+        {
+          "case_id": "CASE-EVIDENCE-RUN-TERMINAL-STATES",
+          "acceptance_id": "AC-SCN-002",
+          "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+          "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+        },
+        {
+          "case_id": "CASE-EVIDENCE-STEP-TERMINAL-STATES",
+          "acceptance_id": "AC-SCN-001",
+          "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+          "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.EVIDENCE.RUNTIME.CLOCK",
+      "role": "runtime_clock_provenance",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-EVIDENCE-RUNTIME-CLOCK",
+          "acceptance_id": "AC-EVD-001",
+          "profile_hash": "4552280fe31f5d2c253afc7e9f4fe27df780ff18103832854d52f73693e0daeb",
+          "build_id": "source-sha256:1c2003dd33bb51687e36f4c39a4cd62e227b08815f9c3371562f5af95822d47d"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.EVIDENCE.ARTIFACT.INDEX",
+      "role": "artifact_provenance_index",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-EVIDENCE-ARTIFACT-INDEX",
+          "acceptance_id": "AC-EVD-001",
+          "profile_hash": "36112a5556960619dbd997b07375d519964abe9ae64c0907ea8c2fd01fd3e032",
+          "build_id": "source-sha256:875290ecaca8804c80a7c021169580feccf85c7889c46b476024ebaabb82621a"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.EVIDENCE.COUNTER.PROFILE",
+      "role": "counter_evidence_profile",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-EVIDENCE-COUNTER-PROFILE",
+          "acceptance_id": "AC-EVD-001",
+          "profile_hash": "ffd976a96761dd99948cbb43b22a63e6475c271af165b17451483f033c4e82e7",
+          "build_id": "source-sha256:91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3"
+        },
+        {
+          "case_id": "CASE-PERFORMANCE-COUNTER-CHAIN",
+          "acceptance_id": "AC-PERF-001",
+          "profile_hash": "ffd976a96761dd99948cbb43b22a63e6475c271af165b17451483f033c4e82e7",
+          "build_id": "source-sha256:91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT",
+      "role": "build_host_dut_snapshot",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-EVIDENCE-ENVIRONMENT-SNAPSHOT",
+          "acceptance_id": "AC-EVD-001",
+          "profile_hash": "e44d918c277361521f9427b23c3ce3405093021723b4c4d2ac6c3669ac2b2927",
+          "build_id": "source-sha256:d1e7a0d5993a26ed1e40687eb8b756f1eda3b8da7e1db14508f5cfcaa75e0b00"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.EVIDENCE.EXPORT.BUNDLE",
+      "role": "redacted_evidence_bundle",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-EVIDENCE-EXPORT-BUNDLE",
+          "acceptance_id": "AC-EVD-001",
+          "profile_hash": "8378640632869b5edf6449a22f92fb29568f513804dfe11968225f968e125381",
+          "build_id": "source-sha256:95727fb66d797f8ac92601ec219b8b0a93b993b5949af4803afccd34851b94b2"
+        },
+        {
+          "case_id": "CASE-EVIDENCE-EXPORT-SECRET",
+          "acceptance_id": "AC-SEC-001",
+          "profile_hash": "8378640632869b5edf6449a22f92fb29568f513804dfe11968225f968e125381",
+          "build_id": "source-sha256:95727fb66d797f8ac92601ec219b8b0a93b993b5949af4803afccd34851b94b2"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.EVIDENCE.COMPLETENESS.VERDICT",
+      "role": "completeness_verdict",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-EVIDENCE-COMPLETENESS-VERDICT",
+          "acceptance_id": "AC-EVD-001",
+          "profile_hash": "cef28341c9d4798c72475ae294036c98167d5b3d9517d45a0a051f88247658aa",
+          "build_id": "source-sha256:9c8e5b544518d0ffd364397ae66d03c5b2420d1f58ad5516ec537577e96a0615"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.REPOSITORY.ABSTRACTION",
+      "role": "storage_repository_boundary",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-STORAGE-REPOSITORY-BOUNDARY",
+          "acceptance_id": "AC-DAT-001",
+          "profile_hash": "f2ba95a3e6d4cbec94a74223afe858815a87857111c9852f07ff5ecc272fbb27",
+          "build_id": "source-sha256:94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "role": "segmented_ingest_writer",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/storage-segment-ingest-profile.json",
+        "sha256": "4538f9cb62e47f338e6115f4ba4d287be84fa39f2ebb0e774ccadc707b9a4f1b"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-STORAGE-SEGMENTED-INGEST-PARQUET",
+          "acceptance_id": "AC-DAT-001",
+          "profile_hash": "4538f9cb62e47f338e6115f4ba4d287be84fa39f2ebb0e774ccadc707b9a4f1b",
+          "build_id": "source-sha256:58222fa2e336617b8d5f40730c2f07694594d70887b20a0396abdb6e9ae6fc05"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/storage/segmented_ingest.py",
+          "sha256": "5e2e2573b1918ad6b8bbd86003bc26b462eaf25b273917a7d5d7fc006dc8c278"
+        },
+        {
+          "path": "src/netverify/storage/segment_writer.py",
+          "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+        },
+        {
+          "path": "src/netverify/storage/parquet_codec.py",
+          "sha256": "58222fa2e336617b8d5f40730c2f07694594d70887b20a0396abdb6e9ae6fc05"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/fixtures/segment_writer_worker.py",
+          "sha256": "6c3c211bfa7c8eb98f75512dbc989c810885c93fac117b7622143eeb205a6a3e"
+        },
+        {
+          "path": "tests/test_segmented_ingest_core.py",
+          "sha256": "6392f5914e34e10e6ecc325654f2bd75b74fbbf13496e90dcc282c6dc3c4f019"
+        },
+        {
+          "path": "tests/test_segment_writer_core.py",
+          "sha256": "fc66daabc7c3ca7bf4039dbe91eb960b78474ecbbf9a18c96aec1251222a829f"
+        },
+        {
+          "path": "tests/test_parquet_segment.py",
+          "sha256": "79abee66ad951c671f5c47586ccc362279723b9ecf3e4743e9eb937c10dbc3f8"
+        },
+        {
+          "path": "tests/test_segment_writer_process_recovery.py",
+          "sha256": "aca48d3fc21ff9789d82f96ff769deb7a250eef99e2bf25dcd57960341803cf1"
+        },
+        {
+          "path": "tests/test_segment_ingest_acceptance.py",
+          "sha256": "a484c41e16af9bd88235ede60220281a6d7e04fde8e81cec2be4450fa16ee287"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.QUERY.DUCKDB",
+      "role": "read_only_analytics_query",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/storage-duckdb-query-profile.json",
+        "sha256": "b70bf96b2e50eb9b576faed995e6bb2e1c928d7122576803e906675ee6aa8b19"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-STORAGE-DUCKDB-READ-ONLY-QUERY",
+          "acceptance_id": "AC-DAT-001",
+          "profile_hash": "b70bf96b2e50eb9b576faed995e6bb2e1c928d7122576803e906675ee6aa8b19",
+          "build_id": "source-sha256:76a0b4b1c0321d63aa8b36383ac4d348d81bf503d3892aa043f908872543d01d"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/storage/duckdb_query.py",
+          "sha256": "76a0b4b1c0321d63aa8b36383ac4d348d81bf503d3892aa043f908872543d01d"
+        },
+        {
+          "path": "src/netverify/storage/parquet_codec.py",
+          "sha256": "58222fa2e336617b8d5f40730c2f07694594d70887b20a0396abdb6e9ae6fc05"
+        },
+        {
+          "path": "src/netverify/storage/segment_writer.py",
+          "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/test_duckdb_query.py",
+          "sha256": "5a37ea34b0827f2b24ec8b793648e385f1b814dcb9504e007f7d952970b0f135"
+        },
+        {
+          "path": "tests/test_duckdb_query_acceptance.py",
+          "sha256": "b9ec882ae66a5fa70a8e192f0603814de31186be35c0902ff8471b1e18a60c39"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.WORKSPACE.LOCAL",
+      "role": "local_workspace_gate",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/storage-workspace-local-profile.json",
+        "sha256": "2d3ac8fcf50af2796386fe91ed5e63346b9e758ebf1e659b8951b482cbba032b"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-STORAGE-WORKSPACE-LOCAL-GATE",
+          "acceptance_id": "AC-DAT-002",
+          "profile_hash": "2d3ac8fcf50af2796386fe91ed5e63346b9e758ebf1e659b8951b482cbba032b",
+          "build_id": "source-sha256:e2f823cdac586df68e6f667fdf6783c590e976b5d6f69843ed2896dcd5b3874b"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/storage/workspace_policy.py",
+          "sha256": "e2f823cdac586df68e6f667fdf6783c590e976b5d6f69843ed2896dcd5b3874b"
+        },
+        {
+          "path": "src/netverify/storage/segment_writer.py",
+          "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/test_workspace_policy.py",
+          "sha256": "04d9cefb00113fcff2c661c4e673d32772b4b9aae0c078379c99a65d40a88adf"
+        },
+        {
+          "path": "tests/test_workspace_policy_acceptance.py",
+          "sha256": "34290901ce56b18ccf511462036e06c048dec35ab98d2556e3bcda50f7a9c87b"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.RETENTION.SWEEP",
+      "role": "retention_sweep",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/storage-retention-sweep-profile.json",
+        "sha256": "968f83726b03b5a4d88a8f6ce6b025f83caf6f05db5bf22fae4523e28258a600"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-STORAGE-RETENTION-RECOVERABLE-SWEEP",
+          "acceptance_id": "AC-DAT-001",
+          "profile_hash": "968f83726b03b5a4d88a8f6ce6b025f83caf6f05db5bf22fae4523e28258a600",
+          "build_id": "source-sha256:d5feaf7d32a86470a37807882856b7db10858220c7bf07f8ea95e98ee77bd95b"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/storage/retention.py",
+          "sha256": "d5feaf7d32a86470a37807882856b7db10858220c7bf07f8ea95e98ee77bd95b"
+        },
+        {
+          "path": "src/netverify/storage/duckdb_query.py",
+          "sha256": "76a0b4b1c0321d63aa8b36383ac4d348d81bf503d3892aa043f908872543d01d"
+        },
+        {
+          "path": "src/netverify/storage/segment_writer.py",
+          "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/fixtures/retention_worker.py",
+          "sha256": "f04a442dbe0b72ac64d118e438919a2d9e1846020d1ca97cc4590dd8c869a09a"
+        },
+        {
+          "path": "tests/fixtures/query_lease_worker.py",
+          "sha256": "0c2614f09b96dc0efa727754f6691135c03ff73843ac6c2d6911f220677661e4"
+        },
+        {
+          "path": "tests/test_retention_sweep.py",
+          "sha256": "4bf5ec900e9e59edf8983d75330b07bbf579d334101333d7cb4a35e7fc773a41"
+        },
+        {
+          "path": "tests/test_retention_process_recovery.py",
+          "sha256": "c764390810ddecaa9562641cb6fb7a836a6a516718dbd9a477c8e324b4530754"
+        },
+        {
+          "path": "tests/test_retention_acceptance.py",
+          "sha256": "7b3bc3213082ac016995fb0cebf992911072e5a8bf7c78dd559ec55d7e93c149"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.BACKUP.CLOSED",
+      "role": "closed_backup_copy",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/storage-closed-backup-profile.json",
+        "sha256": "a673451f90364bc731f9861edf342eaab597a9beb9a2e4569a2872a71649fa42"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-STORAGE-CLOSED-BACKUP-NETWORK-COPY",
+          "acceptance_id": "AC-DAT-002",
+          "profile_hash": "a673451f90364bc731f9861edf342eaab597a9beb9a2e4569a2872a71649fa42",
+          "build_id": "source-sha256:01d5ef37156dce38f2a6a69ba13ac29aaff42f3000dca7e38cd66e5a3a4b4bef"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/storage/backup.py",
+          "sha256": "01d5ef37156dce38f2a6a69ba13ac29aaff42f3000dca7e38cd66e5a3a4b4bef"
+        },
+        {
+          "path": "src/netverify/storage/segment_writer.py",
+          "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+        },
+        {
+          "path": "src/netverify/storage/workspace_policy.py",
+          "sha256": "e2f823cdac586df68e6f667fdf6783c590e976b5d6f69843ed2896dcd5b3874b"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/fixtures/closed_backup_worker.py",
+          "sha256": "2aedd9db30b31901a59482195b8502fb3d3971210df56c423f3bfabe2c9dabc2"
+        },
+        {
+          "path": "tests/test_closed_backup.py",
+          "sha256": "54fbcb436a7b89d79cab53185a3966be3dba127fd7a1a5c09403905b2c2f1f85"
+        },
+        {
+          "path": "tests/test_closed_backup_process_recovery.py",
+          "sha256": "7c39478e2f55705fdeec273f5bc7f6fba806fc34387d89da30b89b54184381d6"
+        },
+        {
+          "path": "tests/test_closed_backup_acceptance.py",
+          "sha256": "7e5181aec6d4142f5d72945316fb25e5bc1650ae7249475c2fecaae365487485"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.PORTABILITY.IMPORTEXPORT",
+      "role": "import_export_portability",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.ARTIFACT.SECRET",
+      "role": "secret_artifact_storage",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.PLATFORM.RUNTIME",
+      "role": "windows_native_portable_runtime",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.WORKER.PROCESS.ISOLATION",
+      "role": "worker_process_job_isolation",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/worker-process-isolation-profile.json",
+        "sha256": "fbd48b7a6d96e73a8ece8b9f02b289352ef5a377b27bc1df4be07b928442abb5"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-WORKER-PROCESS-ISOLATION",
+          "acceptance_id": "AC-ISO-001",
+          "profile_hash": "fbd48b7a6d96e73a8ece8b9f02b289352ef5a377b27bc1df4be07b928442abb5",
+          "build_id": "source-sha256:c08364721f01a38e8be774b1af426004c60ea021e6669e2f964821961a9377be"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/engine/process_supervisor.py",
+          "sha256": "e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c"
+        },
+        {
+          "path": "src/netverify/engine/worker_isolation.py",
+          "sha256": "c08364721f01a38e8be774b1af426004c60ea021e6669e2f964821961a9377be"
+        },
+        {
+          "path": "src/netverify/engine/__init__.py",
+          "sha256": "b02743048d48b137276f4b7dbb75143c21dbab8873321726cad07721dc1a8049"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/fixtures/bounded_worker.py",
+          "sha256": "aec3781e40d6f1fa4e021c5d10c66c1caef82dbdcb1ef7123d2bbee050538344"
+        },
+        {
+          "path": "tests/test_worker_process_isolation.py",
+          "sha256": "cdbb7e343dba957e2695fee76805ed39f8bfcf4de1e6abd27913258324a30412"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.WORKER.SUPERVISION",
+      "role": "worker_health_supervision",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/worker-supervision-profile.json",
+        "sha256": "b650f4281818c683018bf93e0382c16b33ead418f459898bd715778cde524a77"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-WORKER-SUPERVISION",
+          "acceptance_id": "AC-ISO-001",
+          "profile_hash": "b650f4281818c683018bf93e0382c16b33ead418f459898bd715778cde524a77",
+          "build_id": "source-sha256:ae9f75ec7cc79052f786ad8127e90cc498d0d069d1dab19e5762f1d5b5de162d"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/engine/process_supervisor.py",
+          "sha256": "e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c"
+        },
+        {
+          "path": "src/netverify/engine/worker_supervision.py",
+          "sha256": "ae9f75ec7cc79052f786ad8127e90cc498d0d069d1dab19e5762f1d5b5de162d"
+        },
+        {
+          "path": "src/netverify/engine/__init__.py",
+          "sha256": "b02743048d48b137276f4b7dbb75143c21dbab8873321726cad07721dc1a8049"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/fixtures/supervised_worker.py",
+          "sha256": "93e5ebef17267f1441ef11f28a9ec1a9046b3816d64ce891531fd98070145553"
+        },
+        {
+          "path": "tests/test_worker_supervision.py",
+          "sha256": "1c85730aa35187643bc923daec94b5474eb7bb7e5125c46830ada95795c345df"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.WORKER.PRIVILEGE.BOUNDARY",
+      "role": "appcontainer_restricted_token_hardening",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SECURITY.REDACTION.TYPED",
+      "role": "typed_secret_redaction",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/security-typed-redaction-profile.json",
+        "sha256": "61f5c0c294f900018aef7f8cc88493258124df207451c4e6adb3db8ea0ec3216"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-SECURITY-TYPED-REDACTION",
+          "acceptance_id": "AC-SEC-001",
+          "profile_hash": "61f5c0c294f900018aef7f8cc88493258124df207451c4e6adb3db8ea0ec3216",
+          "build_id": "source-sha256:b0c93c9896519a0131fe7854ec9d6456a7e8e3d6efd830a77270a4a1ebc355e7"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/security/redaction.py",
+          "sha256": "b0c93c9896519a0131fe7854ec9d6456a7e8e3d6efd830a77270a4a1ebc355e7"
+        },
+        {
+          "path": "src/netverify/security/__init__.py",
+          "sha256": "5c460e518734f73021605f6ea761ef83393d5e290a8f595380fb6f0f16b93913"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/test_redaction.py",
+          "sha256": "b5e2d88f0b41eced1f16eaad7c7824018c02d4b320cbe0d5cebef14bd5cc8d64"
+        },
+        {
+          "path": "tests/test_redaction_acceptance.py",
+          "sha256": "2380f617ca4e67c99fbbc1cb80a0ba7131ba694970e3fe6baaa88b386d2862ef"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SECURITY.VAULT.INTERACTIVE",
+      "role": "interactive_dpapi_vault",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/security-interactive-vault-profile.json",
+        "sha256": "d2a91d7743076081f384f9b3afdc8054b7b389e3cdbbfa29bdcfe361228a5068"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-SECURITY-INTERACTIVE-VAULT",
+          "acceptance_id": "AC-SEC-002",
+          "profile_hash": "d2a91d7743076081f384f9b3afdc8054b7b389e3cdbbfa29bdcfe361228a5068",
+          "build_id": "source-sha256:0d4b60228c6976fb1d6868edca47a81b77cba0b7388ea066b9a2c0469a6f540f"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/security/dpapi.py",
+          "sha256": "785197ad2f7769ff5b7ed9946c6e449e62b858532c4f98d8532152574baa9a8e"
+        },
+        {
+          "path": "src/netverify/security/interactive_vault.py",
+          "sha256": "0d4b60228c6976fb1d6868edca47a81b77cba0b7388ea066b9a2c0469a6f540f"
+        },
+        {
+          "path": "src/netverify/security/__init__.py",
+          "sha256": "5c460e518734f73021605f6ea761ef83393d5e290a8f595380fb6f0f16b93913"
+        },
+        {
+          "path": "src/netverify/netconf/vault_resolver.py",
+          "sha256": "bb0d898f5bc9af450aa8ee9ef7fb6e4712d9d6a3677faf67524758766c5de2e6"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/test_dpapi.py",
+          "sha256": "2785fcebc225bbdd4367a9d722ac041d4e43b5024e2269dd4ed32174ca5e1c8a"
+        },
+        {
+          "path": "tests/test_interactive_vault.py",
+          "sha256": "7ab45f39934331343c11b4dd5d939d5928e48e1fc7c5214e4699c88776f0b455"
+        },
+        {
+          "path": "tests/test_interactive_vault_acceptance.py",
+          "sha256": "6e4d6df68dd27b3e44b03b7746f34e4d6108054476eafa86f0cd1ba8b836e724"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SECURITY.VAULT.SERVICE",
+      "role": "service_identity_vault",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SECURITY.EVIDENCE.PROTECTION",
+      "role": "encrypted_secret_bearing_evidence",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile": {
+        "path": "tests/cases/security-evidence-protection-profile.json",
+        "sha256": "2f7a86aef98382bd446a95461f94ee97866f87e9230d3f3f85109394338ee472"
+      },
+      "result_keys": [
+        {
+          "case_id": "CASE-SECURITY-EVIDENCE-PROTECTION",
+          "acceptance_id": "AC-SEC-001",
+          "profile_hash": "2f7a86aef98382bd446a95461f94ee97866f87e9230d3f3f85109394338ee472",
+          "build_id": "source-sha256:a2d4cb6cd849575d3c47a83c618b256f5c6aade3bb41e88d1730bd6f17cc0ccc"
+        }
+      ],
+      "code_bindings": [
+        {
+          "path": "src/netverify/security/artifact_crypto.py",
+          "sha256": "edb2324e1aca340f8035e0a0c7c6569761cf10f08eeccf444e68613a4960f96e"
+        },
+        {
+          "path": "src/netverify/security/evidence_protection.py",
+          "sha256": "a2d4cb6cd849575d3c47a83c618b256f5c6aade3bb41e88d1730bd6f17cc0ccc"
+        },
+        {
+          "path": "src/netverify/security/dpapi.py",
+          "sha256": "785197ad2f7769ff5b7ed9946c6e449e62b858532c4f98d8532152574baa9a8e"
+        },
+        {
+          "path": "src/netverify/security/__init__.py",
+          "sha256": "5c460e518734f73021605f6ea761ef83393d5e290a8f595380fb6f0f16b93913"
+        }
+      ],
+      "test_bindings": [
+        {
+          "path": "tests/test_artifact_crypto.py",
+          "sha256": "ed80277d19a4b9a8edec30fb566931175d3474f5c32e41126eb80a059c588d0d"
+        },
+        {
+          "path": "tests/test_dpapi.py",
+          "sha256": "2785fcebc225bbdd4367a9d722ac041d4e43b5024e2269dd4ed32174ca5e1c8a"
+        },
+        {
+          "path": "tests/test_evidence_protection.py",
+          "sha256": "b667df527f90eff699065493124cd62592a876862ab640a65ac9e35c0572fc91"
+        },
+        {
+          "path": "tests/test_evidence_protection_acceptance.py",
+          "sha256": "c3018083369c3ad9c51cccd6f596d6989dc8507c6251beffd2e0c66e49675976"
+        },
+        {
+          "path": "tests/test_evidence_bundle.py",
+          "sha256": "fef38f82cf5c683568f3a7c1ac8ab065863c254b9677908e836ee9fd8e884032"
+        }
+      ],
+      "doc_bindings": [
+        {
+          "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+          "sha256": "130651f828906dccb14d7fd1854a8ac6748a13c5fb6e2d3f02ab4206e086a8da"
+        },
+        {
+          "path": "docs/FEATURE_PROGRESS.md",
+          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+        },
+        {
+          "path": "docs/VERIFICATION.md",
+          "sha256": "19872ea7062114736da956488a49afd7e0eb2792d2f11d7171a27cb2b81a6376"
+        }
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.QUALITY.PERFORMANCE",
+      "role": "counter_benchmark_oracle",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.WIN.PACKAGE",
+      "role": "signed_msi_service_package",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SUPPLY.SBOM",
+      "role": "enterprise_supply_chain_gate",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.UI.SHELL.NAVIGATION",
+      "role": "capability_navigation",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.UI.VIEWER.STATE",
+      "role": "viewer_pause_state",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.UI.DATA.TABLE",
+      "role": "bounded_bulk_table",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.UI.SAFE.EXPOSURE",
+      "role": "unsupported_feature_hiding",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.UI.ACCESSIBILITY.GATE",
+      "role": "accessible_ui_gate",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.WIN.PREFLIGHT",
+      "role": "port_nic_firewall_gpo",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.WIN.SERVICE",
+      "role": "unattended_engine_service",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CLI.SSH.SESSION",
+      "role": "ssh_auth_shell_session",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CLI.SSH.TRUST",
+      "role": "ssh_host_identity",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CLI.SSH.HARDENING",
+      "role": "ssh_algorithm_prompt_guard",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CLI.SSH.JUMP",
+      "role": "one_hop_jump_host",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CLI.TELNET.CLIENT",
+      "role": "nvt_iac_client",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CLI.MOCK.SERVER",
+      "role": "scripted_ssh_telnet_server",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.BASE",
+      "role": "udp_3164_5424_base",
+      "target_release": "E1-PROTOTYPE",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SYSLOG-UDP-LOOPBACK-BASE",
+          "acceptance_id": "AC-SYSLOG-001",
+          "profile_hash": "3f1bcf4c6f6782f3fdd335e44d854d02e1efe69a5e2fe52145ae67f7c12b5366",
+          "build_id": "source-sha256:a6f06f59a7ab898ba59077681feadfd44a9cd7d1d2a1226c1ec7bbfc0529178b"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.EDGE",
+      "role": "udp_malformed_edge_handling",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SYSLOG-UDP-EDGE-REORDER",
+          "acceptance_id": "AC-SYSLOG-001",
+          "profile_hash": "184e186547bb273d91863e4ed10118afbe63b734803a4f1b9c61e8d32173b1f6",
+          "build_id": "source-sha256:393ed27101819b3128735d4f8ec7f4a2d0622fe535966b80f59daa6635a4e1fc"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TCP",
+      "role": "framed_tcp_collector",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SYSLOG-TCP-FRAMING-LOOPBACK",
+          "acceptance_id": "AC-SYSLOG-002",
+          "profile_hash": "8dbbde4c08a90496839512bce02ddcbb5fb39f0163e460595344008eddee1b48",
+          "build_id": "source-sha256:f6c069c207ab97d8edffc9357a1c5b080723e5feb34672906a58ab3e71a66c16"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TLS",
+      "role": "tls_collector",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SYSLOG-TLS-MTLS-LOOPBACK",
+          "acceptance_id": "AC-SYSLOG-003",
+          "profile_hash": "0d17dc2367e9490ccab4ac60f26a943b99379ee74a17eb910d477a76afb7c04d",
+          "build_id": "source-sha256:a8f9bc0b44a471fd6d12acdaf724d66c82adeeb94e718860d3f48ccc4476c9d3"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SYSLOG.GENERATOR",
+      "role": "exact_semantic_send_replay",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SYSLOG-GENERATOR-REPLAY-LOOPBACK",
+          "acceptance_id": "AC-SYSLOG-004",
+          "profile_hash": "b60508d1f957de6dd8b6f80506183f3324edec13dfdf1d2c9756ec24d4744e5a",
+          "build_id": "source-sha256:988fef79226ea5e187c4cb91f43d24c8d589ad9712010f71ee612f94238449a7"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SNMP.MANAGER.UDP",
+      "role": "v1_v2c_v3_manager",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SNMP.MANAGER.TCP",
+      "role": "snmp_over_tcp_manager",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "role": "trap_inform_receiver",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SNMP-NOTIFICATION-RECEIVER-INFORM",
+          "acceptance_id": "AC-SNMP-004",
+          "profile_hash": "f4be83fc9a24b98532d3fb5dd3250c0604807d03cfd22cb0a67af3304d81fa0e",
+          "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e"
+        },
+        {
+          "case_id": "CASE-SNMP-NOTIFICATION-RECEIVER-PARSE",
+          "acceptance_id": "AC-SNMP-002",
+          "profile_hash": "f4be83fc9a24b98532d3fb5dd3250c0604807d03cfd22cb0a67af3304d81fa0e",
+          "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e"
+        },
+        {
+          "case_id": "CASE-SNMP-NOTIFICATION-RECEIVER-SAFETY",
+          "acceptance_id": "AC-SAF-001",
+          "profile_hash": "f4be83fc9a24b98532d3fb5dd3250c0604807d03cfd22cb0a67af3304d81fa0e",
+          "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SNMP.NOTIFY.ORIGINATOR",
+      "role": "trap_inform_originator",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SNMP-NOTIFICATION-ORIGINATOR-INFORM",
+          "acceptance_id": "AC-SNMP-004",
+          "profile_hash": "4cf4f7a4eb29835106d695f8c1c431fa17c75dd61e10f413b73d1cf4ec40d375",
+          "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e"
+        },
+        {
+          "case_id": "CASE-SNMP-NOTIFICATION-ORIGINATOR-SAFETY",
+          "acceptance_id": "AC-SAF-001",
+          "profile_hash": "4cf4f7a4eb29835106d695f8c1c431fa17c75dd61e10f413b73d1cf4ec40d375",
+          "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SNMP.AGENT.V1V2",
+      "role": "v1_v2c_mock_agent",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-SNMP-AGENT-V1V2-FIXTURES",
+          "acceptance_id": "AC-SNMP-003",
+          "profile_hash": "05dff0d390000466c9857a0c1858dc69e8f93c0f068fdd9c07ac6a26b3378c84",
+          "build_id": "source-sha256:430c05c151538793c969c2a01cf00d8d40501c731bda3d19cefa5894c6473a31"
+        },
+        {
+          "case_id": "CASE-SNMP-AGENT-V1V2-SAFETY",
+          "acceptance_id": "AC-SAF-001",
+          "profile_hash": "05dff0d390000466c9857a0c1858dc69e8f93c0f068fdd9c07ac6a26b3378c84",
+          "build_id": "source-sha256:430c05c151538793c969c2a01cf00d8d40501c731bda3d19cefa5894c6473a31"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SNMP.AGENT.MIB_IMPORT",
+      "role": "mock_agent_mib_import",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SNMP.AGENT.V3",
+      "role": "v3_mock_agent",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FLOW.COLLECTOR.V5",
+      "role": "netflow_v5_collector",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FLOW.COLLECTOR.V9",
+      "role": "netflow_v9_collector",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FLOW.COLLECTOR.IPFIX",
+      "role": "ipfix_collector",
+      "target_release": "V0.5-INTERNAL",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FLOW.GENERATOR",
+      "role": "v5_v9_ipfix_exporter",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FLOW.GENERATOR.PCAP_REPLAY",
+      "role": "pcapng_offline_replay",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FLOW.VENDOR.AGGREGATION",
+      "role": "vendor_private_flow_aggregation_extension",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "role": "netconf_read_client",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-NETCONF-ASYNCSSH-LOOPBACK",
+          "acceptance_id": "AC-NCF-003",
+          "profile_hash": "2cc082eb411dab61a8dfe43739d48fd4b368ab50bab79c13070c954e83ed1926",
+          "build_id": "source-sha256:c50dcb6c0d42c6f3b52f9690be45fac50b638f9b75eb4ac1516a77fdb65ad9df"
+        },
+        {
+          "case_id": "CASE-NETCONF-CODEC-FRAMING",
+          "acceptance_id": "AC-NCF-003",
+          "profile_hash": "6617c151c37a1cfed224d0200044e40ff0698223236f1a980021c450a08a7a92",
+          "build_id": "source-sha256:f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01"
+        },
+        {
+          "case_id": "CASE-NETCONF-CODEC-XML-BOUNDS",
+          "acceptance_id": "AC-NCF-003",
+          "profile_hash": "6617c151c37a1cfed224d0200044e40ff0698223236f1a980021c450a08a7a92",
+          "build_id": "source-sha256:f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01"
+        },
+        {
+          "case_id": "CASE-NETCONF-READ-REQUESTS",
+          "acceptance_id": "AC-NCF-003",
+          "profile_hash": "84eae2e4b93b342cd607b044b5357322537eb15d66c5551d29dca01dfc659e2b",
+          "build_id": "source-sha256:b2d05d5b26e40b61c0a0df592de0399323564cabe3f2df5e338956e53766b756"
+        },
+        {
+          "case_id": "CASE-NETCONF-SESSION-CORRELATION",
+          "acceptance_id": "AC-NCF-003",
+          "profile_hash": "8d8f71fda447e512101a3f193b3bd42b180214ad1612d49b0ce29686a9849d0a",
+          "build_id": "source-sha256:3a59f486e7a31d01e765d9d90c02d0f5e17a05e9fc0cf45b4fa09691345c175c"
+        },
+        {
+          "case_id": "CASE-NETCONF-YANG-LIBRARY-INVENTORY",
+          "acceptance_id": "AC-NCF-003",
+          "profile_hash": "a66f9ad3c0bd65b14165e9c1297091ae9c63426f67b61b2921bf121626994b03",
+          "build_id": "source-sha256:575a24de55624467a2c1cc12966ca2cd56325c88524806b9fb1a4d52d3a5b251"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NETCONF.NOTIFICATION.RFC5277",
+      "role": "rfc_5277_subscriber",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-NETCONF-RFC5277-SUBSCRIPTION",
+          "acceptance_id": "AC-NCF-003",
+          "profile_hash": "6dd151dc4972a196ef9bdf5a7c51b42b2d4537fe257601329bc9c612e463c177",
+          "build_id": "source-sha256:b1abec4048fa72928c4ed10ca7a4d3395053ae69bac0bf025e7f0ccf8843aa1c"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "role": "candidate_confirmed_commit_write",
+      "target_release": "V1.0",
+      "action_profile_id": "candidate.confirmed",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-NETCONF-WRITE-ADMISSION",
+          "acceptance_id": "AC-NCF-001",
+          "profile_hash": "2f825bc10e2028e1b3e9646919b1d1763b154dede3ccc3e6ff1b69956d3e30f4",
+          "build_id": "source-sha256:75380ca8e9ebe01f4d490e449bc403db447bc1b9944e879099c486a32bf833bf"
+        },
+        {
+          "case_id": "CASE-NETCONF-WRITE-CLEANUP-ROLLBACK",
+          "acceptance_id": "AC-NCF-002",
+          "profile_hash": "2f825bc10e2028e1b3e9646919b1d1763b154dede3ccc3e6ff1b69956d3e30f4",
+          "build_id": "source-sha256:75380ca8e9ebe01f4d490e449bc403db447bc1b9944e879099c486a32bf833bf"
+        },
+        {
+          "case_id": "CASE-NETCONF-WRITE-SAFETY",
+          "acceptance_id": "AC-SAF-001",
+          "profile_hash": "2f825bc10e2028e1b3e9646919b1d1763b154dede3ccc3e6ff1b69956d3e30f4",
+          "build_id": "source-sha256:75380ca8e9ebe01f4d490e449bc403db447bc1b9944e879099c486a32bf833bf"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE.REGULAR",
+      "role": "candidate_regular_commit_watchdog_path",
+      "target_release": "POST-V1",
+      "action_profile_id": "candidate.regular",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NETCONF.WRITE.RUNNING",
+      "role": "writable_running_watchdog_path",
+      "target_release": "POST-V1",
+      "action_profile_id": "running.watchdog",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NETCONF.MOCK.SERVER",
+      "role": "stateful_netconf_fixture",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [
+        {
+          "case_id": "CASE-NETCONF-MOCK-SERVER-STATEFUL",
+          "acceptance_id": "AC-NCF-004",
+          "profile_hash": "bc99d3d4a38adef919f137c3078f077b36e82b37e78d99ad2d6c287ef1e43c1b",
+          "build_id": "source-sha256:cd72e1b5cd9342e8a33d94050878013cea51554303e1f91a549d8d39e6aa9239"
+        }
+      ],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FILE.FTP.CLIENT",
+      "role": "ftp_transfer_client",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FILE.FTP.SERVER",
+      "role": "bounded_ftp_server",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FILE.FTPS.EXPLICIT",
+      "role": "explicit_ftps_client",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FILE.TFTP.CLIENT",
+      "role": "tftp_transfer_client",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.FILE.TFTP.SERVER",
+      "role": "bounded_tftp_server",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NTP.CLIENT",
+      "role": "ntpv4_query_client",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NTP.RESPONDER",
+      "role": "virtual_clock_responder",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.TACACS.SERVER",
+      "role": "stateful_tacacs_server",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.TACACS.GENERATOR",
+      "role": "tacacs_test_client",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.RADIUS.SERVER",
+      "role": "stateful_radius_server",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.RADIUS.GENERATOR",
+      "role": "radius_nas_generator",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.RADIUS.COA.ORIGINATOR",
+      "role": "coa_disconnect_originator",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NMS.INVENTORY",
+      "role": "inventory_view",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NMS.STATUS",
+      "role": "leased_kpi_status",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NMS.ALARM",
+      "role": "deduplicated_alarm",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NMS.TIMELINE",
+      "role": "run_event_timeline",
+      "target_release": "V1.0",
+      "action_profile_id": "default",
+      "support_verdict": "planned",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.NMS.TOPOLOGY",
+      "role": "discovery_topology",
+      "target_release": "POST-V1",
+      "action_profile_id": "default",
+      "support_verdict": "unsupported",
+      "evidence_profile": null,
+      "result_keys": [],
+      "code_bindings": [],
+      "test_bindings": [],
+      "doc_bindings": [],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    }
+  ]
+}

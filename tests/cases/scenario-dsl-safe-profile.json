@@ -1,0 +1,44 @@
+{
+  "schema_version": "scenario-dsl-safe-profile/v1",
+  "profile_id": "PROFILE.SCENARIO.DSL.SAFE.E1.V1",
+  "capability_id": "CAP.SCENARIO.DSL.SAFE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SCN-001",
+    "FR-SCN-002"
+  ],
+  "source_bindings": [
+    {
+      "path": "schemas/scenario.schema.json",
+      "sha256": "5385a1ba635f3aa3340b6b5bcc23d9cebc1a4b8c518ae4a96c1604a0acce8070"
+    },
+    {
+      "path": "src/netverify/scenario/parser.py",
+      "sha256": "35702a29f1fa7390e7876fa39508f96a2119890f5121675eaaede5cb052d2f05"
+    },
+    {
+      "path": "src/netverify/scenario/model.py",
+      "sha256": "0c5ef8768a3abb8abee1d99224bcf8026702bc42d26d4fc956d843ba8ff92b4a"
+    },
+    {
+      "path": "tests/test_scenario_parser.py",
+      "sha256": "a748122c9e66ccc717e25bf9acd3fb5a4229af33126b6d8d51d34bcad872a2d1"
+    },
+    {
+      "path": "tests/test_scenario_model.py",
+      "sha256": "0b263e842f1511710b92c0c41ba703bdc9bf98c50d8d50b8d6eaa8e6dfa5b427"
+    }
+  ],
+  "runtime_contract": [
+    "UTF-8 YAML is canonicalized deterministically and bound to SHA-256",
+    "schema_version 1.0 is mandatory in both the committed JSON Schema and semantic compiler",
+    "anchors, aliases, explicit tags, duplicate keys, unsafe object construction and executable text are rejected",
+    "only complete allowlisted params, steps, inventory and item variable paths are resolved"
+  ],
+  "security_contract": [
+    "parsing uses PyYAML SafeLoader and never evaluates Python, shell, eval or Jinja",
+    "source bytes, nodes, nesting, scalar sizes and expression cost are bounded before execution",
+    "the case performs no process launch, network operation, device mutation or credential access"
+  ],
+  "release_claim": "local safe Scenario YAML/JSON Schema boundary for FR-SCN-001 and FR-SCN-002"
+}

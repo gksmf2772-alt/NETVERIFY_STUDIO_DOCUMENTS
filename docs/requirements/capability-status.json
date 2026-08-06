@@ -1,0 +1,296 @@
+{
+  "schema_version": "1.0",
+  "profiles": [
+    {
+      "capability_id": "CAP.CORE.TRACEABILITY",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/traceability-profile.json",
+      "code_paths": [
+        "tools/traceability.py",
+        "tools/capability_manifest.py",
+        "schemas/traceability.schema.json",
+        "schemas/capability-build-manifest.schema.json"
+      ],
+      "test_paths": [
+        "tests/test_traceability.py",
+        "tests/test_traceability_acceptance.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.CORE.PROTOCOL.BASELINE",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/protocol-baseline-profile.json",
+      "code_paths": [
+        "tools/protocol_baseline.py",
+        "tools/capability_manifest.py",
+        "schemas/protocol-baseline.schema.json",
+        "schemas/capability-build-manifest.schema.json"
+      ],
+      "test_paths": [
+        "tests/test_protocol_baseline.py",
+        "tests/test_protocol_baseline_acceptance.py"
+      ],
+      "doc_paths": [
+        "docs/protocol-baseline.yaml",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SECURITY.REDACTION.TYPED",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/security-typed-redaction-profile.json",
+      "code_paths": [
+        "src/netverify/security/redaction.py",
+        "src/netverify/security/__init__.py"
+      ],
+      "test_paths": [
+        "tests/test_redaction.py",
+        "tests/test_redaction_acceptance.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SECURITY.EVIDENCE.PROTECTION",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/security-evidence-protection-profile.json",
+      "code_paths": [
+        "src/netverify/security/artifact_crypto.py",
+        "src/netverify/security/evidence_protection.py",
+        "src/netverify/security/dpapi.py",
+        "src/netverify/security/__init__.py"
+      ],
+      "test_paths": [
+        "tests/test_artifact_crypto.py",
+        "tests/test_dpapi.py",
+        "tests/test_evidence_protection.py",
+        "tests/test_evidence_protection_acceptance.py",
+        "tests/test_evidence_bundle.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.SECURITY.VAULT.INTERACTIVE",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/security-interactive-vault-profile.json",
+      "code_paths": [
+        "src/netverify/security/dpapi.py",
+        "src/netverify/security/interactive_vault.py",
+        "src/netverify/security/__init__.py",
+        "src/netverify/netconf/vault_resolver.py"
+      ],
+      "test_paths": [
+        "tests/test_dpapi.py",
+        "tests/test_interactive_vault.py",
+        "tests/test_interactive_vault_acceptance.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.WORKER.PROCESS.ISOLATION",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/worker-process-isolation-profile.json",
+      "code_paths": [
+        "src/netverify/engine/process_supervisor.py",
+        "src/netverify/engine/worker_isolation.py",
+        "src/netverify/engine/__init__.py"
+      ],
+      "test_paths": [
+        "tests/fixtures/bounded_worker.py",
+        "tests/test_worker_process_isolation.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.WORKER.SUPERVISION",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/worker-supervision-profile.json",
+      "code_paths": [
+        "src/netverify/engine/process_supervisor.py",
+        "src/netverify/engine/worker_supervision.py",
+        "src/netverify/engine/__init__.py"
+      ],
+      "test_paths": [
+        "tests/fixtures/supervised_worker.py",
+        "tests/test_worker_supervision.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/storage-segment-ingest-profile.json",
+      "code_paths": [
+        "src/netverify/storage/segmented_ingest.py",
+        "src/netverify/storage/segment_writer.py",
+        "src/netverify/storage/parquet_codec.py"
+      ],
+      "test_paths": [
+        "tests/fixtures/segment_writer_worker.py",
+        "tests/test_segmented_ingest_core.py",
+        "tests/test_segment_writer_core.py",
+        "tests/test_parquet_segment.py",
+        "tests/test_segment_writer_process_recovery.py",
+        "tests/test_segment_ingest_acceptance.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.QUERY.DUCKDB",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/storage-duckdb-query-profile.json",
+      "code_paths": [
+        "src/netverify/storage/duckdb_query.py",
+        "src/netverify/storage/parquet_codec.py",
+        "src/netverify/storage/segment_writer.py"
+      ],
+      "test_paths": [
+        "tests/test_duckdb_query.py",
+        "tests/test_duckdb_query_acceptance.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.WORKSPACE.LOCAL",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/storage-workspace-local-profile.json",
+      "code_paths": [
+        "src/netverify/storage/workspace_policy.py",
+        "src/netverify/storage/segment_writer.py"
+      ],
+      "test_paths": [
+        "tests/test_workspace_policy.py",
+        "tests/test_workspace_policy_acceptance.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.RETENTION.SWEEP",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/storage-retention-sweep-profile.json",
+      "code_paths": [
+        "src/netverify/storage/retention.py",
+        "src/netverify/storage/duckdb_query.py",
+        "src/netverify/storage/segment_writer.py"
+      ],
+      "test_paths": [
+        "tests/fixtures/retention_worker.py",
+        "tests/fixtures/query_lease_worker.py",
+        "tests/test_retention_sweep.py",
+        "tests/test_retention_process_recovery.py",
+        "tests/test_retention_acceptance.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    },
+    {
+      "capability_id": "CAP.STORE.BACKUP.CLOSED",
+      "action_profile_id": "default",
+      "support_verdict": "implemented",
+      "evidence_profile_path": "tests/cases/storage-closed-backup-profile.json",
+      "code_paths": [
+        "src/netverify/storage/backup.py",
+        "src/netverify/storage/segment_writer.py",
+        "src/netverify/storage/workspace_policy.py"
+      ],
+      "test_paths": [
+        "tests/fixtures/closed_backup_worker.py",
+        "tests/test_closed_backup.py",
+        "tests/test_closed_backup_process_recovery.py",
+        "tests/test_closed_backup_acceptance.py"
+      ],
+      "doc_paths": [
+        "NETVERIFY_STUDIO_PROJECT_SPEC.md",
+        "docs/FEATURE_PROGRESS.md",
+        "docs/VERIFICATION.md"
+      ],
+      "ui_commands": [],
+      "lab_opt_in": false,
+      "warning": null
+    }
+  ]
+}

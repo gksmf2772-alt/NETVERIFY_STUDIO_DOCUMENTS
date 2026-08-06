@@ -1,0 +1,52 @@
+{
+  "schema_version": "traceability-profile/v1",
+  "profile_id": "PROFILE.CORE.TRACEABILITY.LOCAL.V1",
+  "capability_id": "CAP.CORE.TRACEABILITY",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-TRC-001"
+  ],
+  "source_bindings": [
+    {
+      "path": "tools/traceability.py",
+      "sha256": "f9c20d7436326c4c889c993a1617e0c7e1efc54e057b147a48695dc3d8a88bf8"
+    },
+    {
+      "path": "tools/capability_manifest.py",
+      "sha256": "4721f28e34375ef7375012549f1d21d491bb837577ef3150d7f688b546035898"
+    },
+    {
+      "path": "schemas/traceability.schema.json",
+      "sha256": "5c15f77bdeb3606b27bfd465792f7c043dea418171a265c0333a2e3129020169"
+    },
+    {
+      "path": "schemas/capability-build-manifest.schema.json",
+      "sha256": "0deacb59c491065e670487be4360b29741a5728f4eab1ae39452092e69085f4d"
+    },
+    {
+      "path": "docs/requirements/capability-status.json",
+      "sha256": "98a883bd1f323e06b0f5423b518dce202bb87322fda62464d6a0e4aede348d82"
+    },
+    {
+      "path": "tests/test_traceability.py",
+      "sha256": "27dcdaff3bee6f668efa4957c311c328d584b7dd566db7521e13e0adc448c17a"
+    },
+    {
+      "path": "tests/test_traceability_acceptance.py",
+      "sha256": "22f97138105359c8e49fc14f925dd3f1ed59aeac598f0e74358dd6e494fe67d7"
+    }
+  ],
+  "runtime_contract": [
+    "the normative specification, traceability ledger, build capability manifest, progress document and verification gate remain exact-hash bound",
+    "each capability has one role and target release and exactly one independent support verdict per finite action profile",
+    "matrix FR sets, acceptance unions and executable case result keys are bidirectionally exact with no duplicate or dangling identifiers",
+    "implemented and interop-verified profiles bind capability-owned code, tests and documentation through a capability-specific evidence profile",
+    "planned, experimental and unsupported profiles expose no UI command unless the verdict is implemented or interop-verified"
+  ],
+  "mutation_contract": [
+    "role, target, action-profile cardinality, result-key merge, verifies removal and cross-capability evidence borrowing fail closed",
+    "binding hash drift, unsupported-policy promotion, missing implemented test binding and experimental verdict without lab warning fail closed",
+    "the release gate reports both uncovered FR/AC/capability edges and every unimplemented V1 MUST capability"
+  ],
+  "release_claim": "local deterministic FR/capability/AC ledger and build-manifest drift gate for FR-TRC-001; the product release gate remains intentionally closed while other capability edges are pending"
+}

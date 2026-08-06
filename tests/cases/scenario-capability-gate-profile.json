@@ -1,0 +1,42 @@
+{
+  "schema_version": "scenario-capability-gate-profile/v1",
+  "profile_id": "PROFILE.SCENARIO.CAPABILITY.GATE.LOCAL.V1",
+  "capability_id": "CAP.SCENARIO.CAPABILITY.GATE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SCN-012"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/scenario/model.py",
+      "sha256": "0c5ef8768a3abb8abee1d99224bcf8026702bc42d26d4fc956d843ba8ff92b4a"
+    },
+    {
+      "path": "src/netverify/scenario/runner.py",
+      "sha256": "1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+    },
+    {
+      "path": "src/netverify/engine/run_state_service.py",
+      "sha256": "db6fa573f61d3ac1beb122b3a46645e7dbaa690677ae9e3dce02f9cbdd49dbd9"
+    },
+    {
+      "path": "tests/test_scenario_runner.py",
+      "sha256": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e"
+    },
+    {
+      "path": "tests/test_run_state_service.py",
+      "sha256": "1bdb08a7ad5b31873199d282a953552f06602d605bc83c6c046b32952a1f9b15"
+    }
+  ],
+  "runtime_contract": [
+    "absent or unsupported capabilities with abort policy terminate in preflight as ABORTED",
+    "not_applicable policy persists the Step as NOT_APPLICABLE without entering RUNNING",
+    "NOT_APPLICABLE never contributes to a PASSED Run",
+    "all Step transitions require a reason and follow the normative transition table"
+  ],
+  "security_contract": [
+    "capability verdicts are bound before adapters can run",
+    "the case uses fake local adapters and no network, credential or device side effect"
+  ],
+  "release_claim": "local capability preflight/applicability gate for FR-SCN-012"
+}

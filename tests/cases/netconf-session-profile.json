@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "PROFILE.NETCONF.SESSION.DEFAULT",
+  "capability_id": "CAP.NETCONF.CLIENT.READ",
+  "action_profile_id": "default",
+  "ssh_contract": {
+    "remote_port": 830,
+    "subsystem": "netconf",
+    "requires_host_key_verification": true,
+    "requires_authentication": true,
+    "credential_material_allowed": false
+  },
+  "session": {
+    "hello_timeout_seconds": 10.0,
+    "default_rpc_timeout_seconds": 30.0,
+    "close_timeout_seconds": 5.0,
+    "read_size_bytes": 65536,
+    "max_pending_rpcs": 64,
+    "max_notification_queue": 256
+  },
+  "codec_profile": {
+    "path": "tests/cases/netconf-codec-profile.json",
+    "sha256": "6617c151c37a1cfed224d0200044e40ff0698223236f1a980021c450a08a7a92"
+  },
+  "fixture_manifest": {
+    "path": "tests/fixtures/netconf/manifest.yaml",
+    "sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f"
+  },
+  "assertions": [
+    "verified-ssh-context-before-open",
+    "hello-before-application-rpc",
+    "read-only-operation-allowlist",
+    "bounded-pending-message-ids",
+    "out-of-order-reply-correlation",
+    "structured-rpc-error",
+    "bounded-notification-delivery",
+    "timeout-cancel-unknown-reply-fail-closed"
+  ],
+  "network_side_effects": false
+}

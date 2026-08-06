@@ -1,0 +1,76 @@
+{
+  "schema_version": "netconf-yang-library-profile/v1",
+  "verifies": [
+    "FR-NCF-006"
+  ],
+  "source_sha256": "575a24de55624467a2c1cc12966ca2cd56325c88524806b9fb1a4d52d3a5b251",
+  "test_sha256": "bc3cf36559b82832e912d9e66c650f0b64c71cff876d4460869c1ccae3fe972a",
+  "session_sha256": "3a59f486e7a31d01e765d9d90c02d0f5e17a05e9fc0cf45b4fa09691345c175c",
+  "codec_sha256": "f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01",
+  "request_builder_sha256": "b2d05d5b26e40b61c0a0df592de0399323564cabe3f2df5e338956e53766b756",
+  "public_api_sha256": "c1dd39ab42f4179977591487735b03157d1b596b98bfd1ca7262f45d1f0bb03b",
+  "fixture_manifest_sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+  "fixture_sha256": "8757fd3cea1bae0e70fd412912092f9b22b3dec660d9644c931671dd706347fc",
+  "fixture_path": "tests/fixtures/netconf/yang-library-reply.wire",
+  "rfc_contract": {
+    "document": "RFC8525",
+    "sections": [
+      "3 YANG Library Data Model",
+      "4 YANG Library YANG Module",
+      "6 Security Considerations"
+    ],
+    "namespace": "urn:ietf:params:xml:ns:yang:ietf-yang-library",
+    "inventory": [
+      "module-set",
+      "implemented and import-only module name/revision/namespace/location",
+      "submodule name/revision/location",
+      "feature",
+      "deviation",
+      "schema and module-set references",
+      "datastore and schema references",
+      "content-id"
+    ]
+  },
+  "hash_contract": {
+    "algorithm": "sha256",
+    "encoding": "canonical UTF-8 JSON with sorted object keys and compact separators",
+    "known_data": "keyed collections and unordered leaf-lists are sorted before hashing",
+    "unknown_data": "path, namespace, local-name and exact raw-fragment SHA-256 participate",
+    "content_id_included": true,
+    "message_id_excluded": true,
+    "wire_whitespace_for_known_data_excluded": true
+  },
+  "raw_xml_contract": {
+    "reply": "exact unframed rpc-reply bytes and SHA-256",
+    "library": "exact yang-library subtree bytes and SHA-256",
+    "unknown": "exact top-level unrecognized data or YANG Library extension fragments, occurrence order, path and SHA-256"
+  },
+  "limits": {
+    "max_reply_bytes": 8388608,
+    "max_nodes": 100000,
+    "max_depth": 128,
+    "max_field_bytes": 4096,
+    "max_module_sets": 1024,
+    "max_modules": 100000,
+    "max_submodules": 100000,
+    "max_locations": 100000,
+    "max_features": 200000,
+    "max_deviations": 100000,
+    "max_schemas": 4096,
+    "max_datastores": 256,
+    "max_unknown_fragments": 4096,
+    "max_unknown_xml_bytes": 2097152
+  },
+  "security": [
+    "UTF-8 only",
+    "DTD and entity declarations forbidden",
+    "no schema retrieval, XML resolver or network access",
+    "rpc-error and malformed envelope rejected",
+    "node, depth, field, inventory collection and unknown XML hard limits",
+    "RFC list keys, cross-module-set implementation consistency, cyclic or broken deviation references, and broken schema/datastore references rejected",
+    "deviation graph validation is iterative and remains bounded beyond Python recursion depth"
+  ],
+  "network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local executable evidence only; device/oracle interop and O-02 owner approval remain pending"
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": "netconf-mock-server-profile/v1",
+  "profile_id": "PROFILE.NETCONF.MOCK.SERVER.V1",
+  "capability_id": "CAP.NETCONF.MOCK.SERVER",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-NCF-015"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/netconf/mock_server.py",
+      "sha256": "cd72e1b5cd9342e8a33d94050878013cea51554303e1f91a549d8d39e6aa9239"
+    },
+    {
+      "path": "src/netverify/netconf/codec.py",
+      "sha256": "f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01"
+    },
+    {
+      "path": "src/netverify/netconf/__init__.py",
+      "sha256": "c1dd39ab42f4179977591487735b03157d1b596b98bfd1ca7262f45d1f0bb03b"
+    },
+    {
+      "path": "tests/test_netconf_mock_server.py",
+      "sha256": "ad30cc57a3654452d82a7e8e5f1ea0293988e1452e541a922b41750c3e8fefe1"
+    },
+    {
+      "path": "src/netverify/netconf/mock_transport.py",
+      "sha256": "9ce410b6b71d29fcf98f80a2cb5a94e768fb82defad8e23f1485a2dc1d3bda6c"
+    },
+    {
+      "path": "tests/test_netconf_mock_transport.py",
+      "sha256": "deb0104a4d526b73d60437dececb76addf818db4e95f3ffcf1ba697d4fa8f133"
+    }
+  ],
+  "fixture_bindings": [
+    {
+      "path": "tests/fixtures/netconf/mock-state-profile.json",
+      "sha256": "3bb2f143b0dd4ab72dffda81dfa19afca707bb97a44a2a01452976e3bff58002"
+    },
+    {
+      "path": "tests/fixtures/netconf/mock-transport-fault-profile.json",
+      "sha256": "5ab070abe9c344526525fe503d7a47deecce1f7b10c73e753cfdd739354d9e69"
+    }
+  ],
+  "runtime_contract": [
+    "base:1.0 hello delimiter and negotiated base:1.0/base:1.1 application framing",
+    "fixture schema constrained running and candidate datastores",
+    "session-owned running and candidate locks with lock-denied errors",
+    "candidate validate, confirmed commit, confirm, cancel, discard and timeout rollback",
+    "deterministic rpc-error, message-id delay and bounded reply drop",
+    "RFC 5277 stream discovery, subscription state and notification emission",
+    "NetconfSession read, RFC 5277 subscriber and candidate write executor integration"
+  ],
+  "security_contract": [
+    "in-process byte exchange only",
+    "no socket listener or production SSH endpoint",
+    "shared bounded NETCONF codec",
+    "fixture schema rejects arbitrary configuration trees"
+  ],
+  "in_process_only": true,
+  "network_listener": false,
+  "device_side_effects": false,
+  "release_claim": "local in-process fixture evidence only; independent oracle and O-02 mock-server owner approval remain pending"
+}

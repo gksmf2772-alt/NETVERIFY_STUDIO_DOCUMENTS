@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SPEC = ROOT / "NETVERIFY_STUDIO_PROJECT_SPEC.md"
 DEFAULT_LEDGER = ROOT / "docs" / "requirements" / "traceability.yaml"
 TRACEABILITY_SCHEMA = ROOT / "schemas" / "traceability.schema.json"
+DEFAULT_BUILD_MANIFEST = ROOT / "docs" / "requirements" / "build-capability-manifest.json"
 
 _AC_HEADER = re.compile(
     r"^### (?P<id>AC-[A-Z]+-\d{3})(?:\s+(?P<title>.+))?$",
@@ -359,9 +360,24 @@ def write_ledger(
     *,
     spec_path: Path = DEFAULT_SPEC,
 ) -> dict[str, Any]:
-    """Generate the committed JSON-compatible YAML ledger."""
+    """Regenerate definitions while preserving validated executable cases."""
 
-    ledger = build_ledger(parse_spec(spec_path), spec_path=spec_path)
+    definitions = parse_spec(spec_path)
+    existing_cases: list[dict[str, Any]] = []
+    if output_path.is_file():
+        existing = json.loads(output_path.read_text(encoding="utf-8"))
+        if not isinstance(existing, dict):
+            raise ValueError("existing traceability ledger root must be an object")
+        raw_cases = existing.get("executable_cases")
+        if not isinstance(raw_cases, list):
+            raise ValueError("existing executable_cases must be a list")
+        existing_cases = copy.deepcopy(raw_cases)
+
+    ledger = _attach_executable_cases(
+        build_ledger(definitions, spec_path=spec_path),
+        existing_cases,
+        definitions,
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         json.dumps(ledger, ensure_ascii=False, indent=2) + "\n",
@@ -514,6 +530,23 @@ def _validate_cases(
     return errors, covered
 
 
+def _attach_executable_cases(
+    ledger: dict[str, Any],
+    cases: list[dict[str, Any]],
+    definitions: SpecDefinitions,
+) -> dict[str, Any]:
+    errors, covered = _validate_cases(cases, definitions)
+    if errors:
+        raise ValueError("invalid executable cases:\n" + "\n".join(errors))
+    uncovered = _expected_edges(definitions) - covered
+    ready = not uncovered
+    ledger["executable_cases"] = copy.deepcopy(cases)
+    ledger["counts"]["executable_cases"] = len(cases)
+    ledger["release_gate_ready"] = ready
+    ledger["ledger_status"] = "release-gate" if ready else "bootstrap"
+    return ledger
+
+
 def validate_ledger(
     ledger: dict[str, Any],
     *,
@@ -582,6 +615,7 @@ def _parser() -> argparse.ArgumentParser:
     check = subparsers.add_parser("check", help="validate the committed ledger")
     check.add_argument("--spec", type=Path, default=DEFAULT_SPEC)
     check.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER)
+    check.add_argument("--manifest", type=Path, default=DEFAULT_BUILD_MANIFEST)
     check.add_argument(
         "--release-gate",
         action="store_true",
@@ -612,8 +646,25 @@ def main(argv: list[str] | None = None) -> int:
         spec_path=args.spec,
         require_case_coverage=args.release_gate,
     )
-    if validation.errors:
-        for error in validation.errors:
+    errors = list(validation.errors)
+    manifest_profile_count = 0
+    if not errors:
+        try:
+            from tools.capability_manifest import load_manifest, validate_manifest
+
+            manifest = load_manifest(args.manifest)
+            manifest_profile_count = len(manifest.get("capability_profiles", []))
+            manifest_validation = validate_manifest(
+                manifest,
+                ledger,
+                ledger_path=args.ledger,
+                require_release=args.release_gate,
+            )
+            errors.extend(manifest_validation.errors)
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            errors.append(f"cannot validate build capability manifest: {error}")
+    if errors:
+        for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
     print(
@@ -621,7 +672,8 @@ def main(argv: list[str] | None = None) -> int:
         f"{ledger['counts']['requirements']} FR, "
         f"{ledger['counts']['capabilities']} capabilities, "
         f"{ledger['counts']['acceptances']} AC, "
-        f"{len(validation.uncovered_edges)} executable edges pending"
+        f"{len(validation.uncovered_edges)} executable edges pending, "
+        f"{manifest_profile_count} independent profile verdicts"
     )
     return 0
 

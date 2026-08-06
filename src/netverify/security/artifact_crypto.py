@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 _AES_256_KEY_BYTES = 32
 _GCM_NONCE_BYTES = 12
+_GCM_TAG_BYTES = 16
 _SHA256_LENGTH = 64
 
 
@@ -97,6 +98,8 @@ class EncryptedArtifact:
     nonce_b64: str
     ciphertext_b64: str
     ciphertext_sha256: str
+    tag_b64: str
+    tag_sha256: str
     aad_sha256: str
 
     def to_dict(self) -> dict[str, str]:
@@ -108,6 +111,8 @@ class EncryptedArtifact:
             "key_reference": self.key_reference,
             "nonce_b64": self.nonce_b64,
             "nonce_reservation_id": self.nonce_reservation_id,
+            "tag_b64": self.tag_b64,
+            "tag_sha256": self.tag_sha256,
         }
 
     def to_json_bytes(self) -> bytes:
@@ -162,6 +167,7 @@ def encrypt_secret_artifact(
         plaintext,
         aad_bytes,
     )
+    tag = ciphertext[-_GCM_TAG_BYTES:]
     return EncryptedArtifact(
         algorithm="AES-256-GCM",
         key_reference=aad.key_reference,
@@ -169,6 +175,8 @@ def encrypt_secret_artifact(
         nonce_b64=base64.b64encode(nonce_reservation.nonce).decode("ascii"),
         ciphertext_b64=base64.b64encode(ciphertext).decode("ascii"),
         ciphertext_sha256=hashlib.sha256(ciphertext).hexdigest(),
+        tag_b64=base64.b64encode(tag).decode("ascii"),
+        tag_sha256=hashlib.sha256(tag).hexdigest(),
         aad_sha256=hashlib.sha256(aad_bytes).hexdigest(),
     )
 
@@ -182,13 +190,38 @@ def decrypt_secret_artifact(
     """Decrypt only after envelope and AAD hashes pass."""
 
     _validate_key(data_key)
+    nonce, ciphertext, aad_bytes = validate_secret_artifact_envelope(
+        envelope,
+        aad=aad,
+    )
+
+    try:
+        return AESGCM(data_key).decrypt(nonce, ciphertext, aad_bytes)
+    except InvalidTag as exc:
+        raise ArtifactIntegrityError("artifact authentication tag verification failed") from exc
+
+
+def validate_secret_artifact_envelope(
+    envelope: EncryptedArtifact,
+    *,
+    aad: ArtifactAad,
+) -> tuple[bytes, bytes, bytes]:
+    """Validate the serialized AES-GCM envelope without revealing plaintext."""
+
+    if not isinstance(envelope, EncryptedArtifact):
+        raise TypeError("envelope must be EncryptedArtifact")
+    if not isinstance(aad, ArtifactAad):
+        raise TypeError("aad must be ArtifactAad")
     if envelope.algorithm != "AES-256-GCM":
         raise ArtifactIntegrityError("unsupported artifact algorithm")
 
     nonce = _decode_b64(envelope.nonce_b64, "nonce")
     ciphertext = _decode_b64(envelope.ciphertext_b64, "ciphertext")
+    tag = _decode_b64(envelope.tag_b64, "tag")
     if len(nonce) != _GCM_NONCE_BYTES:
         raise ArtifactIntegrityError("invalid AES-GCM nonce length")
+    if len(tag) != _GCM_TAG_BYTES:
+        raise ArtifactIntegrityError("invalid AES-GCM tag length")
 
     if envelope.key_reference != aad.key_reference:
         raise ArtifactIntegrityError("artifact key reference does not match the context")
@@ -203,11 +236,13 @@ def decrypt_secret_artifact(
         envelope.ciphertext_sha256,
     ):
         raise ArtifactIntegrityError("artifact ciphertext hash mismatch")
-
-    try:
-        return AESGCM(data_key).decrypt(nonce, ciphertext, aad_bytes)
-    except InvalidTag as exc:
-        raise ArtifactIntegrityError("artifact authentication tag verification failed") from exc
+    if not secrets.compare_digest(hashlib.sha256(tag).hexdigest(), envelope.tag_sha256):
+        raise ArtifactIntegrityError("artifact tag hash mismatch")
+    if len(ciphertext) < _GCM_TAG_BYTES or not secrets.compare_digest(
+        ciphertext[-_GCM_TAG_BYTES:], tag
+    ):
+        raise ArtifactIntegrityError("artifact tag does not match the ciphertext")
+    return nonce, ciphertext, aad_bytes
 
 
 def envelope_contains_plaintext(envelope: EncryptedArtifact, plaintext: bytes) -> bool:

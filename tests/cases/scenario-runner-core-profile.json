@@ -1,0 +1,49 @@
+{
+  "schema_version": "scenario-runner-core-profile/v1",
+  "profile_id": "PROFILE.SCENARIO.RUNNER.CORE.E1.V1",
+  "capability_id": "CAP.SCENARIO.RUNNER.CORE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SCN-005",
+    "FR-SCN-007"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/scenario/model.py",
+      "sha256": "0c5ef8768a3abb8abee1d99224bcf8026702bc42d26d4fc956d843ba8ff92b4a"
+    },
+    {
+      "path": "src/netverify/scenario/runner.py",
+      "sha256": "1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+    },
+    {
+      "path": "src/netverify/engine/run_state_service.py",
+      "sha256": "db6fa573f61d3ac1beb122b3a46645e7dbaa690677ae9e3dce02f9cbdd49dbd9"
+    },
+    {
+      "path": "tests/test_scenario_model.py",
+      "sha256": "0b263e842f1511710b92c0c41ba703bdc9bf98c50d8d50b8d6eaa8e6dfa5b427"
+    },
+    {
+      "path": "tests/test_scenario_runner.py",
+      "sha256": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e"
+    },
+    {
+      "path": "tests/test_run_state_service.py",
+      "sha256": "1bdb08a7ad5b31873199d282a953552f06602d605bc83c6c046b32952a1f9b15"
+    }
+  ],
+  "runtime_contract": [
+    "setup, steps, assertions and cleanup run in order with nested sequence, parallel, branch and for_each structures",
+    "event.await is dispatched through the same bounded action-adapter contract",
+    "allowlisted retry records the exact final attempt count and uses deterministic seed-bound backoff jitter",
+    "non-idempotent retry requires an explicit idempotency key and compensation binding",
+    "cleanup always runs after an action failure or step timeout and cleanup failure prevents PASS"
+  ],
+  "security_contract": [
+    "the runner executes only pre-registered adapters and never evaluates Scenario source",
+    "each action and Run has an owned timeout",
+    "the case uses temporary SQLite state and fake local adapters with no network or device side effects"
+  ],
+  "release_claim": "local E1 core runner evidence for FR-SCN-005 and FR-SCN-007; durable crash compensation is a separate capability"
+}

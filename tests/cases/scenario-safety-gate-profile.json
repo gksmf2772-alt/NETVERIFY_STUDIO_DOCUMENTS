@@ -1,0 +1,57 @@
+{
+  "schema_version": "scenario-safety-gate-profile/v1",
+  "profile_id": "PROFILE.SCENARIO.SAFETY.GATE.LOCAL.V1",
+  "capability_id": "CAP.SCENARIO.SAFETY.GATE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SCN-003",
+    "FR-SCN-004"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/scenario/model.py",
+      "sha256": "0c5ef8768a3abb8abee1d99224bcf8026702bc42d26d4fc956d843ba8ff92b4a"
+    },
+    {
+      "path": "src/netverify/scenario/parser.py",
+      "sha256": "35702a29f1fa7390e7876fa39508f96a2119890f5121675eaaede5cb052d2f05"
+    },
+    {
+      "path": "src/netverify/scenario/safety.py",
+      "sha256": "4e303503452e2fe910f44acf922a9269891d71c4e4d93c4612583f56c28cb292"
+    },
+    {
+      "path": "src/netverify/scenario/runner.py",
+      "sha256": "1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+    },
+    {
+      "path": "src/netverify/evidence/run_manifest.py",
+      "sha256": "c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+    },
+    {
+      "path": "tests/test_scenario_model.py",
+      "sha256": "0b263e842f1511710b92c0c41ba703bdc9bf98c50d8d50b8d6eaa8e6dfa5b427"
+    },
+    {
+      "path": "tests/test_scenario_safety.py",
+      "sha256": "2a895b241d6015e00fb12f215847da1038946ae47168847126c0f144a3b87185"
+    },
+    {
+      "path": "tests/test_scenario_runner.py",
+      "sha256": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e"
+    }
+  ],
+  "runtime_contract": [
+    "every registered leaf action contributes an independent set of safety classes",
+    "the Scenario safety requirement is the union of all reachable action classes",
+    "a declared safety set that omits any derived class is rejected before execution",
+    "non-read-only execution requires a current approval bound to scenario, parameter, inventory, policy and fixture hashes",
+    "any changed approval input fails before Run creation or adapter dispatch"
+  ],
+  "security_contract": [
+    "safety classes are typed enum values rather than an orderable severity",
+    "validation has no network, process, credential or device side effect",
+    "the immutable persisted Scenario version is matched to the compiled canonical source before approval evaluation"
+  ],
+  "release_claim": "local safety composition and hash-bound approval preflight for FR-SCN-003 and FR-SCN-004"
+}

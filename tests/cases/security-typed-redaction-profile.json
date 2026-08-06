@@ -1,0 +1,39 @@
+{
+  "schema_version": "security-typed-redaction-profile/v1",
+  "profile_id": "PROFILE.SECURITY.TYPED.REDACTION.LOCAL.V1",
+  "capability_id": "CAP.SECURITY.REDACTION.TYPED",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SEC-001"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/security/redaction.py",
+      "sha256": "b0c93c9896519a0131fe7854ec9d6456a7e8e3d6efd830a77270a4a1ebc355e7"
+    },
+    {
+      "path": "src/netverify/security/__init__.py",
+      "sha256": "5c460e518734f73021605f6ea761ef83393d5e290a8f595380fb6f0f16b93913"
+    },
+    {
+      "path": "tests/test_redaction.py",
+      "sha256": "b5e2d88f0b41eced1f16eaad7c7824018c02d4b320cbe0d5cebef14bd5cc8d64"
+    },
+    {
+      "path": "tests/test_redaction_acceptance.py",
+      "sha256": "2380f617ca4e67c99fbbc1cb80a0ba7131ba694970e3fe6baaa88b386d2862ef"
+    }
+  ],
+  "runtime_contract": [
+    "SecretValue string, repr, format and pickle paths never expose the owned plaintext bytes",
+    "nested dataclass, mapping, list, tuple, set and frozenset values use one recursive typed-redaction path",
+    "structured logs and deterministic UTF-8 JSON storage/export bytes use the same redacted representation",
+    "redaction does not mutate or implicitly reveal the source SecretValue"
+  ],
+  "mutation_contract": [
+    "removing the SecretValue type marker makes the independent canary scan fail on log, JSON and ZIP export surfaces",
+    "cyclic values, redacted mapping-key collisions and unsupported JSON values fail closed without embedding object contents in errors",
+    "direct formatting and pickling cannot bypass the typed redaction boundary"
+  ],
+  "release_claim": "local typed-redaction evidence for FR-SEC-001 across actual logging, deterministic JSON serialization and ZIP export; this does not claim the broader AC-SEC-001 DB, Parquet, clipboard, diagnostic/crash, vault or encrypted-evidence E2E"
+}

@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "PROFILE.NETCONF.ASYNCSSH.LOOPBACK.V1",
+  "capability_id": "CAP.NETCONF.CLIENT.READ",
+  "action_profile_id": "default",
+  "library": {
+    "name": "AsyncSSH",
+    "version": "2.24.0"
+  },
+  "source_bindings": [
+    {
+      "path": "src/netverify/netconf/asyncssh_transport.py",
+      "sha256": "c50dcb6c0d42c6f3b52f9690be45fac50b638f9b75eb4ac1516a77fdb65ad9df"
+    },
+    {
+      "path": "src/netverify/netconf/session.py",
+      "sha256": "3a59f486e7a31d01e765d9d90c02d0f5e17a05e9fc0cf45b4fa09691345c175c"
+    },
+    {
+      "path": "src/netverify/netconf/codec.py",
+      "sha256": "f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01"
+    },
+    {
+      "path": "tests/test_netconf_asyncssh_loopback.py",
+      "sha256": "4b7d35b916613a832652af18ea8f881740521068ed9dde4119bf517ee2938deb"
+    }
+  ],
+  "adapter_profile": {
+    "path": "tests/cases/netconf-asyncssh-profile.json",
+    "sha256": "29bec4e4105fd65eef2b7f00cb74199b5ba79c536dd049a9d67ef59256242721"
+  },
+  "fixture_manifest": {
+    "path": "tests/fixtures/netconf/manifest.yaml",
+    "sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f"
+  },
+  "endpoint": {
+    "host": "127.0.0.1",
+    "logical_remote_port": 830,
+    "listener_port": "os-assigned",
+    "connector_translation": "assert logical 830 then connect localhost listener",
+    "subsystem": "netconf",
+    "encoding": null
+  },
+  "server_algorithms": {
+    "kex": "curve25519-sha256",
+    "host_key": "ssh-ed25519",
+    "encryption": "aes256-gcm@openssh.com",
+    "mac": "hmac-sha2-256",
+    "compression": "none"
+  },
+  "authentication_modes": [
+    "pinned-sha256 + password",
+    "known-hosts + encrypted-private-key"
+  ],
+  "negative_scenarios": [
+    "wrong pin before user authentication",
+    "wrong password",
+    "rejected netconf subsystem"
+  ],
+  "network_side_effects": true,
+  "network_scope": "localhost-only",
+  "device_side_effects": false,
+  "real_credentials": false,
+  "release_claim": "local executable evidence only; device/oracle interop pending"
+}

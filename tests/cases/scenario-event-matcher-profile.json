@@ -1,0 +1,39 @@
+{
+  "schema_version": "scenario-event-matcher-profile/v1",
+  "profile_id": "PROFILE.SCENARIO.EVENT.MATCHER.LOCAL.V1",
+  "capability_id": "CAP.SCENARIO.EVENT.MATCHER",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SCN-009"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/scenario/event_matcher.py",
+      "sha256": "b97daa4810c697ba16afcd2ecfccf2b0117642e1ed517dbbb5d80ce7cc1d3633"
+    },
+    {
+      "path": "src/netverify/storage/repository.py",
+      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+    },
+    {
+      "path": "src/netverify/storage/__init__.py",
+      "sha256": "a8e46770dd50196488f3a4eb12e8ef5e0ea5ea1089d7f17776a8003d390a6bbb"
+    },
+    {
+      "path": "tests/test_scenario_event_matcher.py",
+      "sha256": "032a36e735062732773c2fe8c9e41af82089962302faeac5275a977bb90de357"
+    }
+  ],
+  "runtime_contract": [
+    "source is exact and the observation window is start-inclusive and end-exclusive",
+    "matched events are de-duplicated by event ID and ordered by observed timestamp before count, sequence and within evaluation",
+    "criteria, collector health, matched IDs/sequence, exclusions and verdict survive SQLite reopen",
+    "the event.await adapter returns the same durable evidence ID and verdict"
+  ],
+  "security_contract": [
+    "wrong-source, out-of-window and duplicate events never contribute to a match",
+    "required UNKNOWN collector health is INCONCLUSIVE and UNHEALTHY never passes",
+    "the case uses fixed local events and temporary SQLite with no socket, process, credential or device side effect"
+  ],
+  "release_claim": "local durable event matcher for FR-SCN-009"
+}

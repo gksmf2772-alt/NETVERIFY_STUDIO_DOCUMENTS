@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://netverify.local/schemas/scenario.schema.json",
+  "title": "NetVerify Studio Scenario",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "safety",
+    "steps"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_timeout": {
+      "$ref": "#/$defs/duration"
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classes"
+      ],
+      "properties": {
+        "classes": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "READ_ONLY",
+              "TEST_TRAFFIC",
+              "EXTERNAL_LISTENER",
+              "LEGACY_PROTOCOL",
+              "CONFIGURATION_CHANGE",
+              "FILE_MUTATION",
+              "AAA_DECISION",
+              "HOST_ADMIN"
+            ]
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "maxItems": 200
+    },
+    "setup": {
+      "$ref": "#/$defs/steps"
+    },
+    "steps": {
+      "$ref": "#/$defs/steps"
+    },
+    "assertions": {
+      "$ref": "#/$defs/steps"
+    },
+    "cleanup": {
+      "$ref": "#/$defs/steps"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,127}$"
+    },
+    "duration": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600000
+        },
+        {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,8}(ms|s)$"
+        }
+      ]
+    },
+    "retry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "backoff_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "jitter_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "error_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "op",
+        "value"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^(params|steps|inventory|item)(\\.[A-Za-z_][A-Za-z0-9_-]*){0,15}$"
+        },
+        "op": {
+          "enum": [
+            "eq",
+            "ne",
+            "exists",
+            "not_exists",
+            "matches"
+          ]
+        },
+        "value": true
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "action"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "action": {
+          "$ref": "#/$defs/identifier"
+        },
+        "target": {
+          "type": "string"
+        },
+        "with": {
+          "type": "object"
+        },
+        "timeout": {
+          "$ref": "#/$defs/duration"
+        },
+        "retry": {
+          "$ref": "#/$defs/retry"
+        },
+        "on_unsupported": {
+          "enum": [
+            "abort",
+            "not_applicable"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "compensation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "continue_on_error": {
+          "type": "boolean"
+        },
+        "steps": {
+          "$ref": "#/$defs/steps"
+        },
+        "when": {
+          "$ref": "#/$defs/condition"
+        },
+        "then": {
+          "$ref": "#/$defs/steps"
+        },
+        "else": {
+          "$ref": "#/$defs/steps"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  }
+}

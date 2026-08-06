@@ -1,0 +1,36 @@
+{
+  "schema_version": "inventory-import-profile/v1",
+  "profile_id": "PROFILE.CORE.INVENTORY.IMPORT.LOCAL.V1",
+  "capability_id": "CAP.CORE.INVENTORY.IMPORT",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-COM-004"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/engine/inventory_import_service.py",
+      "sha256": "ce27c1bd0cbefdaae9f4a67852485a22a963d4eed43944839a60970d51150a30"
+    },
+    {
+      "path": "src/netverify/storage/repository.py",
+      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+    },
+    {
+      "path": "tests/test_inventory_import_acceptance.py",
+      "sha256": "429d65685a766fd59474518faccdabe6fb05fce3d4d2a0a57ebe819cb438880e"
+    }
+  ],
+  "runtime_contract": [
+    "JSON dry-run reports exact create, update and unchanged operations without mutating inventory and commits only the matching preview hash and project version",
+    "CSV dry-run and commit preserve the same mutation-zero preview and atomic versioned commit contract",
+    "duplicate input identity, duplicate existing identity and invalid JSON or CSV schema are rejected without inventory mutation",
+    "a repository fault after device and endpoint writes begin rolls back every inserted row, project version change and preview status change",
+    "successful JSON and CSV changes survive SQLite close and reopen while a faulted import leaves no device or endpoint behind"
+  ],
+  "security_contract": [
+    "the test uses temporary local SQLite only and performs no listener, credential-store, external endpoint or device operation",
+    "preview content is bound by input and canonical plan SHA-256 values before compare-and-set commit",
+    "invalid or ambiguous imported identity fails closed instead of selecting or overwriting an arbitrary existing device"
+  ],
+  "release_claim": "Local atomic CSV/JSON inventory dry-run, hash-gated commit, collision/schema rejection and mid-transaction rollback acceptance for FR-COM-004"
+}

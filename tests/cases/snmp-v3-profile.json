@@ -1,0 +1,58 @@
+{
+  "schema_version": "snmp-v3-profile/v1",
+  "profile_id": "PROFILE.SNMP.V3.USM.AUTHPRIV.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SNMP.MANAGER.UDP",
+  "action_profile_id": "default",
+  "verifies": [],
+  "source_bindings": [
+    {
+      "path": "src/netverify/snmp/codec.py",
+      "sha256": "51dff4eecfc570e3373435a72811fda3b2355577a0d41f2dd8a17aa7dea30611"
+    },
+    {
+      "path": "src/netverify/snmp/manager.py",
+      "sha256": "8e7f0e14753e841069c28aba45b5f8d9bc5daed5b334f2e7ae86b8260193ead8"
+    },
+    {
+      "path": "src/netverify/snmp/v3.py",
+      "sha256": "68b3766887aa635fa7bfbee62300fdbeb088c84e5c13307ca2dbf434220a49cf"
+    },
+    {
+      "path": "src/netverify/snmp/v3_manager.py",
+      "sha256": "2df30eeaf4577fd8519e89a8c29332d72dbcd595bae3d5de9f2233ea55e38748"
+    },
+    {
+      "path": "src/netverify/snmp/v3_agent.py",
+      "sha256": "6e417c41dbc35a1e640052e7ff1c40662681462146e12a3c9e98604970a26a0b"
+    },
+    {
+      "path": "src/netverify/snmp/__init__.py",
+      "sha256": "353587c9e7b6527a8223a334edc9f0129eb6d5a57aaa52cb866634e69cab7af7"
+    },
+    {
+      "path": "tests/test_snmp_v3.py",
+      "sha256": "db57cd1529d7cdbe1a65077afe3744b868acbba24133256db6372610781a62d8"
+    }
+  ],
+  "runtime_contract": [
+    "SNMPv3 authoritative engine discovery uses Report-PDU and caches engine ID, boots and time",
+    "USM password-to-key expands exactly 1048576 repeated passphrase octets with SHA-256",
+    "localized auth and privacy Kul are SHA-256(Ku + engineID + Ku) and contain 32 octets",
+    "whole-message HMAC-SHA-256 uses a zeroed 24-octet authentication field and leftmost-24 truncation",
+    "AES-128-CFB uses the first 16 privacy Kul octets and IV engineBoots || engineTime || 8-octet salt",
+    "GET, GETNEXT, GETBULK and WALK use authPriv and preserve request/message ID correlation",
+    "unknown engine, unknown user, wrong digest, decryption and time-window reports remain distinct"
+  ],
+  "security_contract": [
+    "manager and mock agent are restricted to 127.0.0.1",
+    "auth and privacy passphrases are typed SecretValue instances and never serialized",
+    "localized key identifiers are SHA-256 digests and contain no key bytes",
+    "SQLite salt reservation is atomic and monotonic across process restart per localized key",
+    "only HMAC-SHA-256-192 and AES-128-CFB are implemented; no MD5, SHA-1 or DES fallback exists",
+    "observations store wire hashes, security OIDs and field lengths but no user name, passphrase, key or whole plaintext packet"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local SNMPv3 authPriv read base only; SET safety, signed v1/v2c policy, independent BER fixture, external manager/agent interoperability and full v3 mock VACM/replay acceptance remain pending"
+}

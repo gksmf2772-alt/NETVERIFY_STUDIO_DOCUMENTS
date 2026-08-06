@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "PROFILE.NETCONF.ASYNCSSH.V1",
+  "capability_id": "CAP.NETCONF.CLIENT.READ",
+  "library": {
+    "name": "AsyncSSH",
+    "version": "2.24.0",
+    "cryptography_version": "48.0.1"
+  },
+  "algorithm_policy": {
+    "policy_id": "NETCONF-SSH-V1-2026-07",
+    "sha256": "22b51910e502d4e58c9f406e4be48ff19fae25d14861f3e6a27548c053c9b9d3"
+  },
+  "endpoint_contract": {
+    "remote_port": 830,
+    "subsystem": "netconf",
+    "encoding": null,
+    "trust_modes": [
+      "pinned-sha256",
+      "known-hosts"
+    ],
+    "credential_modes": [
+      "password",
+      "private-key"
+    ],
+    "implicit_ssh_config_allowed": false,
+    "implicit_default_keys_allowed": false,
+    "agent_allowed": false,
+    "compression_allowed": false
+  },
+  "assertions": [
+    "exact-versioned-algorithm-allowlists",
+    "explicit-host-key-trust",
+    "pinned-trust-never-falls-back-to-user-known-hosts",
+    "single-authentication-mode",
+    "credential-reference-resolution-boundary",
+    "best-effort-secret-clear-on-success-failure-cancellation",
+    "stable-redaction-safe-errors",
+    "authenticated-negotiation-evidence",
+    "raw-byte-netconf-subsystem",
+    "unexpected-extended-data-rejected",
+    "idempotent-connection-close"
+  ],
+  "network_side_effects": false
+}

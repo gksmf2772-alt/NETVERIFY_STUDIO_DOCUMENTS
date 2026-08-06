@@ -1,0 +1,58 @@
+{
+  "schema_version": "storage-duckdb-query-profile/v1",
+  "profile_id": "PROFILE.STORAGE.DUCKDB.READONLY.V1",
+  "capability_id": "CAP.STORE.QUERY.DUCKDB",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-DAT-004"
+  ],
+  "source_bindings": [
+    {
+      "path": "pyproject.toml",
+      "sha256": "df917f936da261f14f4a18562506e11d97d86102509609acdf676893604a7719"
+    },
+    {
+      "path": "uv.lock",
+      "sha256": "3da056f4d9f87bc800b17a1b1c850c8f941c6d1b6ba5b6272882145f7fc52c26"
+    },
+    {
+      "path": "src/netverify/storage/duckdb_query.py",
+      "sha256": "76a0b4b1c0321d63aa8b36383ac4d348d81bf503d3892aa043f908872543d01d"
+    },
+    {
+      "path": "src/netverify/storage/parquet_codec.py",
+      "sha256": "58222fa2e336617b8d5f40730c2f07694594d70887b20a0396abdb6e9ae6fc05"
+    },
+    {
+      "path": "src/netverify/storage/segment_writer.py",
+      "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+    },
+    {
+      "path": "tests/test_duckdb_query.py",
+      "sha256": "5a37ea34b0827f2b24ec8b793648e385f1b814dcb9504e007f7d952970b0f135"
+    },
+    {
+      "path": "tests/test_duckdb_query_acceptance.py",
+      "sha256": "b9ec882ae66a5fa70a8e192f0603814de31186be35c0902ff8471b1e18a60c39"
+    }
+  ],
+  "runtime_contract": [
+    "the public query surface accepts only a typed finite ObservationAnalyticsQuery and exposes no caller-supplied SQL execution method",
+    "one SQLite SELECT snapshots COMMITTED segment metadata and an Arrow relation joins that snapshot to exact immutable Parquet paths inside DuckDB",
+    "the actual analytics connection opens an ephemeral empty DuckDB database with read_only=True; bootstrap scratch creation is outside the product workspace and is removed after each query",
+    "only catalog-COMMITTED Parquet with a committed artifact row, approved codec, exact size and SHA-256, valid footer and canonical row-set parity can enter the query",
+    "project, run, protocol, device, schema, start-inclusive/end-exclusive received time and keyset cursor filters use bound parameters and deterministic received_at_ns/event_id ordering"
+  ],
+  "bounded_query_contract": [
+    "segment count, scan row count, scan byte count, result row count, filter cardinality, DuckDB memory and single-thread execution all have explicit hard limits",
+    "limit plus one detects truncation and returns a received_at_ns/event_id cursor without offset scans or duplicate page rows",
+    "query evidence records canonical query hash, SQLite snapshot hash, selected segment IDs, query lease ID, scan counts, returned count, truncation, cursor and READ_ONLY access mode"
+  ],
+  "mutation_contract": [
+    "uncommitted segments are excluded and non-Parquet committed segments, missing artifact index or file, content hash mutation and SQLite-to-Parquet context or row-set mismatch fail closed",
+    "duplicate filter values, invalid UUID, invalid time window, zero or excessive result limit and segment/row/byte/filter bound overflow fail before DuckDB opens",
+    "Hive partition inference is disabled and every path and filter value is bound rather than interpolated from caller text",
+    "query completion leaves Parquet bytes and modification times unchanged and no DuckDB scratch database in the product workspace"
+  ],
+  "release_claim": "Windows-local CAP.STORE.QUERY.DUCKDB implementation for FR-DAT-004 using a bounded typed API, SQLite COMMITTED metadata snapshot, exact Parquet provenance revalidation, actual read-only DuckDB join, cross-process retention query lease, deterministic keyset pagination and mutation evidence; UI query builder, aggregate plans and sustained analytics performance remain separate capabilities or release validation"
+}

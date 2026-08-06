@@ -12,6 +12,7 @@ from netverify.netconf import (
     NetconfWriteRequest,
     build_write_plan,
     calculate_write_context_hash,
+    calculate_write_plan_context_hash,
 )
 
 _HASH_A = "a" * 64
@@ -60,6 +61,14 @@ def _issue_codes(error: NetconfWriteRejected) -> set[str]:
 
 
 class NetconfWritePolicyTests(unittest.TestCase):
+    def test_capability_flags_require_exact_booleans(self) -> None:
+        with self.assertRaises(TypeError):
+            NetconfCapabilities(
+                candidate=1,  # type: ignore[arg-type]
+                confirmed_commit=True,
+                cancel_commit=True,
+            )
+
     def test_valid_candidate_confirmed_plan_is_deterministic(self) -> None:
         plan = build_write_plan(_valid_request(), _valid_capabilities(), now=_NOW)
 
@@ -89,6 +98,10 @@ class NetconfWritePolicyTests(unittest.TestCase):
             frozenset({SafetyClass.CONFIGURATION_CHANGE}),
         )
         self.assertIn("timeout-rollback-check", plan.required_evidence)
+        self.assertEqual(
+            calculate_write_plan_context_hash(plan),
+            plan.execution_context_hash,
+        )
 
     def test_validate_is_only_planned_when_advertised(self) -> None:
         plan = build_write_plan(
@@ -98,19 +111,11 @@ class NetconfWritePolicyTests(unittest.TestCase):
         )
         self.assertNotIn("validate(candidate)", plan.operation_sequence)
 
-    def test_regular_and_running_paths_are_blocked_in_v1(self) -> None:
-        for path in (
-            NetconfWritePath.CANDIDATE_REGULAR,
-            NetconfWritePath.WRITABLE_RUNNING,
-        ):
-            with self.subTest(path=path):
-                with self.assertRaises(NetconfWriteRejected) as caught:
-                    build_write_plan(
-                        replace(_valid_request(), path=path),
-                        _valid_capabilities(),
-                        now=_NOW,
-                    )
-                self.assertIn("NETCONF_WRITE_PATH_POST_V1", _issue_codes(caught.exception))
+    def test_public_v1_path_enum_exposes_no_regular_or_running_write(self) -> None:
+        self.assertEqual(
+            tuple(NetconfWritePath),
+            (NetconfWritePath.CANDIDATE_CONFIRMED,),
+        )
 
     def test_each_common_safety_gate_blocks_before_a_plan_exists(self) -> None:
         mutations = {

@@ -1,0 +1,56 @@
+{
+  "schema_version": "snmp-mib-profile/v1",
+  "profile_id": "PROFILE.SNMP.MIB.COUNTER.TABLE.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SNMP.MANAGER.UDP",
+  "related_capability_ids": [
+    "CAP.SNMP.AGENT.MIB_IMPORT"
+  ],
+  "action_profile_id": "default",
+  "verifies": [],
+  "source_bindings": [
+    {
+      "path": "src/netverify/snmp/mib.py",
+      "sha256": "3c04210b92d9d05e28a5b790d08f755faf929b35023c16b50e6aa3d1519d8b01"
+    },
+    {
+      "path": "src/netverify/snmp/manager.py",
+      "sha256": "8e7f0e14753e841069c28aba45b5f8d9bc5daed5b334f2e7ae86b8260193ead8"
+    },
+    {
+      "path": "src/netverify/snmp/v3_manager.py",
+      "sha256": "2df30eeaf4577fd8519e89a8c29332d72dbcd595bae3d5de9f2233ea55e38748"
+    },
+    {
+      "path": "src/netverify/snmp/__init__.py",
+      "sha256": "353587c9e7b6527a8223a334edc9f0129eb6d5a57aaa52cb866634e69cab7af7"
+    },
+    {
+      "path": "tests/fixtures/snmp/netverify-test-mib.json",
+      "sha256": "7e1899242ad8b05a7bc1a1cf802a193c58ce6f643ab78de274e6aec3150a4b8f"
+    },
+    {
+      "path": "tests/test_snmp_mib.py",
+      "sha256": "f8de681284436a5709090c64e88f4299fa6f82b4f308e7725c468583f012a813"
+    }
+  ],
+  "runtime_contract": [
+    "only a manifest matching an operator-approved exact lowercase SHA-256 is imported",
+    "same module revision and hash import is idempotent while module, OID and symbol conflicts fail closed",
+    "numeric OID, BER type, raw bytes and display remain present whether or not a MIB symbol resolves",
+    "resolved observations add module, symbol, revision, declared syntax, access, source, license and source/manifest hashes",
+    "Counter32 and Counter64 transitions distinguish increment, wrap and reset with guarded wrap classification",
+    "scalar TruthValue and table RowStatus/DisplayString textual conventions produce deterministic displays",
+    "INTEGER and composite IPv4 plus INTEGER table indexes decode without accepting truncated or trailing arcs",
+    "v1/v2c and v3 observation writers share the same MIB enrichment boundary"
+  ],
+  "security_contract": [
+    "unapproved manifest bytes are rejected before registry mutation",
+    "conflicting imported metadata never silently replaces the active module or symbol",
+    "MIB provenance is observation metadata and contains no community, USM secret or packet plaintext",
+    "counter tracking is scoped by target host, port and SNMP version"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local exact-hash MIB metadata, counter and table-index fixture only; independent MIB compiler/oracle and external device interoperability remain pending"
+}

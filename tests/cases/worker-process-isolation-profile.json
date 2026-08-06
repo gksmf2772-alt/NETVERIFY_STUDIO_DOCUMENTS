@@ -1,0 +1,48 @@
+{
+  "schema_version": "worker-process-isolation-profile/v1",
+  "profile_id": "PROFILE.WORKER.PROCESS.ISOLATION.WINDOWS.V1",
+  "capability_id": "CAP.WORKER.PROCESS.ISOLATION",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-ISO-001",
+    "FR-ISO-002",
+    "FR-ISO-004",
+    "FR-ISO-005"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/engine/process_supervisor.py",
+      "sha256": "e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c"
+    },
+    {
+      "path": "src/netverify/engine/worker_isolation.py",
+      "sha256": "c08364721f01a38e8be774b1af426004c60ea021e6669e2f964821961a9377be"
+    },
+    {
+      "path": "src/netverify/engine/__init__.py",
+      "sha256": "b02743048d48b137276f4b7dbb75143c21dbab8873321726cad07721dc1a8049"
+    },
+    {
+      "path": "tests/fixtures/bounded_worker.py",
+      "sha256": "aec3781e40d6f1fa4e021c5d10c66c1caef82dbdcb1ef7123d2bbee050538344"
+    },
+    {
+      "path": "tests/test_worker_process_isolation.py",
+      "sha256": "cdbb7e343dba957e2695fee76805ed39f8bfcf4de1e6abd27913258324a30412"
+    }
+  ],
+  "runtime_contract": [
+    "external parser and high-load collector bytes cross the Engine boundary only as bounded request files and are decoded inside a fresh worker process",
+    "the Engine accepts only exact-schema, request/role/operation/input-hash-bound flat typed internal result values with fixed request and response size limits",
+    "every worker root is suspended, atomically assigned to a Windows Job, and resumed only after kill-on-close, CPU hard-cap, job committed-memory and active-process limits are configured",
+    "the Job flags permit neither explicit nor silent breakaway and descendants remain contained or are rejected by Windows",
+    "a worker deadline terminates only its Job process tree and returns descendant-zero termination evidence without attempting Python thread termination"
+  ],
+  "mutation_contract": [
+    "wrong role, unallowlisted operation, oversized request or result, malformed JSON, extra result fields, type drift and request/hash/context mismatch fail closed",
+    "an attempted CREATE_BREAKAWAY_FROM_JOB child cannot remain live outside the bounded Job after the worker completes",
+    "the active-process limit rejects excess descendants and exact queried Job limits match the configured CPU, memory and process bounds",
+    "a deliberately blocking worker and descendant are terminated at deadline with active process count zero"
+  ],
+  "release_claim": "Windows-local worker process/Job isolation and bounded serialized exchange evidence for FR-ISO-001, FR-ISO-002, FR-ISO-004 and FR-ISO-005; heartbeat, restart and handle-growth policy belong to CAP.WORKER.SUPERVISION and restricted-token security is POST-V1"
+}

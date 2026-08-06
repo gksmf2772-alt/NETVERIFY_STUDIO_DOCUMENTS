@@ -15,7 +15,7 @@
     "requirements": 257,
     "capabilities": 95,
     "acceptances": 59,
-    "executable_cases": 0,
+    "executable_cases": 60,
     "requirement_priorities": {
       "MUST": 222,
       "SHOULD": 9,
@@ -4827,5 +4827,1125 @@
       "contract_markdown": "`CAP.UI.SHELL.NAVIGATION`과 `CAP.UI.SAFE.EXPOSURE` case는 지원/미지원 capability fixture를 바꿔 navigation/action을 대조한다. Implemented 기능만 노출되고 NMS는 네 탭만 있으며 topology/assign, 일반 result comparison, JUnit/CSV/PDF/HTML export와 Run pause/resume element는 0개다. V1에는 Candidate regular-commit/writable-running/Watchdog route, action, placeholder가 모두 0개다.\n\n`CAP.UI.VIEWER.STATE` case는 Paused display 전후 collector/storage counter가 계속 증가하고 viewer render cursor만 멈추며 resume 시 bounded catch-up/sampling하는지 검증한다.\n\n`CAP.UI.DATA.TABLE` case는 1,000만-row fixture에서 `QAbstractTableModel/QTableView` delegate, server cursor pagination/max 200, bounded cache와 sampled live updates를 사용하고 cell QWidget 0, GUI-thread DB/filter/export 0, ingest backpressure 변화 0을 측정한다.\n\n`CAP.UI.ACCESSIBILITY.GATE` case는 디자인 가이드의 대표 화면/상태 fixture를 keyboard-only와 NVDA로 실행해 accessible name/role/state, table header/sort, focus order/return과 error summary를 확인한다. 100/125/150/200% DPI, light/dark/high contrast에서 clipping/overlap 0, normal text 4.5:1·large text 3:1·non-text/focus 3:1 이상과 visible focus를 측정한다.\n\n---"
     }
   ],
-  "executable_cases": []
+  "executable_cases": [
+    {
+      "case_id": "CASE-CORE-TRACEABILITY-MANIFEST-GATE",
+      "acceptance_id": "AC-TRC-001",
+      "capability_id": "CAP.CORE.TRACEABILITY",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-TRC-001"
+      ],
+      "executable": true,
+      "profile_hash": "7de7e1045a1d0bba92a4a37d7db15dd3a55bf959852c94bb77d106ba44576eac",
+      "build_id": "source-sha256:4721f28e34375ef7375012549f1d21d491bb837577ef3150d7f688b546035898",
+      "fixture_hash": "22f97138105359c8e49fc14f925dd3f1ed59aeac598f0e74358dd6e494fe67d7",
+      "precondition": "The normative specification, JSON-compatible traceability ledger, capability status declaration, build-manifest schema and gate documents exist as exact repository files.",
+      "stimulus": "Generate the build capability manifest, run the structural gate, then mutate role, target, action-profile cardinality, result keys, verifies ownership, verdict policy, evidence bindings and UI exposure one at a time.",
+      "oracle": "The unmodified ledger and manifest have exact bidirectional FR/capability/AC and profile parity; every mutation fails closed, implemented evidence remains capability-owned, and the stricter release gate reports uncovered edges and unimplemented V1 MUST capabilities.",
+      "evidence": "The fixed profile binds both validators, schemas, status declaration and acceptance tests; the generated manifest binds all 95 independent action-profile verdicts plus specification, progress and verification gate hashes.",
+      "cleanup": "Only temporary in-memory mutations and subprocess reads are used; normative sources, manifest, UI, network, devices, credentials and external processes remain unchanged."
+    },
+    {
+      "case_id": "CASE-CORE-PROTOCOL-BASELINE-O02-GATE",
+      "acceptance_id": "AC-TRC-002",
+      "capability_id": "CAP.CORE.PROTOCOL.BASELINE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-TRC-002"
+      ],
+      "executable": true,
+      "profile_hash": "1be8ca826041e027e7112804d08a998b689be24a1765e9e22e2e4d3f181dbb7c",
+      "build_id": "source-sha256:ec6d1da46d198126c572fd1f0efacda63660493392eacf5ffe481e2f8860b31a",
+      "fixture_hash": "aab8a9d183b6087820ad67c34a07ec268c6e0c6c2e24e2b215aaacee4228212b",
+      "precondition": "The exact O-02 baseline, schema, RFC and public errata snapshots, fixture manifests, oracle source pins, owner approval records and build capability manifest contract exist as repository-bound files.",
+      "stimulus": "Validate the committed pending baseline, remove every required field one at a time, mutate document, applicability, fixture, oracle and owner approval inputs, then attempt to promote a capability connected to an unapproved O-02 record.",
+      "oracle": "The committed structure passes while the release approval gate remains pending; every incomplete approval mutation fails closed, approval hashes change with every decision input, and all connected NETCONF profiles remain unsupported with no UI command.",
+      "evidence": "The fixed profile binds the O-02 validator, both schemas, exact baseline, build-manifest enforcement and unit/acceptance tests; the case intentionally makes no device or interoperability claim.",
+      "cleanup": "Only in-memory copies and read-only subprocess validation are used; baseline files, manifests, network, devices, credentials and external oracle runtimes remain unchanged."
+    },
+    {
+      "case_id": "CASE-SECURITY-TYPED-REDACTION",
+      "acceptance_id": "AC-SEC-001",
+      "capability_id": "CAP.SECURITY.REDACTION.TYPED",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SEC-001"
+      ],
+      "executable": true,
+      "profile_hash": "61f5c0c294f900018aef7f8cc88493258124df207451c4e6adb3db8ea0ec3216",
+      "build_id": "source-sha256:b0c93c9896519a0131fe7854ec9d6456a7e8e3d6efd830a77270a4a1ebc355e7",
+      "fixture_hash": "2380f617ca4e67c99fbbc1cb80a0ba7131ba694970e3fe6baaa88b386d2862ef",
+      "precondition": "A dataclass protocol event contains synthetic canary credentials exclusively as typed SecretValue fields and nested collection values.",
+      "stimulus": "Render the event through direct formatting, an actual Python logging handler, deterministic JSON serialization and ZIP export, then remove one type marker and inject cyclic, colliding-key and unsupported-value structures.",
+      "oracle": "Every typed surface contains the stable redaction marker and zero plaintext canary bytes without mutating the source secret; removing typed metadata is detected on all three surfaces and ambiguous or unsupported structures fail closed with content-free errors.",
+      "evidence": "The fixed profile binds the common redaction implementation, public security API and both unit and acceptance tests; broader vault, DB, Parquet, clipboard, diagnostic and encrypted-evidence behavior is explicitly outside this case.",
+      "cleanup": "Discard the synthetic SecretValue instances, logging streams and in-memory ZIP bytes; no filesystem, clipboard, database, network, vault or diagnostic artifact is created."
+    },
+    {
+      "case_id": "CASE-SECURITY-INTERACTIVE-VAULT",
+      "acceptance_id": "AC-SEC-002",
+      "capability_id": "CAP.SECURITY.VAULT.INTERACTIVE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SEC-002"
+      ],
+      "executable": true,
+      "profile_hash": "d2a91d7743076081f384f9b3afdc8054b7b389e3cdbbfa29bdcfe361228a5068",
+      "build_id": "source-sha256:0d4b60228c6976fb1d6868edca47a81b77cba0b7388ea066b9a2c0469a6f540f",
+      "fixture_hash": "6e4d6df68dd27b3e44b03b7746f34e4d6108054476eafa86f0cd1ba8b836e724",
+      "precondition": "A Windows interactive process owns an absolute temporary vault root; a second effective-SID mutation is available and optional local-account credentials enable the exact LogonUserW case.",
+      "stimulus": "Create, reopen, resolve, rotate and tombstone password, private-key, community and token credentials; resolve a NETCONF reference; mutate SID, purpose, version, kind, public metadata, DPAPI blob and audit durability; when configured, impersonate a second local account.",
+      "oracle": "Only the owning effective SID and matching purpose can resolve the current append-only version; DPAPI context or record mutation and audit failure return no secret; protocol credentials are typed and cleared; vault files contain zero plaintext canary bytes; the configured second account is rejected before unprotect.",
+      "evidence": "The fixed profile binds generic DPAPI CurrentUser protection, effective token SID lookup, versioned credential vault, NETCONF resolver and Windows unit/acceptance tests; the credential-backed second-user method is present but remains a release fixture requirement when its environment variables are absent.",
+      "cleanup": "Clear every owned SecretValue and delete only temporary vault files; optional impersonation reverts the thread token and closes the logon handle without creating or deleting any Windows account."
+    },
+    {
+      "case_id": "CASE-WORKER-PROCESS-ISOLATION",
+      "acceptance_id": "AC-ISO-001",
+      "capability_id": "CAP.WORKER.PROCESS.ISOLATION",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-ISO-001",
+        "FR-ISO-002",
+        "FR-ISO-004",
+        "FR-ISO-005"
+      ],
+      "executable": true,
+      "profile_hash": "fbd48b7a6d96e73a8ece8b9f02b289352ef5a377b27bc1df4be07b928442abb5",
+      "build_id": "source-sha256:c08364721f01a38e8be774b1af426004c60ea021e6669e2f964821961a9377be",
+      "fixture_hash": "aec3781e40d6f1fa4e021c5d10c66c1caef82dbdcb1ef7123d2bbee050538344",
+      "precondition": "Windows 11 provides nested Job Objects; fixed parser, collector, protocol and CPU worker commands use bounded temporary request/result files and explicit CPU, memory, active-process and deadline limits.",
+      "stimulus": "Parse external JSON and count collector records in workers, query exact Job limits, attempt breakaway and excess descendant creation, mutate every internal result boundary, then run a deliberately blocking process tree past its deadline.",
+      "oracle": "Only exact typed request-bound results enter Engine memory; CPU hard cap, job committed-memory, active-process, kill-on-close and no-breakaway settings match; excess or escaping children do not remain live; malformed or oversized results fail closed; deadline termination leaves zero active descendants.",
+      "evidence": "The fixed profile binds the suspended-launch Job implementation, bounded worker runner, public Engine API, independent fixture and Windows acceptance tests; worker heartbeat/restart/handle threshold and restricted-token hardening remain separate capabilities.",
+      "cleanup": "Close every Job and temporary exchange directory, verify attempted children and blocking descendants are no longer running, and retain no thread, process, listener, credential, network or device side effect."
+    },
+    {
+      "case_id": "CASE-WORKER-SUPERVISION",
+      "acceptance_id": "AC-ISO-001",
+      "capability_id": "CAP.WORKER.SUPERVISION",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-ISO-003"
+      ],
+      "executable": true,
+      "profile_hash": "b650f4281818c683018bf93e0382c16b33ead418f459898bd715778cde524a77",
+      "build_id": "source-sha256:ae9f75ec7cc79052f786ad8127e90cc498d0d069d1dab19e5762f1d5b5de162d",
+      "fixture_hash": "93e5ebef17267f1441ef11f28a9ec1a9046b3816d64ce891531fd98070145553",
+      "precondition": "Windows 11 provides Job Objects; independent healthy, crashing, silent, malformed, handle-leaking and memory-leaking workers emit bounded local heartbeat files under explicit supervision policy.",
+      "stimulus": "Accept successive healthy heartbeats, force a worker with a descendant to crash, cross handle-growth and private-memory-growth thresholds, corrupt or omit heartbeats, and supervise a healthy peer beside the failing Job.",
+      "oracle": "Heartbeat identity, generation, Job-member PID and sequence are exact; OS private-memory and handle count/growth are evidenced; only the failed Job becomes DEGRADED and descendant-zero; queued/open work is recorded as dropped and INCOMPLETE_WORKER_CRASH; bounded restart uses a new instance ID and generation while the healthy peer is unchanged.",
+      "evidence": "The fixed profile binds the Windows Job lifecycle, synchronous supervisor, public Engine API, independent worker fixture and focused acceptance tests; it does not claim mixed-load performance or external workload interoperability.",
+      "cleanup": "Close both failing and healthy supervisors, kill every Job descendant, remove bounded heartbeat and descendant-log files, and retain no thread, listener, credential, network or device side effect."
+    },
+    {
+      "case_id": "CASE-SECURITY-EVIDENCE-PROTECTION",
+      "acceptance_id": "AC-SEC-001",
+      "capability_id": "CAP.SECURITY.EVIDENCE.PROTECTION",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SEC-005",
+        "FR-SEC-006",
+        "FR-SEC-007"
+      ],
+      "executable": true,
+      "profile_hash": "2f7a86aef98382bd446a95461f94ee97866f87e9230d3f3f85109394338ee472",
+      "build_id": "source-sha256:a2d4cb6cd849575d3c47a83c618b256f5c6aade3bb41e88d1730bd6f17cc0ccc",
+      "fixture_hash": "c3018083369c3ad9c51cccd6f596d6989dc8507c6251beffd2e0c66e49675976",
+      "precondition": "A Windows interactive user, a temporary evidence root, a DPAPI CurrentUser vault and a synthetic SECRET_BEARING canary are available locally.",
+      "stimulus": "Reserve and persist an AES-GCM nonce before ciphertext commit, restart the store and vault, exercise artifact-scoped decrypt, view and encrypted-export grants, then mutate grant scope, purpose, time, AAD, tag, ciphertext, commit metadata and audit durability.",
+      "oracle": "The data key is durable only as a DPAPI CurrentUser-wrapped value; nonce, tag, ciphertext and AAD hashes bind the artifact; only active purpose-bound access succeeds after durable audit, all mutations fail closed, and durable files and ciphertext export contain zero plaintext canary bytes.",
+      "evidence": "The fixed profile binds AES-GCM envelope validation, append-only nonce/artifact/commit/audit storage, real Windows DPAPI CurrentUser vault behavior and focused unit and acceptance tests; another-user and full Engine/worker surface scans remain outside this local case.",
+      "cleanup": "Close in-process services and delete only temporary evidence and vault directories; no clipboard, database, network, device or external process is used."
+    },
+    {
+      "case_id": "CASE-NETCONF-CODEC-FRAMING",
+      "acceptance_id": "AC-NCF-003",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-NCF-002"
+      ],
+      "executable": true,
+      "profile_hash": "6617c151c37a1cfed224d0200044e40ff0698223236f1a980021c450a08a7a92",
+      "build_id": "source-sha256:f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "The locally validated O-02 NETCONF fixture manifest and default codec profile are present; no network transport is opened.",
+      "stimulus": "Exchange base:1.1-advertising hello messages over EOM framing, then feed fragmented, merged, and pipelined base:1.0 and base:1.1 fixture bytes.",
+      "oracle": "Hello always uses EOM; framing switches only after both hellos; only complete messages are published in message-id order.",
+      "evidence": "tests/test_netconf_codec.py framing tests plus exact fixture/profile/source SHA-256 values in this case.",
+      "cleanup": "Discard in-process codec instances; the case creates no socket, subprocess, or device side effect."
+    },
+    {
+      "case_id": "CASE-NETCONF-CODEC-XML-BOUNDS",
+      "acceptance_id": "AC-NCF-003",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-NCF-005"
+      ],
+      "executable": true,
+      "profile_hash": "6617c151c37a1cfed224d0200044e40ff0698223236f1a980021c450a08a7a92",
+      "build_id": "source-sha256:f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "The default codec profile is loaded and a bounded in-process NETCONF session has completed hello negotiation.",
+      "stimulus": "Feed non-UTF-8 XML, DTD/entity, wrong namespace, missing message-id, and node/depth/attribute/text/buffer limit violations.",
+      "oracle": "Every invalid or over-limit input raises a stable NetconfCodecError before any application message is published.",
+      "evidence": "tests/test_netconf_codec.py XML security and hard-limit tests plus the bound profile/source SHA-256 values.",
+      "cleanup": "Discard in-process codec instances; no XML resolver, network transport, or external resource is used."
+    },
+    {
+      "case_id": "CASE-NETCONF-ASYNCSSH-LOOPBACK",
+      "acceptance_id": "AC-NCF-003",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-NCF-001"
+      ],
+      "executable": true,
+      "profile_hash": "2cc082eb411dab61a8dfe43739d48fd4b368ab50bab79c13070c954e83ed1926",
+      "build_id": "source-sha256:c50dcb6c0d42c6f3b52f9690be45fac50b638f9b75eb4ac1516a77fdb65ad9df",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "AsyncSSH 2.24.0 runs on localhost with generated host/client keys and synthetic credentials. The adapter must request logical port 830; a test-only connector maps that asserted request to an OS-assigned loopback listener port to avoid host port conflicts.",
+      "stimulus": "Establish real TCP SSH connections using pinned-host/password and explicit-known-hosts/encrypted-private-key authentication, open the raw netconf subsystem, exchange both base:1.1 hello messages, issue one get RPC, and separately inject wrong-pin, wrong-password, and subsystem-rejection paths.",
+      "oracle": "The real SSH handshake negotiates an approved KEX, Ed25519 host key, AES-GCM cipher and no compression; hello exposes the server session ID and switches application framing to base:1.1; the get reply correlates by message-id; wrong pin reaches zero user-auth attempts; authentication and subsystem failures return stable redaction-safe errors and close resources.",
+      "evidence": "tests/test_netconf_asyncssh_loopback.py plus the exact loopback profile, adapter source, adapter profile, session/codec source, and fixture SHA-256 bindings.",
+      "cleanup": "Close every client channel/connection and the localhost listener. The case uses no device, external address, persistent key, or real credential."
+    },
+    {
+      "case_id": "CASE-NETCONF-READ-REQUESTS",
+      "acceptance_id": "AC-NCF-003",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-NCF-003"
+      ],
+      "executable": true,
+      "profile_hash": "84eae2e4b93b342cd607b044b5357322537eb15d66c5551d29dca01dfc659e2b",
+      "build_id": "source-sha256:b2d05d5b26e40b61c0a0df592de0399323564cabe3f2df5e338956e53766b756",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "A parsed peer hello advertises NETCONF base:1.0. Candidate, startup, and XPath capabilities are varied independently while the request profile and fixture manifest hashes are fixed.",
+      "stimulus": "Build get, get-config, and close-session RPCs with no filter, explicit empty and multi-root subtree filters, running/candidate/startup sources, and prefixed XPath filters. Inject missing capabilities, malformed or unsafe subtree XML, invalid message IDs, namespace errors, and every configured hard-limit violation.",
+      "oracle": "Every admitted request is deterministic, UTF-8, namespace-correct, accepted by the existing NetconfSession, and correlated by its caller-supplied message-id. XPath/candidate/startup and invalid or over-limit inputs fail with stable codes before any RPC write; close-session terminates only after its correlated reply.",
+      "evidence": "tests/test_netconf_read_requests.py plus exact request-builder/session/codec/public-API source, profile, and fixture-manifest SHA-256 bindings.",
+      "cleanup": "Close the scripted in-process session. No socket, device, credential, XPath evaluator, XML resolver, or external resource is used."
+    },
+    {
+      "case_id": "CASE-NETCONF-RFC5277-SUBSCRIPTION",
+      "acceptance_id": "AC-NCF-003",
+      "capability_id": "CAP.NETCONF.NOTIFICATION.RFC5277",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-NCF-007"
+      ],
+      "executable": true,
+      "profile_hash": "6dd151dc4972a196ef9bdf5a7c51b42b2d4537fe257601329bc9c612e463c177",
+      "build_id": "source-sha256:b1abec4048fa72928c4ed10ca7a4d3395053ae69bac0bf025e7f0ccf8843aa1c",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "A parsed peer hello advertises NETCONF base and RFC 5277 notification capabilities; XPath and interleave are varied independently. The notification profile and golden fixture manifest hashes are fixed, and no real socket, credential, or device is used.",
+      "stimulus": "Build RFC 5277 stream discovery plus default, explicit-stream, subtree, XPath, replay, and bounded replay create-subscription RPCs; parse exact per-stream replay metadata; accept or reject subscriptions through a scripted session; deliver exact event, replayComplete, and notificationComplete messages, including an RPC reply and marker coalesced into one SSH read; inject unknown streams, replay-unsupported streams, capability drift, request-hash drift, duplicate subscription, invalid timestamps, invalid notification envelopes, marker-order violations, and request or reply limits.",
+      "oracle": "Every admitted discovery and subscription request is deterministic, bounded, capability-bound, and NETCONF-namespace-correct. Exact stream inventory and notification XML with SHA-256 are preserved, and subscriptions record the selected stream, discovered replay support, inventory hash, filter kind, replay times and peer capability hash. Interleave and bounded-replay RPC windows follow RFC 5277; unsupported, drifted, duplicate, malformed, over-limit, or invalid-lifecycle inputs fail before wire or close the session fail-closed.",
+      "evidence": "tests/test_netconf_notifications.py plus exact notification/session/filter/codec/public-API source, notification profile, RFC 5277 golden fixture, and manifest SHA-256 bindings.",
+      "cleanup": "Close each scripted in-process session and discard queued notifications. The case creates no socket, device, credential, external XML resolver, persistent subscription, or device side effect."
+    },
+    {
+      "case_id": "CASE-NETCONF-MOCK-SERVER-STATEFUL",
+      "acceptance_id": "AC-NCF-004",
+      "capability_id": "CAP.NETCONF.MOCK.SERVER",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-NCF-015"
+      ],
+      "executable": true,
+      "profile_hash": "bc99d3d4a38adef919f137c3078f077b36e82b37e78d99ad2d6c287ef1e43c1b",
+      "build_id": "source-sha256:cd72e1b5cd9342e8a33d94050878013cea51554303e1f91a549d8d39e6aa9239",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "Committed NETCONF state and transport-fault profiles initialize one in-process session using the shared bounded codec. No socket listener, SSH credential, device, external schema resolver, or production endpoint exists.",
+      "stimulus": "Negotiate hello and base:1.1 framing, read running state, lock and edit candidate, validate, issue confirmed commit then confirm or advance the injected clock to timeout rollback, inject lock/schema errors and message-id delay/drop rules, discover the RFC 5277 stream, subscribe, emit a notification, and run the production NetconfSession read/subscriber/candidate-write paths through the in-process transport.",
+      "oracle": "Fixture schema, running/candidate values, lock ownership, rpc reply/error, confirmed-commit state, timeout rollback, delay/drop count, stream/subscription state and notification framing are deterministic and match the bound profiles. The real session APIs complete through fragmented local reads, dropped replies time out and clean up, arbitrary config trees fail without state mutation, and the runtime exposes no network listener.",
+      "evidence": "tests/test_netconf_mock_server.py and tests/test_netconf_mock_transport.py plus exact mock runtime/transport, codec, public API, state/fault profile, executable profile and fixture-manifest SHA-256 bindings.",
+      "cleanup": "Close the in-process mock session and release its locks. The case creates no socket, persistent datastore, credential, external process, device connection, or operational server."
+    },
+    {
+      "case_id": "CASE-SCENARIO-DSL-SAFE",
+      "acceptance_id": "AC-SCN-001",
+      "capability_id": "CAP.SCENARIO.DSL.SAFE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SCN-001",
+        "FR-SCN-002"
+      ],
+      "executable": true,
+      "profile_hash": "4c631ca35af35fbbb52a067e433e0c7fb199679b31fcfbc4b87feeed7af0d382",
+      "build_id": "source-sha256:35702a29f1fa7390e7876fa39508f96a2119890f5121675eaaede5cb052d2f05",
+      "fixture_hash": "a748122c9e66ccc717e25bf9acd3fb5a4229af33126b6d8d51d34bcad872a2d1",
+      "precondition": "The committed Scenario JSON Schema, PyYAML 6.0.3 SafeLoader boundary, registered action catalog and bounded compiler are present. No adapter, process, network, device, credential or external resolver is used.",
+      "stimulus": "Canonicalize UTF-8 YAML twice; compile the same document; reject missing and unknown schema versions, anchors, aliases, explicit Python tags, duplicate keys, invalid encoding, source/node/nesting/scalar excess, Jinja, import, eval, exec, OS command and non-allowlisted variable/function expressions.",
+      "oracle": "Canonical YAML and SHA-256 are stable across round trips; schema_version 1.0 is mandatory in both schema and compiler; every unsafe or over-limit fixture fails with a bounded stable validation code before action dispatch; and parsing has zero process, network and device side effects.",
+      "evidence": "tests/test_scenario_parser.py and tests/test_scenario_model.py plus exact JSON Schema, parser, compiler and executable-profile SHA-256 bindings.",
+      "cleanup": "Discard in-memory parsed documents. The case creates no persistent file, listener, subprocess, credential, database or device mutation."
+    },
+    {
+      "case_id": "CASE-SCENARIO-RUNNER-CORE",
+      "acceptance_id": "AC-SCN-001",
+      "capability_id": "CAP.SCENARIO.RUNNER.CORE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SCN-005",
+        "FR-SCN-007"
+      ],
+      "executable": true,
+      "profile_hash": "b66ddb4648751be8d2ad9e8a1772e18f9a9512cb9863d0d426f822d0c3f532ad",
+      "build_id": "source-sha256:1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a",
+      "fixture_hash": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e",
+      "precondition": "A compiled bounded Scenario, temporary SQLite Run/Step store, evidence service and fake allowlisted action adapters are present. Adapters have no network, device or credential side effect.",
+      "stimulus": "Run setup, nested sequence/parallel/event.await, branch, for_each, assertions and cleanup; inject one allowlisted transient event.await error, repeat the same seed for deterministic jitter, inject step timeout, main failure and cleanup failure, and attempt non-idempotent retry without the required bindings.",
+      "oracle": "Execution order and selected branch are exact; retries stop at the allowlist and maximum, persist the actual attempt count and produce identical seed-bound delay; non-idempotent retry is rejected before dispatch; cleanup runs after failure/timeout and cleanup failure makes the Run ABORTED rather than PASSED.",
+      "evidence": "tests/test_scenario_runner.py, tests/test_scenario_model.py and tests/test_run_state_service.py plus exact runner/compiler/state-service/profile SHA-256 bindings and committed Run/Step manifest records.",
+      "cleanup": "Close the temporary repository and remove its SQLite files. The fake adapters leave no listener, external process, credential, device change or residual resource."
+    },
+    {
+      "case_id": "CASE-SCENARIO-SAFETY-COMPOSITION",
+      "acceptance_id": "AC-SAF-001",
+      "capability_id": "CAP.SCENARIO.SAFETY.GATE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SCN-003",
+        "FR-SCN-004"
+      ],
+      "executable": true,
+      "profile_hash": "6f20bc16daf37c67e5e083c15c991f120b43f03747af2df73ff82e3b055923d2",
+      "build_id": "source-sha256:4e303503452e2fe910f44acf922a9269891d71c4e4d93c4612583f56c28cb292",
+      "fixture_hash": "2a895b241d6015e00fb12f215847da1038946ae47168847126c0f144a3b87185",
+      "precondition": "A typed action catalog assigns independent SafetyClass sets to every leaf action, an immutable canonical Scenario version is stored, and a current approval binds scenario, parameter, inventory, policy and fixture hashes.",
+      "stimulus": "Compile nested actions and remove one required class; then execute a CONFIGURATION_CHANGE Scenario with a valid approval and independently change each of the five bound hashes, omit approval, expire it, or bind a different persisted Scenario version.",
+      "oracle": "Missing safety declarations fail compilation; missing, expired or changed approvals and source/version mismatch fail before Run creation or adapter dispatch; an exact current binding executes and persists its binding, policy and expiry on the Run.",
+      "evidence": "tests/test_scenario_model.py, tests/test_scenario_safety.py and tests/test_scenario_runner.py plus exact compiler, approval gate, immutable version service, runner and safety-profile SHA-256 bindings.",
+      "cleanup": "Close and remove the temporary SQLite repository. Fake adapters have no network, credential, process, device or host side effect."
+    },
+    {
+      "case_id": "CASE-SCENARIO-EXECUTION-BOUNDS",
+      "acceptance_id": "AC-SCN-001",
+      "capability_id": "CAP.SCENARIO.EXECUTION.BOUNDS",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SCN-006",
+        "FR-SCN-010"
+      ],
+      "executable": true,
+      "profile_hash": "8fe025094f2eb71a7193df22ce798ebe2d30628f40c29a3c0e0b94829a2c368e",
+      "build_id": "source-sha256:0f1ce747d3c04b775c16428c4007d128f16e675461e1e5475db02f1f63240810",
+      "fixture_hash": "ab7d7f51a4e5e4ae17d4dc62ed15d9da2d9bd83a40241c9e4344f539b27ac316",
+      "precondition": "The committed Scenario schema, semantic compiler, deterministic bounded-regex engine, fake action adapters and temporary Run store are present. No external regex package, network, process, credential or device is used.",
+      "stimulus": "Exceed expanded step, branch, parallel, for_each, nesting, retry, step/Run timeout and expression limits; compile and match the safe regex subset; inject long patterns/input, excessive repeats, nested quantifiers, groups, alternation, backreferences, work-budget exhaustion and a runtime input-limit failure.",
+      "oracle": "Every structural excess fails compilation with a stable limit code; unsafe regex constructs fail before execution; matching is exact within pattern/input/repeat/work/monotonic-time budgets; runtime budget failure terminalizes the branch as ERROR, dispatches neither branch and still runs cleanup.",
+      "evidence": "tests/test_scenario_bounds.py, tests/test_scenario_model.py and tests/test_scenario_runner.py plus exact schema/compiler/bounded-regex/runner/profile SHA-256 bindings.",
+      "cleanup": "Close and remove the temporary SQLite repository. Fake adapters leave no listener, process, credential, network, device mutation or residual resource."
+    },
+    {
+      "case_id": "CASE-SCENARIO-EVENT-MATCHER",
+      "acceptance_id": "AC-EVD-001",
+      "capability_id": "CAP.SCENARIO.EVENT.MATCHER",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SCN-009"
+      ],
+      "executable": true,
+      "profile_hash": "003926f4a55d00cd8cb95c370409cbe5e920194b12badf621704fbd7b3c2517c",
+      "build_id": "source-sha256:b97daa4810c697ba16afcd2ecfccf2b0117642e1ed517dbbb5d80ce7cc1d3633",
+      "fixture_hash": "032a36e735062732773c2fe8c9e41af82089962302faeac5275a977bb90de357",
+      "precondition": "A temporary SQLite Run/Step, fixed local event snapshot, collector health verdict and durable EventMatcher adapter are present. No socket, external collector, process, credential or device is used.",
+      "stimulus": "Evaluate exact source, start-inclusive/end-exclusive window, required collector health, count, timestamp-ordered sequence and within criteria while injecting duplicate IDs, wrong source, end-boundary event, reversed sequence, UNKNOWN/UNHEALTHY health and within excess; close and reopen SQLite.",
+      "oracle": "Only unique exact-source in-window events contribute; input order cannot change timestamp order; every criterion and exclusion count is stored; UNKNOWN required health is INCONCLUSIVE, unhealthy/reversed/late evidence never passes; adapter output evidence ID resolves to the same record after reopen.",
+      "evidence": "tests/test_scenario_event_matcher.py plus exact matcher, SQLite schema v7, storage API and executable-profile SHA-256 bindings.",
+      "cleanup": "Close the temporary repository and remove its SQLite files. The fixed event snapshot leaves no listener, process, credential, device mutation or residual resource."
+    },
+    {
+      "case_id": "CASE-SCENARIO-VERSION-SNAPSHOT",
+      "acceptance_id": "AC-SYS-001",
+      "capability_id": "CAP.SCENARIO.VERSION.SNAPSHOT",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SCN-011"
+      ],
+      "executable": true,
+      "profile_hash": "e96cf93e3c64369a66c853b8ccad2039fc2d086c53ec765657b137a438033dfc",
+      "build_id": "source-sha256:d8e0897cb3c26394f1911d5d1e321108fbce0c67053cddee48c32147b7d18379",
+      "fixture_hash": "ff0886a05f1294aa9b9f4d2c6a089d4d103e3f5e2285ea5e0e03383ac46dc617",
+      "precondition": "One project, two canonical revisions of the same Scenario identity, a temporary SQLite store and a gated fake action adapter are present. No socket, process, credential or device is used.",
+      "stimulus": "Save both revisions, close and reopen SQLite, then run the same immutable version twice with identical seed, parameters, inventory and effective config while mutating every caller-owned mapping after adapter dispatch.",
+      "oracle": "Each save retains distinct immutable content and SHA-256; reopened versions are unchanged; both Runs resolve only the entry snapshots and persist identical action-plan and oracle hashes while Run identity and timestamps remain distinct evidence.",
+      "evidence": "tests/test_scenario_version_snapshot.py plus exact version-snapshot, runner, evidence-manifest and executable-profile SHA-256 bindings.",
+      "cleanup": "Release the local fake adapter, close the temporary repository and remove its SQLite files. No listener, external process, credential, device mutation or residual resource exists."
+    },
+    {
+      "case_id": "CASE-SCENARIO-RECOVERY-PROCESS-KILL",
+      "acceptance_id": "AC-SCN-002",
+      "capability_id": "CAP.SCENARIO.RECOVERY.CLEANUP",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SCN-008"
+      ],
+      "executable": true,
+      "profile_hash": "bc83af793e8fe157de441a75539056e1209b456e88d77d2efca5d6a7f003ab5d",
+      "build_id": "source-sha256:e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c",
+      "fixture_hash": "9766e3645e6b61a72fdea4d205f4dc7cdc127a2fc0456cd749a07904364ea04e",
+      "precondition": "A Windows kill-on-close root Job contains one local Engine fixture and its descendant; temporary SQLite holds hash-bound recovery plans and Runs in each nonterminal state. Local completed segment and artifact fixtures have exact expected SHA-256 values.",
+      "stimulus": "Cancel every nonterminal state, then separately terminate the actual root Job in QUEUED, PREFLIGHT, AWAITING_APPROVAL, RUNNING, CANCELLING, cleanup EXECUTING and storage FLUSHING phases before opening a new coordinator.",
+      "oracle": "Every Job reports zero active and live descendant processes; restart commits ABORTED_ENGINE_CRASH atomically; interrupted cleanup is inspected and not resent; cancel follows direct or CANCELLING paths; failure and unknown cannot pass; continue_on_error changes only later attempts; completed segment and artifact hashes remain exact after flush recovery.",
+      "evidence": "tests/test_scenario_process_recovery.py, tests/test_scenario_recovery.py, tests/test_scenario_runner.py and tests/test_run_state_service.py plus exact Windows supervisor, worker fixture and recovery-profile SHA-256 bindings.",
+      "cleanup": "Terminate and close every root Job, verify all recorded descendant handles are signalled, close SQLite and remove temporary files. No listener, credential, external address, DUT or persistent process remains."
+    },
+    {
+      "case_id": "CASE-SCENARIO-CAPABILITY-GATE",
+      "acceptance_id": "AC-SCN-001",
+      "capability_id": "CAP.SCENARIO.CAPABILITY.GATE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SCN-012"
+      ],
+      "executable": true,
+      "profile_hash": "18a195bac0beb1e44807684e453fa6903e2979291e6e3d2fa04e1d90604d3101",
+      "build_id": "source-sha256:1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a",
+      "fixture_hash": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e",
+      "precondition": "A compiled Scenario binds each leaf to an explicit implemented, absent or unsupported capability verdict and an abort or not_applicable schema policy.",
+      "stimulus": "Run one absent capability under abort policy and one unsupported capability under not_applicable policy; also exercise valid and invalid durable Step transitions with required reason and owner fields.",
+      "oracle": "Abort policy ends in preflight ABORTED with no adapter call; not_applicable persists a zero-attempt NOT_APPLICABLE Step without RUNNING and the Run cannot be PASSED; all invalid or reasonless Step transitions are rejected.",
+      "evidence": "tests/test_scenario_runner.py and tests/test_run_state_service.py plus exact compiler, runner, state-service and capability-profile SHA-256 bindings and immutable manifests.",
+      "cleanup": "Close and remove the temporary SQLite repository. No adapter side effect, listener, external process, credential or device mutation remains."
+    },
+    {
+      "case_id": "CASE-STORAGE-REPOSITORY-BOUNDARY",
+      "acceptance_id": "AC-DAT-001",
+      "capability_id": "CAP.STORE.REPOSITORY.ABSTRACTION",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-DAT-001"
+      ],
+      "executable": true,
+      "profile_hash": "f2ba95a3e6d4cbec94a74223afe858815a87857111c9852f07ff5ecc272fbb27",
+      "build_id": "source-sha256:94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d",
+      "fixture_hash": "81c5341484281ff6fd5899d0b407be62f14e2df68da68ef6e44f45ad8ee1eace",
+      "precondition": "An absolute path inside a temporary local directory and the bound E1 SQLite repository profile are present. No UI, worker, network, device, external database, credential, Parquet file, or DuckDB process is used.",
+      "stimulus": "Create UUIDv7 project, device and endpoint metadata through the Repository contract; append canonical low-rate observations through BulkObservationStore; close and reopen the database; page and filter records; inject missing references, duplicate identities, non-canonical JSON, invalid limits, oversized batches and post-close access.",
+      "oracle": "Metadata and observations round-trip exactly after reopen; the SQLite connection remains private; WAL, foreign keys and busy timeout are active; cursor pages are bounded; invalid input fails before mutation with stable redaction-safe codes; and a duplicate inside an observation batch rolls back the entire batch.",
+      "evidence": "tests/test_storage_repository.py plus exact repository implementation, public storage API, executable profile and deterministic test-input SHA-256 bindings.",
+      "cleanup": "Close the repository, checkpoint its WAL, and let the temporary directory remove the SQLite database. The case creates no network, device, credential or external-process side effect."
+    },
+    {
+      "case_id": "CASE-STORAGE-SEGMENTED-INGEST-PARQUET",
+      "acceptance_id": "AC-DAT-001",
+      "capability_id": "CAP.STORE.INGEST.SEGMENT",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-DAT-002",
+        "FR-DAT-003",
+        "FR-DAT-005",
+        "FR-DAT-006",
+        "FR-DAT-007",
+        "FR-DAT-008",
+        "FR-DAT-009",
+        "FR-DAT-014"
+      ],
+      "executable": true,
+      "profile_hash": "4538f9cb62e47f338e6115f4ba4d287be84fa39f2ebb0e774ccadc707b9a4f1b",
+      "build_id": "source-sha256:58222fa2e336617b8d5f40730c2f07694594d70887b20a0396abdb6e9ae6fc05",
+      "fixture_hash": "a484c41e16af9bd88235ede60220281a6d7e04fde8e81cec2be4450fa16ee287",
+      "precondition": "A temporary local workspace has the pinned PyArrow 25.0.0 and DuckDB 1.5.5 runtimes, a SQLite M1 BulkObservation source, one OS-locked storage writer, a bounded ingress queue and a Windows kill-on-close Job worker with one descendant. No external network, device, credential or user data is used.",
+      "stimulus": "Normalize Syslog/Flow/metric-compatible canonical rows, overflow and recover the bounded queue, publish a UTC date/hour partitioned ZSTD Parquet segment through PREPARING, partial write, footer/readback validation, SHA-256, atomic rename and SQLite segment/artifact COMMITTED; compare SQLite, PyArrow and generated catalog-bound DuckDB results; then terminate the real Job at each of the five commit boundaries and restart recovery, including truncated partial, orphan, missing and hash-mutation cases.",
+      "oracle": "SQLite uses WAL, foreign keys and busy timeout and stores only segment/artifact metadata for the new path; index protocol/partition/schema/row/byte/time/hash/run/generation/primary-key fields equal the real Parquet file; all three migration sources have identical schema version, row count, sorted primary-key set/digest and semantic digest; DuckDB cannot select uncommitted or changed files; every Job reports zero live descendants; valid interrupted files resume without duplicate or lost committed rows while invalid, orphan, missing or corrupt data is quarantined or marked INCONCLUSIVE.",
+      "evidence": "tests/test_segmented_ingest_core.py, tests/test_segment_writer_core.py, tests/test_parquet_segment.py, tests/test_segment_writer_process_recovery.py and tests/test_segment_ingest_acceptance.py plus exact dependency lock, backend, worker fixture and storage-segment-ingest profile SHA-256 bindings.",
+      "cleanup": "Terminate and close every Windows Job, verify recorded descendant handles are signalled, close and checkpoint both SQLite databases, release the writer lock and remove the temporary Parquet, spill and quarantine workspace. No listener, external process, device mutation or credential remains."
+    },
+    {
+      "case_id": "CASE-STORAGE-DUCKDB-READ-ONLY-QUERY",
+      "acceptance_id": "AC-DAT-001",
+      "capability_id": "CAP.STORE.QUERY.DUCKDB",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-DAT-004"
+      ],
+      "executable": true,
+      "profile_hash": "b70bf96b2e50eb9b576faed995e6bb2e1c928d7122576803e906675ee6aa8b19",
+      "build_id": "source-sha256:76a0b4b1c0321d63aa8b36383ac4d348d81bf503d3892aa043f908872543d01d",
+      "fixture_hash": "b9ec882ae66a5fa70a8e192f0603814de31186be35c0902ff8471b1e18a60c39",
+      "precondition": "A temporary local workspace contains multiple valid COMMITTED ZSTD Parquet segments and one SQLite segment/artifact catalog snapshot. DuckDB 1.5.5 and PyArrow 25.0.0 are exact locked dependencies; no external network, device, credential, user SQL or product DuckDB database is present.",
+      "stimulus": "Submit typed project/run/protocol/device/schema/time/keyset filters across multiple segments, page an ordered result and repeat it while observing the exact cross-process segment lease; independently exceed segment/scan-row/scan-byte/result/filter bounds, leave a PREPARING segment, use a committed fixture-format segment, remove an artifact index, mutate Parquet bytes and mutate only SQLite run metadata before querying.",
+      "oracle": "One SQLite COMMITTED metadata snapshot is joined to the exact Parquet filename set by an actual read_only=True DuckDB connection while exact segment leases remain active through execution and release in finally; only bound generated SELECT predicates execute; canonical rows preserve segment ID/hash/partition provenance and deterministic received_at_ns/event_id pagination; evidence hashes the query and snapshot and records scan/result bounds; uncommitted data is excluded and every format/artifact/file/hash/catalog mismatch or hard-limit mutation fails before returning a result.",
+      "evidence": "tests/test_duckdb_query.py and tests/test_duckdb_query_acceptance.py plus exact dependency lock, segment writer, Parquet codec, typed query implementation and storage-duckdb-query profile SHA-256 bindings.",
+      "cleanup": "Close the read-only DuckDB and SQLite catalog connections, remove the ephemeral empty query database and temporary workspace, and confirm no .duckdb file exists under the product workspace and Parquet bytes/mtime are unchanged. No listener, external process, device mutation or credential remains."
+    },
+    {
+      "case_id": "CASE-STORAGE-WORKSPACE-LOCAL-GATE",
+      "acceptance_id": "AC-DAT-002",
+      "capability_id": "CAP.STORE.WORKSPACE.LOCAL",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-DAT-011",
+        "FR-DAT-012"
+      ],
+      "executable": true,
+      "profile_hash": "2d3ac8fcf50af2796386fe91ed5e63346b9e758ebf1e659b8951b482cbba032b",
+      "build_id": "source-sha256:e2f823cdac586df68e6f667fdf6783c590e976b5d6f69843ed2896dcd5b3874b",
+      "fixture_hash": "34290901ce56b18ccf511462036e06c048dec35ab98d2556e3bcda50f7a9c87b",
+      "precondition": "A real Windows temporary directory on the current local volume and synthetic immutable Win32 inspection records for fixed, mapped, removable, read-only, sync-managed and redirected paths are available. No external network, network share, device, credential or user workspace is opened.",
+      "stimulus": "Open and create a child workspace on the actual local volume; then independently mutate UNC/device namespace, drive type, filesystem, volume flags, every reparse/cloud attribute, registered OneDrive containment and Documents redirection state. Attempt rejected creation and SegmentCatalog open before SQLite connection.",
+      "oracle": "Only DRIVE_FIXED writable NTFS/ReFS paths with known non-sync ancestor state pass; UNC, mapped/remote/nonfixed, unsupported/read-only filesystem, reparse/offline/recall/pinned/unpinned, OneDrive root and redirected or indeterminate Documents paths fail with stable reason codes. Rejected creation calls no directory creator and rejected catalog open leaves no SQLite file; successful creation is fully re-probed before return.",
+      "evidence": "tests/test_workspace_policy.py and tests/test_workspace_policy_acceptance.py plus exact Windows policy, segment writer and storage-workspace-local profile SHA-256 bindings.",
+      "cleanup": "Close and delete the actual temporary local directory. Synthetic probes perform no filesystem or network action, and denied creation/catalog paths leave no product file."
+    },
+    {
+      "case_id": "CASE-STORAGE-RETENTION-RECOVERABLE-SWEEP",
+      "acceptance_id": "AC-DAT-001",
+      "capability_id": "CAP.STORE.RETENTION.SWEEP",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-DAT-010"
+      ],
+      "executable": true,
+      "profile_hash": "968f83726b03b5a4d88a8f6ce6b025f83caf6f05db5bf22fae4523e28258a600",
+      "build_id": "source-sha256:d5feaf7d32a86470a37807882856b7db10858220c7bf07f8ea95e98ee77bd95b",
+      "fixture_hash": "7b3bc3213082ac016995fb0cebf992911072e5a8bf7c78dd559ec55d7e93c149",
+      "precondition": "A temporary local workspace contains actual COMMITTED PyArrow Parquet segments, SQLite segment/artifact indexes, configurable age and byte policies, run guards and references, the shared writer lock, and DuckDB query-lease state. No external network, device, credential or user workspace is used.",
+      "stimulus": "Apply age and quota sweeps across eligible, LOCKED, OPEN, LEGAL_HOLD and referenced segments; hold an actual DuckDB query lease while sweeping; terminate a Windows Job after each candidate-mark, lease-drain, tombstone, file-delete and audit boundary; then terminate a real query worker and restart recovery.",
+      "oracle": "Only eligible oldest content is removed; protected content is retained and quota shortfall is explicit; the writer and benchmark gates serialize correctly; live query leases drain and a dead process lease is reaped; every killed sweep resumes idempotently to exactly one hash-chained audit record with no live index, query lease or orphan Parquet file.",
+      "evidence": "tests/test_retention_sweep.py, tests/test_retention_process_recovery.py and tests/test_retention_acceptance.py plus exact retention manager, DuckDB lease, segment catalog, worker fixtures and storage-retention-sweep profile SHA-256 bindings.",
+      "cleanup": "Terminate and close every Windows Job, release the writer and query leases, close and checkpoint SQLite, verify no retained test process remains, and remove the temporary Parquet workspace. No listener, external process, device mutation or credential remains."
+    },
+    {
+      "case_id": "CASE-STORAGE-CLOSED-BACKUP-NETWORK-COPY",
+      "acceptance_id": "AC-DAT-002",
+      "capability_id": "CAP.STORE.BACKUP.CLOSED",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-DAT-013"
+      ],
+      "executable": true,
+      "profile_hash": "a673451f90364bc731f9861edf342eaab597a9beb9a2e4569a2872a71649fa42",
+      "build_id": "source-sha256:01d5ef37156dce38f2a6a69ba13ac29aaff42f3000dca7e38cd66e5a3a4b4bef",
+      "fixture_hash": "7e5181aec6d4142f5d72945316fb25e5bc1650ae7249475c2fecaae365487485",
+      "precondition": "A real closed local fixed-disk workspace contains SQLite WAL databases and actual COMMITTED PyArrow Parquet segments; the Engine-shutdown assertion is true, the shared writer is closed, and a test destination performs real file operations behind an immutable remote-share inspection record. No external SMB server, device, credential or user workspace is used.",
+      "stimulus": "Checkpoint and quick-check every SQLite database, create SQLite backup snapshots, verify every committed segment/artifact hash, build and independently read a deterministic manifest ZIP, then copy only that ZIP through partial/hash/rename. Repeat an unchanged and changed snapshot; reject an actual local target; terminate a Windows Job after checkpoint, local finalize, copy partial, destination commit and audit.",
+      "oracle": "An active Engine assertion, writer, SQLite handle, PREPARING/partial/reparse source, segment mutation, destination mutation or non-remote target fails closed. Identical snapshots add no copy or audit, changed snapshots add one ZIP, and every killed phase converges to one exact local/destination ZIP, one hash-chained audit record and no stale staging or partial path.",
+      "evidence": "tests/test_closed_backup.py, tests/test_closed_backup_process_recovery.py and tests/test_closed_backup_acceptance.py plus exact backup manager, workspace policy, segment writer, worker fixture and storage-closed-backup profile SHA-256 bindings. Physical external SMB interoperability is not claimed by this local case.",
+      "cleanup": "Terminate and close every Windows Job, close SQLite and the storage writer, remove local and injected-target temporary directories, and verify no staging, partial or descendant process remains. No real network share, listener, device mutation or credential remains."
+    },
+    {
+      "case_id": "CASE-SYSLOG-UDP-LOOPBACK-BASE",
+      "acceptance_id": "AC-SYSLOG-001",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.BASE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SYS-001",
+        "FR-SYS-002",
+        "FR-SYS-004"
+      ],
+      "executable": true,
+      "profile_hash": "3f1bcf4c6f6782f3fdd335e44d854d02e1efe69a5e2fe52145ae67f7c12b5366",
+      "build_id": "source-sha256:a6f06f59a7ab898ba59077681feadfd44a9cd7d1d2a1226c1ec7bbfc0529178b",
+      "fixture_hash": "c2472cb8612e97a6899ac737d87cecd2ccbd32ba11352d6493227c60047393db",
+      "precondition": "A temporary SQLite BulkObservationStore, fixed-offset timezone profile and 127.0.0.1 OS-assigned UDP listener are present. No external interface, device, credential, privileged port, Parquet writer or independent sender is used.",
+      "stimulus": "Parse RFC 5424 with structured data and NILVALUE, RFC 3164 with an inferred profile timezone, and timezone-less RFC 5424; ingest exact raw bytes into BulkObservationStore; then send a malformed datagram followed by a valid RFC 3164 datagram through the real loopback UDP socket.",
+      "oracle": "PRI, facility, severity, version, timestamp inference, host, app, procid, msgid, structured data and message normalize deterministically while exact raw base64 and SHA-256 share the event ID with the stored observation. Malformed input retains issues and raw bytes, and the following valid datagram is parsed and stored without restarting the collector.",
+      "evidence": "tests/test_syslog_udp.py plus exact parser, ingest service, loopback collector, public API, executable profile and deterministic test-input SHA-256 bindings.",
+      "cleanup": "Close the loopback UDP transport and SQLite repository, then remove the temporary workspace. No external network, device, credential, firewall or privileged-port side effect remains."
+    },
+    {
+      "case_id": "CASE-SYSLOG-UDP-EDGE-REORDER",
+      "acceptance_id": "AC-SYSLOG-001",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.EDGE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SYS-003"
+      ],
+      "executable": true,
+      "profile_hash": "184e186547bb273d91863e4ed10118afbe63b734803a4f1b9c61e8d32173b1f6",
+      "build_id": "source-sha256:393ed27101819b3128735d4f8ec7f4a2d0622fe535966b80f59daa6635a4e1fc",
+      "fixture_hash": "8de6d56d8c0fb61c6ab706fa03bf7951ab56fc84d966819b06a3f31f0a9706b9",
+      "precondition": "A temporary SQLite BulkObservationStore, fixed-offset parser profile and deterministic per-source timestamp high-watermark are present. The local UDP base already preserves invalid UTF-8, BOM, control, oversize and truncation offsets.",
+      "stimulus": "Ingest newer then older RFC 5424 timestamps for the same source host, parsed hostname and application; repeat with another application and source host; then deliver two reordered events after one high-watermark.",
+      "oracle": "Only events older than the scoped high-watermark contain SOURCE_TIMESTAMP_REORDERED, the issue offset and length select the exact timestamp bytes, exact raw bytes/hash remain stored, unrelated sources are independent, and a reordered event never moves the high-watermark backwards.",
+      "evidence": "tests/test_syslog_edge.py plus exact parser, ingest service and edge profile SHA-256 bindings.",
+      "cleanup": "Close the temporary repository and remove its local directory. The case opens no listener, external connection, credential, firewall rule or device."
+    },
+    {
+      "case_id": "CASE-SYSLOG-TCP-FRAMING-LOOPBACK",
+      "acceptance_id": "AC-SYSLOG-002",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TCP",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SYS-005",
+        "FR-SYS-006",
+        "FR-SYS-007"
+      ],
+      "executable": true,
+      "profile_hash": "8dbbde4c08a90496839512bce02ddcbb5fb39f0163e460595344008eddee1b48",
+      "build_id": "source-sha256:f6c069c207ab97d8edffc9357a1c5b080723e5feb34672906a58ab3e71a66c16",
+      "fixture_hash": "700af1181bac65b12bb5eb88781e861dd6068927d3238c52907ecd8f2d09fef0",
+      "precondition": "A temporary SQLite store, shared parser/ingest service and OS-assigned 127.0.0.1 TCP listener use one fixed octet-counting, non-transparent or auto-bounded profile with explicit frame/prefix/read bounds.",
+      "stimulus": "Feed arbitrary prefix/body splits, multiple frames in one read and embedded LF through the incremental decoder; vary all framing profiles; send real loopback frames; inject ambiguous auto framing, oversized length/frame and truncated EOF, then connect a valid sender without restarting the listener.",
+      "oracle": "Frame count and exact bytes match the selected profile, auto framing remains undecided until one complete unambiguous frame, profile/effective framing and profile hash are stored, fatal input closes only its connection, and the next connection stores a valid observation.",
+      "evidence": "tests/test_syslog_tcp.py plus exact framing, TCP collector, shared ingest/public API and TCP profile SHA-256 bindings.",
+      "cleanup": "Close every client stream, the loopback listener and temporary repository. No external interface, privileged port, firewall mutation, credential or device is used."
+    },
+    {
+      "case_id": "CASE-SYSLOG-TLS-MTLS-LOOPBACK",
+      "acceptance_id": "AC-SYSLOG-003",
+      "capability_id": "CAP.SYSLOG.COLLECTOR.TLS",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SYS-008",
+        "FR-SYS-009"
+      ],
+      "executable": true,
+      "profile_hash": "0d17dc2367e9490ccab4ac60f26a943b99379ee74a17eb910d477a76afb7c04d",
+      "build_id": "source-sha256:a8f9bc0b44a471fd6d12acdaf724d66c82adeeb94e718860d3f48ccc4476c9d3",
+      "fixture_hash": "54f3e9fe395b67a1820c1282633f32059d3af43188d1456cccc342563cb23fb2",
+      "precondition": "A runtime-generated local CA, server certificate and client certificates initialize a TLS 1.2 mutual-auth profile on an OS-assigned 127.0.0.1 listener. Trust, identity, clientAuth EKU and one cipher are exact profile inputs.",
+      "stimulus": "Connect the real TLS generator with the expected client SAN/EKU, then vary client identity, expiry, trust issuer, EKU, server hostname and cipher independently before sending one framed message.",
+      "oracle": "Only the fully trusted and policy-matching mutual-TLS connection reaches framing and storage. Invalid peers produce zero observation, while success stores TLS version, cipher, peer certificate SHA-256, exact profile SHA-256 and negotiated-context SHA-256 without key or certificate plaintext.",
+      "evidence": "tests/test_syslog_tls.py plus exact TLS/TCP/framing/ingest/public API and TLS profile SHA-256 bindings.",
+      "cleanup": "Close TLS streams and listener, close the temporary repository and remove generated private keys/certificates with the temporary directory. No external PKI, address, device or firewall mutation is used."
+    },
+    {
+      "case_id": "CASE-SYSLOG-GENERATOR-REPLAY-LOOPBACK",
+      "acceptance_id": "AC-SYSLOG-004",
+      "capability_id": "CAP.SYSLOG.GENERATOR",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SYS-010",
+        "FR-SYS-011",
+        "FR-SYS-012"
+      ],
+      "executable": true,
+      "profile_hash": "b60508d1f957de6dd8b6f80506183f3324edec13dfdf1d2c9756ec24d4744e5a",
+      "build_id": "source-sha256:988fef79226ea5e187c4cb91f43d24c8d589ad9712010f71ee612f94238449a7",
+      "fixture_hash": "ee798257f2c169c92ef950eea503764416c40dca7fedd015881adfe75e883859",
+      "precondition": "Loopback UDP, TCP and mutual-TLS collectors, a current exact destination/source/count/rate lease and fixed generator plan are present. Exact replay input is an authenticated AES-256-GCM secret artifact bound to a current approval.",
+      "stimulus": "Execute the same seeded plan twice, schedule malformed messages, regenerate a redacted semantic event, authorize/decrypt and replay one exact-wire event, and send through UDP, explicit TCP framing and mutual TLS. Remove or alter target, source, count, rate, lease, encrypted-source approval and forwarding marker.",
+      "oracle": "Same seed produces the same semantic bytes and sequence ledger hashes; malformed scheduling is exact; semantic replay is new wire and never claims exact; exact replay preserves bytes only from the approved encrypted artifact; every safety mutation fails before socket creation; UDP/TCP/TLS observations match ledger hashes.",
+      "evidence": "tests/test_syslog_generator.py and tests/test_syslog_tls.py plus exact generator/framing/collector/public API and generator profile SHA-256 bindings.",
+      "cleanup": "Close loopback sockets and temporary repository, clear runtime plaintext scope and remove temporary encrypted/test PKI data. No external target, privileged port, firewall mutation or device side effect is used."
+    },
+    {
+      "case_id": "CASE-NETCONF-YANG-LIBRARY-INVENTORY",
+      "acceptance_id": "AC-NCF-003",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-NCF-006"
+      ],
+      "executable": true,
+      "profile_hash": "a66f9ad3c0bd65b14165e9c1297091ae9c63426f67b61b2921bf121626994b03",
+      "build_id": "source-sha256:575a24de55624467a2c1cc12966ca2cd56325c88524806b9fb1a4d52d3a5b251",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "The RFC 8525 golden reply, bounded parser profile, current codec/session/request-builder sources, and exact fixture hashes are present; no schema resolver, socket, credential, or device is used.",
+      "stimulus": "Decode the chunked YANG Library fixture, inventory implemented and import-only modules, revisions, namespaces, locations, submodules, features, deviations, schemas, datastores, and content-id, then vary known element order and message-id. Inject foreign namespace and future extension XML, rpc-error, malformed or unsafe XML, RFC list-key duplicates, inconsistent repeated implementations, short and 1100-module cyclic or acyclic deviation graphs, broken references, invalid identifiers/revisions, and every configured structural or collection limit.",
+      "oracle": "Known semantic data produces a deterministic lowercase SHA-256 independent of message-id, wire whitespace, and unordered keyed/leaf-list order. Exact unframed reply, yang-library subtree, and top-level unknown fragments remain byte-for-byte preserved with SHA-256 bindings. Semantic or unknown raw changes alter the inventory hash; long acyclic deviation graphs parse without recursion failure, while every rpc-error, malformed, RFC key duplicate, cross-module-set inconsistency, cyclic or dangling reference, or over-limit input fails with a stable code before an inventory is published.",
+      "evidence": "tests/test_netconf_yang_library.py plus exact YANG parser/test/public-API/session/codec/request-builder/profile/golden-fixture/manifest SHA-256 bindings.",
+      "cleanup": "Close the scripted in-process session and discard parser objects. No network, device, schema retrieval, XML resolver, or external resource is used."
+    },
+    {
+      "case_id": "CASE-NETCONF-SESSION-CORRELATION",
+      "acceptance_id": "AC-NCF-003",
+      "capability_id": "CAP.NETCONF.CLIENT.READ",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-NCF-004"
+      ],
+      "executable": true,
+      "profile_hash": "8d8f71fda447e512101a3f193b3bd42b180214ad1612d49b0ce29686a9849d0a",
+      "build_id": "source-sha256:3a59f486e7a31d01e765d9d90c02d0f5e17a05e9fc0cf45b4fa09691345c175c",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "An authenticated and host-key-verified SSH subsystem transport fixture is injected; no real socket, credential, or device is used.",
+      "stimulus": "Exchange hello, issue every approved read/subscription RPC plus bounded concurrent reads, return replies out of order, deliver a notification, reject write/multiple-operation RPCs, and inject rpc-error, timeout, cancellation, EOF, unknown message-id, and queue overflow paths.",
+      "oracle": "Every rpc-reply resolves only its exact pending message-id, close-session closes the transport after its reply, rpc-error fields are structured with raw XML preserved, unapproved write cannot reach the transport, notifications remain independent, and ambiguous or exhausted state closes the session fail-closed.",
+      "evidence": "tests/test_netconf_session.py plus the exact session profile/source/fixture SHA-256 values in this case.",
+      "cleanup": "Close the in-process scripted transport and assert pending RPC count and adapter resources return to zero."
+    },
+    {
+      "case_id": "CASE-NETCONF-WRITE-SAFETY",
+      "acceptance_id": "AC-SAF-001",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "action_profile_id": "candidate.confirmed",
+      "verifies": [
+        "FR-NCF-008"
+      ],
+      "executable": true,
+      "profile_hash": "2f825bc10e2028e1b3e9646919b1d1763b154dede3ccc3e6ff1b69956d3e30f4",
+      "build_id": "source-sha256:75380ca8e9ebe01f4d490e449bc403db447bc1b9944e879099c486a32bf833bf",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "A CONFIGURATION_CHANGE preflight plan binds the allowlisted endpoint, Lab opt-in, exact fixture/schema/before-state/scenario/parameter/inventory/policy hashes, approval expiry and confirmed timeout; an authenticated host-key-verified scripted session is open.",
+      "stimulus": "Remove or mutate each safety input, exact XML bytes, target identity, expiry, live capability set, plan context, or XML bound before executing the dedicated candidate write surface.",
+      "oracle": "Every invalid safety context fails before the first application RPC; the generic session still blocks write operations, and the V1 public path enum exposes only candidate.confirmed.",
+      "evidence": "tests/test_netconf_write_policy.py and tests/test_netconf_write_executor.py pre-wire gate tests plus the exact profile/source/test/fixture hashes in this case.",
+      "cleanup": "Close the in-process scripted session. Rejected cases send no application RPC and create no socket, device or persistent side effect."
+    },
+    {
+      "case_id": "CASE-NETCONF-WRITE-ADMISSION",
+      "acceptance_id": "AC-NCF-001",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "action_profile_id": "candidate.confirmed",
+      "verifies": [
+        "FR-NCF-008",
+        "FR-NCF-012"
+      ],
+      "executable": true,
+      "profile_hash": "2f825bc10e2028e1b3e9646919b1d1763b154dede3ccc3e6ff1b69956d3e30f4",
+      "build_id": "source-sha256:75380ca8e9ebe01f4d490e449bc403db447bc1b9944e879099c486a32bf833bf",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "The exact approved UTF-8 XML fixture hash and immutable candidate.confirmed plan match an open peer advertising base:1.1, candidate and confirmed-commit:1.1.",
+      "stimulus": "Execute the dedicated writer with validate and rollback-on-error capabilities independently present or absent, then inject hash mismatch, unsafe/malformed/unnamespaced/protocol XML, limits, expired approval, target drift and capability drift.",
+      "oracle": "Only approved exact fixture bytes reach edit-config; validate and rollback-on-error are used only when advertised; arbitrary write cannot use the generic RPC surface; all drift and unsafe input fail before wire.",
+      "evidence": "tests/test_netconf_write_executor.py admission and exact-fixture scenarios plus the bound write profile and source/test/fixture SHA-256 values.",
+      "cleanup": "Successful local cases confirm and unlock; rejected cases send no application RPC. All scripted sessions are closed with no external network or device."
+    },
+    {
+      "case_id": "CASE-NETCONF-WRITE-CLEANUP-ROLLBACK",
+      "acceptance_id": "AC-NCF-002",
+      "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+      "action_profile_id": "candidate.confirmed",
+      "verifies": [
+        "FR-NCF-009",
+        "FR-NCF-010",
+        "FR-NCF-011"
+      ],
+      "executable": true,
+      "profile_hash": "2f825bc10e2028e1b3e9646919b1d1763b154dede3ccc3e6ff1b69956d3e30f4",
+      "build_id": "source-sha256:75380ca8e9ebe01f4d490e449bc403db447bc1b9944e879099c486a32bf833bf",
+      "fixture_hash": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f",
+      "precondition": "An approved exact fixture and open scripted peer support candidate and confirmed-commit:1.1; post-check, cancellation event, sleeper and post-termination rollback oracle are injected independently.",
+      "stimulus": "Run success, validate failure, post-check rejection, controlled cancellation, confirm/cancel/discard/unlock RPC failures, and persisted confirmed-commit followed by session termination, timeout and exact before-state comparison.",
+      "oracle": "Success follows lock/edit/optional-validate/confirmed/post-check/confirm/unlock; failure and cancel attempt stage-correct cancel/discard and final unlock; cleanup failures do not suppress later cleanup; unlock failure terminates the session; timeout evidence passes only when the observed snapshot hash exactly equals the bound before-state hash.",
+      "evidence": "tests/test_netconf_write_executor.py cleanup, cancellation, unlock and timeout-rollback tests plus hash-only step evidence bound by the write execution profile.",
+      "cleanup": "Normal and recoverable failure paths unlock candidate; unlock failure and timeout-probe paths terminate the scripted session. Physical DUT and process-kill interoperability remain outside this local case."
+    },
+    {
+      "case_id": "CASE-SNMP-AGENT-V1V2-SAFETY",
+      "acceptance_id": "AC-SAF-001",
+      "capability_id": "CAP.SNMP.AGENT.V1V2",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SNM-017"
+      ],
+      "executable": true,
+      "profile_hash": "05dff0d390000466c9857a0c1858dc69e8f93c0f068fdd9c07ac6a26b3378c84",
+      "build_id": "source-sha256:430c05c151538793c969c2a01cf00d8d40501c731bda3d19cefa5894c6473a31",
+      "fixture_hash": "19734b1aecf247257120ba2e6992f55674ebc1a09cdf3e10850e63ff79f0b416",
+      "precondition": "An exact loopback endpoint, Ed25519 verifier, synthetic community SecretValue and signed LEGACY_PROTOCOL plus EXTERNAL_LISTENER policy are present; no socket has yet been bound.",
+      "stimulus": "Start the v1/v2c agent with the valid policy, then remove or alter the policy, signature, endpoint, client CIDR, secret policy ID, rate, response limit, lease or expiry.",
+      "oracle": "Only the exact current signed policy permits socket creation; every missing, altered, expired or mismatched precondition fails before bind, while every datagram is independently gated by version, client CIDR, rate and lease without exposing community bytes.",
+      "evidence": "tests/test_snmp_agent.py signed-policy scenarios plus exact agent profile, source and test SHA-256 bindings.",
+      "cleanup": "Close the loopback UDP transport, clear the synthetic community and discard temporary state; no external network or device is used."
+    },
+    {
+      "case_id": "CASE-SNMP-AGENT-V1V2-FIXTURES",
+      "acceptance_id": "AC-SNMP-003",
+      "capability_id": "CAP.SNMP.AGENT.V1V2",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SNM-017",
+        "FR-SNM-018",
+        "FR-SNM-019",
+        "FR-SNM-020"
+      ],
+      "executable": true,
+      "profile_hash": "05dff0d390000466c9857a0c1858dc69e8f93c0f068fdd9c07ac6a26b3378c84",
+      "build_id": "source-sha256:430c05c151538793c969c2a01cf00d8d40501c731bda3d19cefa5894c6473a31",
+      "fixture_hash": "19734b1aecf247257120ba2e6992f55674ebc1a09cdf3e10850e63ff79f0b416",
+      "precondition": "A policy-admitted real loopback UDP agent has exact scalar, table, writable and fault-fixture OIDs plus an explicit reset or persist restart policy.",
+      "stimulus": "Exercise v1 GET, GETNEXT and SET and v2c GET, GETNEXT, GETBULK and SET; attempt an atomic access failure; trigger error, delay, drop, wrong-type, wrapping counter and sequence fixtures; then restart under reset and persist policies.",
+      "oracle": "Lexicographic scalar and table results, type and access rules, atomic SET, all per-OID fixtures, response-size bounds and counter wrap match the exact fixture; restart either resets or restores state as declared and emits definition/state hash evidence.",
+      "evidence": "tests/test_snmp_agent.py real UDP, fixture and restart scenarios plus exact agent profile, source and test SHA-256 bindings.",
+      "cleanup": "Close all loopback UDP transports, clear the synthetic community and remove the temporary persisted-state file."
+    },
+    {
+      "case_id": "CASE-SNMP-NOTIFICATION-RECEIVER-SAFETY",
+      "acceptance_id": "AC-SAF-001",
+      "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SNM-011"
+      ],
+      "executable": true,
+      "profile_hash": "f4be83fc9a24b98532d3fb5dd3250c0604807d03cfd22cb0a67af3304d81fa0e",
+      "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e",
+      "fixture_hash": "17373042329fa8898cc9578a93d24b6ef690228079660eaff295f6b3794eb1fb",
+      "precondition": "A loopback receiver configuration, an Ed25519 verifier and a synthetic community SecretValue are present; no socket has yet been bound.",
+      "stimulus": "Start a v1 or v2c receiver with a valid signed LEGACY_PROTOCOL plus EXTERNAL_LISTENER lab policy, then remove or alter the policy, secret policy ID, listener CIDR, safety classes, signature or expiry.",
+      "oracle": "Only the exact current signed policy permits a 127.0.0.1 listener; every missing, expired, altered or mismatched policy fails before socket bind with a stable redaction-safe code.",
+      "evidence": "tests/test_snmp_notification.py receiver policy scenarios plus exact receiver profile, notification implementation and test SHA-256 bindings.",
+      "cleanup": "Close the loopback UDP transport and temporary SQLite repository; clear the synthetic community from memory."
+    },
+    {
+      "case_id": "CASE-SNMP-NOTIFICATION-RECEIVER-PARSE",
+      "acceptance_id": "AC-SNMP-002",
+      "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SNM-011",
+        "FR-SNM-013",
+        "FR-SNM-014"
+      ],
+      "executable": true,
+      "profile_hash": "f4be83fc9a24b98532d3fb5dd3250c0604807d03cfd22cb0a67af3304d81fa0e",
+      "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e",
+      "fixture_hash": "17373042329fa8898cc9578a93d24b6ef690228079660eaff295f6b3794eb1fb",
+      "precondition": "A policy-admitted 127.0.0.1 UDP receiver, temporary observation store and synthetic v1, v2c and v3 authPriv profiles are present.",
+      "stimulus": "Send v1 Trap, v2c Trap and Inform, v3 Trap and Inform, a duplicate Inform, wrong v3 authentication material and stale engine state through real loopback UDP.",
+      "oracle": "Versions and notification kinds remain distinct; exact raw PDU evidence and duplicate state are retained; authentication and engine-state failures use separate codes; Trap sends no response and never records acknowledgement, RTT or sender-delivery guarantee.",
+      "evidence": "tests/test_snmp_notification.py loopback parse, duplicate, authentication and engine-state scenarios plus bound source/profile/test hashes.",
+      "cleanup": "Close every UDP transport, salt store and temporary repository; clear all synthetic secret values."
+    },
+    {
+      "case_id": "CASE-SNMP-NOTIFICATION-RECEIVER-INFORM",
+      "acceptance_id": "AC-SNMP-004",
+      "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SNM-012"
+      ],
+      "executable": true,
+      "profile_hash": "f4be83fc9a24b98532d3fb5dd3250c0604807d03cfd22cb0a67af3304d81fa0e",
+      "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e",
+      "fixture_hash": "17373042329fa8898cc9578a93d24b6ef690228079660eaff295f6b3794eb1fb",
+      "precondition": "A policy-admitted loopback receiver and one v2c or v3 Inform request with a deterministic request-id are present.",
+      "stimulus": "Receive an Inform, drop the first response to force a duplicate, then inject a response-send failure on another request.",
+      "oracle": "Every attempted response is correlated to the request-id; success, intentional drop and send failure remain distinct; successful response records received_at to response_sent_at processing_delay_ns and receiver evidence contains no RTT field.",
+      "evidence": "tests/test_snmp_notification.py Inform response, retry and failure scenarios plus exact receiver profile/source/test SHA-256 bindings.",
+      "cleanup": "Close the loopback receiver and temporary repository; no external target or device state exists."
+    },
+    {
+      "case_id": "CASE-SNMP-NOTIFICATION-ORIGINATOR-SAFETY",
+      "acceptance_id": "AC-SAF-001",
+      "capability_id": "CAP.SNMP.NOTIFY.ORIGINATOR",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SNM-015"
+      ],
+      "executable": true,
+      "profile_hash": "4cf4f7a4eb29835106d695f8c1c431fa17c75dd61e10f413b73d1cf4ec40d375",
+      "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e",
+      "fixture_hash": "17373042329fa8898cc9578a93d24b6ef690228079660eaff295f6b3794eb1fb",
+      "precondition": "A loopback destination, Ed25519 verifier, synthetic community SecretValue and deterministic originator plan are present; no sender socket has yet been created.",
+      "stimulus": "Send v1 or v2c Trap and Inform with a valid signed LEGACY_PROTOCOL plus TEST_TRAFFIC policy, then exceed or alter CIDR, secret policy ID, count, rate, lease, safety classes, signature or expiry.",
+      "oracle": "Only the exact current signed policy admits the bounded loopback plan; every missing, expired, altered or over-limit input fails before the first datagram and exposes no community value.",
+      "evidence": "tests/test_snmp_notification.py count/rate/policy preflight scenarios plus exact originator profile/source/test SHA-256 bindings.",
+      "cleanup": "Close any admitted loopback transport and temporary repository; clear the synthetic community from memory."
+    },
+    {
+      "case_id": "CASE-SNMP-NOTIFICATION-ORIGINATOR-INFORM",
+      "acceptance_id": "AC-SNMP-004",
+      "capability_id": "CAP.SNMP.NOTIFY.ORIGINATOR",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-SNM-015",
+        "FR-SNM-016"
+      ],
+      "executable": true,
+      "profile_hash": "4cf4f7a4eb29835106d695f8c1c431fa17c75dd61e10f413b73d1cf4ec40d375",
+      "build_id": "source-sha256:c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e",
+      "fixture_hash": "17373042329fa8898cc9578a93d24b6ef690228079660eaff295f6b3794eb1fb",
+      "precondition": "A policy-admitted loopback destination, deterministic count/rate/seed plan and v1, v2c or v3 authPriv notification profile are present.",
+      "stimulus": "Send repeatable v1/v2c/v3 Trap and Inform plans, acknowledge one Inform after a retry, and send another Inform to an unused port through real loopback UDP.",
+      "oracle": "Seed fixes request/message identifiers and wire hashes while count and rate remain bounded; only request-id-correlated Inform responses set acknowledged and sender rtt_ns; timeout preserves attempt count and no false acknowledgement; Trap has no acknowledgement, RTT or delivery guarantee.",
+      "evidence": "tests/test_snmp_notification.py deterministic plan, Trap, Inform retry, response-correlation and timeout scenarios plus bound source/profile/test hashes.",
+      "cleanup": "Close loopback transports, salt stores and temporary repository; clear all synthetic secrets."
+    },
+    {
+      "case_id": "CASE-LOCAL-API-CONTROL-CONTRACT",
+      "acceptance_id": "AC-API-001",
+      "capability_id": "CAP.CORE.LOCAL.API",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-API-001",
+        "FR-API-002",
+        "FR-API-003",
+        "FR-API-004"
+      ],
+      "executable": true,
+      "profile_hash": "3b089725b8e34acd438edd74361f75973cb39dbb98f983ee8fc674aba7a5349d",
+      "build_id": "source-sha256:1efa14a6494c92d2611ab338956220aaab69c6218bb0ddc6859bd3cb76a4d866",
+      "fixture_hash": "c20aef6735c815adafe8e9022fd2495af59e33f1b5eed422c4ab7387cc34528c",
+      "precondition": "An IPv4 loopback Local API has durable SQLite state, a process-bound bootstrap token or mutually authenticated Service certificate, an Ed25519-signed client ACL and deterministic inventory, Run, session and listener fixtures.",
+      "stimulus": "Exercise interactive and Service authentication failures, bounded cursor and WebSocket recovery, JSON and CSV inventory dry-run/commit, Run approve/reject/cancel, and session/listener create/start/stop/close; replay every mutation and stale each CAS, approval binding and preview hash independently.",
+      "oracle": "Authentication failure precedes resource disclosure and mutation; exact idempotency replay returns the original response and resource ID; cursors have no duplicate or missing records; only bulk events are sampled; every stale binding, preview or state version causes zero resource mutation and a request-linked 409 audit; API errors remain stable and redaction-safe.",
+      "evidence": "tests/test_local_api.py, tests/test_local_api_control.py, tests/test_api_runtime.py and tests/test_api_websocket.py with exact Local API profile, application source and control-test SHA-256 bindings.",
+      "cleanup": "Close all loopback HTTP, TLS and WebSocket transports, stop listeners, close sessions and remove temporary SQLite and certificate files; no external network or device is used."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-EXPORT-BUNDLE",
+      "acceptance_id": "AC-EVD-001",
+      "capability_id": "CAP.EVIDENCE.EXPORT.BUNDLE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-008"
+      ],
+      "executable": true,
+      "profile_hash": "8378640632869b5edf6449a22f92fb29568f513804dfe11968225f968e125381",
+      "build_id": "source-sha256:95727fb66d797f8ac92601ec219b8b0a93b993b5949af4803afccd34851b94b2",
+      "fixture_hash": "fef38f82cf5c683568f3a7c1ac8ab065863c254b9677908e836ee9fd8e884032",
+      "precondition": "An immutable terminal Run manifest, verdict, typed-redacted event and transcript, non-secret raw artifact and ciphertext-only SECRET_BEARING artifact are present in memory.",
+      "stimulus": "Create the deterministic default Run-scoped ZIP, independently verify it, then remove and mutate declared files, inject an undeclared file, change Run scope and attempt an unsafe relative path.",
+      "oracle": "The ZIP contains exact manifest and verdict bytes, only redacted event and transcript plus non-secret raw bytes, and an artifact index with media/schema/hash/size/provenance/linkage/disposition/reason; missing, extra, mutated, cross-Run, duplicate or unsafe content fails verification.",
+      "evidence": "tests/test_evidence_bundle.py default export, deterministic-byte, independent mutation and path tests plus exact source/profile/test SHA-256 bindings.",
+      "cleanup": "Close every in-memory ZIP; the case opens no listener, process, credential store, workspace file or device connection."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-EXPORT-SECRET",
+      "acceptance_id": "AC-SEC-001",
+      "capability_id": "CAP.EVIDENCE.EXPORT.BUNDLE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-009"
+      ],
+      "executable": true,
+      "profile_hash": "8378640632869b5edf6449a22f92fb29568f513804dfe11968225f968e125381",
+      "build_id": "source-sha256:95727fb66d797f8ac92601ec219b8b0a93b993b5949af4803afccd34851b94b2",
+      "fixture_hash": "fef38f82cf5c683568f3a7c1ac8ab065863c254b9677908e836ee9fd8e884032",
+      "precondition": "An AES-256-GCM encrypted canary artifact and a Run-scoped, purpose-bound, unexpired encrypted-export authorization grant are present; the bundle boundary receives no secret plaintext.",
+      "stimulus": "Create default and authorized bundles, scan both for plaintext canary bytes, then inject a secret plaintext disposition, disconnect the envelope key reference, expire the grant and reuse it for another Run.",
+      "oracle": "Default export excludes the SECRET_BEARING artifact; authorized export links only its ciphertext envelope and matching key reference; plaintext canary count remains zero and every disposition, key-reference, purpose, expiry or Run-scope mutation is rejected.",
+      "evidence": "tests/test_evidence_bundle.py default exclusion, ciphertext-only authorized export, canary scan, key-reference and authorization mutation tests plus tests/test_artifact_crypto.py AES-256-GCM integrity evidence.",
+      "cleanup": "Discard the in-memory data key, ciphertext fixtures, authorization grant and ZIP bytes; no plaintext artifact is written to disk."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-ARTIFACT-INDEX",
+      "acceptance_id": "AC-EVD-001",
+      "capability_id": "CAP.EVIDENCE.ARTIFACT.INDEX",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-007"
+      ],
+      "executable": true,
+      "profile_hash": "36112a5556960619dbd997b07375d519964abe9ae64c0907ea8c2fd01fd3e032",
+      "build_id": "source-sha256:875290ecaca8804c80a7c021169580feccf85c7889c46b476024ebaabb82621a",
+      "fixture_hash": "b0664eefab34b73bc5f2d98cc77c0290072c5d1c9ff3354521f2b88b5257ddc3",
+      "precondition": "A schema v8 temporary SQLite workspace, one Run, plaintext-redacted and AES-256-GCM ciphertext fixtures, a fixed artifact root and a segment/row catalog are present.",
+      "stimulus": "Register plaintext and ciphertext artifacts, close and reopen SQLite, stream-verify exact bytes and links, then mutate size/hash, remove content, reference a missing owner, segment or row, remove a previously valid catalog target and attempt path traversal or invalid encryption/redaction combinations.",
+      "oracle": "Media/schema/hash kind/exact SHA-256/size/classification/encryption/redaction/provenance/state and owner/segment/row links round-trip losslessly; every byte mutation, orphan, dangling link, unsafe path and secret-metadata inconsistency fails before persistence or invalidates verification.",
+      "evidence": "tests/test_evidence_artifact_index.py exact plaintext/ciphertext, reopen, schema v7-to-v8 migration, mutation and linkage cases plus bound source/profile/test SHA-256 values.",
+      "cleanup": "Close the local repository and artifact streams, discard the in-memory key and delete the temporary artifact root and SQLite files; no listener, external process, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-RUNTIME-CLOCK",
+      "acceptance_id": "AC-EVD-001",
+      "capability_id": "CAP.EVIDENCE.RUNTIME.CLOCK",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-004"
+      ],
+      "executable": true,
+      "profile_hash": "4552280fe31f5d2c253afc7e9f4fe27df780ff18103832854d52f73693e0daeb",
+      "build_id": "source-sha256:1c2003dd33bb51687e36f4c39a4cd62e227b08815f9c3371562f5af95822d47d",
+      "fixture_hash": "e6c60b88c6f0e305069e248878508cac07c0e93394a1ca86c666d553220d3df2",
+      "precondition": "A temporary SQLite workspace, one terminal Run and a structured clock identity containing Engine instance, boot, worker generation, wall source/offset and monotonic source/epoch are present.",
+      "stimulus": "Capture deterministic start/end ticks, commit them into the Run manifest, close and reopen SQLite, round-trip the payload, remove or mutate every required clock field and directly compare ticks from different epochs.",
+      "oracle": "Every required identity and timing field persists exactly with runtime-clock completeness known; reversed, missing, unknown, blank or out-of-range values fail closed and cross-epoch comparison raises CLOCK_EPOCH_MISMATCH without returning an order.",
+      "evidence": "tests/test_evidence_runtime_clock.py deterministic capture, payload mutation, same/cross-epoch comparison and manifest reopen cases plus exact source/profile/test SHA-256 bindings.",
+      "cleanup": "Close the local repository and delete temporary SQLite files; no listener, external process, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-COUNTER-PROFILE",
+      "acceptance_id": "AC-EVD-001",
+      "capability_id": "CAP.EVIDENCE.COUNTER.PROFILE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-005"
+      ],
+      "executable": true,
+      "profile_hash": "ffd976a96761dd99948cbb43b22a63e6475c271af165b17451483f033c4e82e7",
+      "build_id": "source-sha256:91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3",
+      "fixture_hash": "a0d96874af48734c9960186d520d77a751211b74cbeb319d3361cb4625fa5d31",
+      "precondition": "A schema v9 temporary SQLite workspace, terminal Run and fixed counter evidence profile contain required, optional and not-applicable transport and semantic stages in one measurement window.",
+      "stimulus": "Persist known, unknown and not-applicable envelopes, close and reopen SQLite, commit the lossless snapshot into the Run manifest, then remove every envelope field and mutate status/value/reason, interface identity, profile coverage, row projection and Run reference.",
+      "oracle": "Every host/window/provider/version/interface/direction/unit/filter/interval/epoch/value/status/reason field and fixed stage requirement round-trips exactly; known requires numeric value/null reason, unknown and not-applicable require null value/structured reason, and every payload, projection, profile or reference mutation fails atomically.",
+      "evidence": "tests/test_evidence_counter_profile.py typed invariant, canonical JSON, schema v8-to-v9 migration, SQLite reopen, Manifest and mutation cases plus exact source/profile/test SHA-256 bindings.",
+      "cleanup": "Close the local repository and delete temporary SQLite files; no listener, external process, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-PERFORMANCE-COUNTER-CHAIN",
+      "acceptance_id": "AC-PERF-001",
+      "capability_id": "CAP.EVIDENCE.COUNTER.PROFILE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-005"
+      ],
+      "executable": true,
+      "profile_hash": "ffd976a96761dd99948cbb43b22a63e6475c271af165b17451483f033c4e82e7",
+      "build_id": "source-sha256:91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3",
+      "fixture_hash": "a0d96874af48734c9960186d520d77a751211b74cbeb319d3361cb4625fa5d31",
+      "precondition": "Known transport datagram and semantic message samples share one host, measurement window, sequence, canonical filter, interval and monotonic epoch, and the profile supplies an explicit 2-to-1 cardinality transform binding both chains and units.",
+      "stimulus": "Compare same-unit counters, directly compare datagram to message without a transform, then apply the profile-bound datagram-to-message transform and mutate its source or target chain/unit binding.",
+      "oracle": "Same-unit in-scope comparison returns an exact delta; unlike chain or unit comparison is rejected without an approved transform; the exact transform produces the expected zero delta and any input chain or unit mismatch fails rather than equating transport with semantic counts.",
+      "evidence": "tests/test_evidence_counter_profile.py same-unit, forbidden cross-chain and exact approved cardinality transform cases plus exact source/profile/test SHA-256 bindings.",
+      "cleanup": "Discard immutable in-memory counter fixtures; the comparison opens no file, listener, process, credential store or device connection."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-ENVIRONMENT-SNAPSHOT",
+      "acceptance_id": "AC-EVD-001",
+      "capability_id": "CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-002",
+        "FR-EVD-003",
+        "FR-EVD-006"
+      ],
+      "executable": true,
+      "profile_hash": "e44d918c277361521f9427b23c3ce3405093021723b4c4d2ac6c3669ac2b2927",
+      "build_id": "source-sha256:d1e7a0d5993a26ed1e40687eb8b756f1eda3b8da7e1db14508f5cfcaa75e0b00",
+      "fixture_hash": "2c30bdc2d69d631ff8cda1e85632364cc01748b2687e0dcdfe12ed510e565861",
+      "precondition": "A terminal Run and typed environment snapshot contain app, Engine, worker and conditional Watchdog supply-chain evidence, one Windows host with NIC/route/firewall/GPO data and one DUT with before/after, OOB and rollback outcomes.",
+      "stimulus": "Round-trip the exact snapshot, remove every nested mapping field one at a time, mutate role/hash/required collections and both Watchdog-required and not-required branches, then commit, verify, close and reopen its immutable SQLite Run manifest.",
+      "oracle": "All build, commit, dependency, SBOM, policy, Windows, NIC, route, firewall, GPO, DUT, version, feature, before/after, OOB and rollback fields persist exactly; any removal or invalid value fails completeness and Watchdog evidence is required only for the selected applicable path.",
+      "evidence": "tests/test_evidence_environment_snapshot.py exact payload, more than 80 one-field removal paths, conditional Watchdog, malformed role/hash/collection and Manifest reopen cases plus exact source/profile/test SHA-256 bindings.",
+      "cleanup": "Close the local repository and delete temporary SQLite files; no listener, external process, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-COMPLETENESS-VERDICT",
+      "acceptance_id": "AC-EVD-001",
+      "capability_id": "CAP.EVIDENCE.COMPLETENESS.VERDICT",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-012"
+      ],
+      "executable": true,
+      "profile_hash": "cef28341c9d4798c72475ae294036c98167d5b3d9517d45a0a051f88247658aa",
+      "build_id": "source-sha256:9c8e5b544518d0ffd364397ae66d03c5b2420d1f58ad5516ec537577e96a0615",
+      "fixture_hash": "b56849b7026299c663188fe2af143c6578aed25e346515bfbf41ab0c015f6de5",
+      "precondition": "A sorted evidence profile declares required counter, clock, raw-linkage and segment-hash items, one optional diagnostic item and one profile-declared not-applicable generator item.",
+      "stimulus": "Evaluate a complete PASS, remove and explicitly mark unknown each required kind one at a time, omit optional evidence, attempt a runtime not-applicable escape, preserve non-PASS base states, mutate canonical verdict fields and commit an incomplete verdict to an INCONCLUSIVE Run while attempting the same verdict on a PASSED Run.",
+      "oracle": "Every missing or unknown required item blocks PASS and produces INCONCLUSIVE; optional unknown retains PASS with a structured warning, profile not-applicable is excluded from the denominator, no failed/error/cancelled state is upgraded, and Manifest commit/reopen enforces exact profile hash, counts, impact and Run-state agreement.",
+      "evidence": "tests/test_evidence_completeness.py required kind removal and explicit unknown matrix, optional/not-applicable policy, terminal-state preservation, payload mutation and SQLite Manifest reopen cases plus exact source/profile/test SHA-256 bindings.",
+      "cleanup": "Close the local repository and delete temporary SQLite files; no listener, external process, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-CORE-PROJECT-MODEL-ROUNDTRIP",
+      "acceptance_id": "AC-SYS-001",
+      "capability_id": "CAP.CORE.PROJECT.MODEL",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-COM-001",
+        "FR-COM-002"
+      ],
+      "executable": true,
+      "profile_hash": "d3a79447877dcf8f3d72664170dba7a88e6446f9d76ede2a12b31e152eeb5289",
+      "build_id": "source-sha256:46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8",
+      "fixture_hash": "b42c0b5022309b399a24280129065cfaf1070620ec193767f90b2a163a4c73d5",
+      "precondition": "A clean local schema v9 SQLite repository, process-bound bootstrap credential, authenticated IPv4 loopback Local API and deterministic UUIDv7 factory are present.",
+      "stimulus": "Create a fully populated Unicode Project, Device and linked NETCONF Endpoint through authenticated API mutations, obtain the nested inventory, close the API and repository, reopen both, then fetch the inventory and each resource through authenticated API routes.",
+      "oracle": "Project UUIDv7/name/owner/timezone/tags/safety/retention/schema/state and Device UUIDv7/Project link/name/management/resolved-IP/vendor/product/OS/release/CLI-mode/tags/Endpoint linkage are byte-equivalent under canonical JSON before close and after reopen; individual API resources equal their creation responses.",
+      "evidence": "tests/test_project_model_acceptance.py real loopback create-close-reopen-API round-trip and UUID variant/version assertions plus exact repository/service/API/profile/test SHA-256 bindings.",
+      "cleanup": "Close both loopback API instances and repositories and delete temporary SQLite files; no external endpoint, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-CORE-ENDPOINT-PROFILE-ISOLATION",
+      "acceptance_id": "AC-SYS-001",
+      "capability_id": "CAP.CORE.ENDPOINT.PROFILE",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-COM-003"
+      ],
+      "executable": true,
+      "profile_hash": "25ff7a1532ce7c496d5dae580f7eba6a7349b231b0dbdd1f95c75a5dc9e0fc02",
+      "build_id": "source-sha256:46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8",
+      "fixture_hash": "05eac674dfe225c5c9c056b0ac01fffa34dbac77c9cf6aa78490439fa920806f",
+      "precondition": "A clean local Project and Device, schema v9 SQLite repository, authenticated Local API handler and one fully populated baseline Endpoint profile are present.",
+      "stimulus": "Create ten additional Endpoints by changing protocol, role, host, port, transport, address family, scope ID, timeout, trust policy and credential reference one field at a time, close and reopen SQLite, then list and fetch every Endpoint through authenticated API routes.",
+      "oracle": "Every Endpoint preserves its UUIDv7 and Device linkage; the selected field differs from baseline while all other fields remain byte-equivalent, no value leaks between Endpoints, and list plus individual API projections exactly match persisted canonical values after reopen.",
+      "evidence": "tests/test_endpoint_profile_acceptance.py eleven-profile field isolation matrix, SQLite reopen and authenticated list/individual API comparisons plus exact repository/service/API/profile/test SHA-256 bindings.",
+      "cleanup": "Close the reopened repository and delete temporary SQLite files; no listener, external endpoint, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-CORE-INVENTORY-IMPORT-ATOMIC",
+      "acceptance_id": "AC-SYS-001",
+      "capability_id": "CAP.CORE.INVENTORY.IMPORT",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-COM-004"
+      ],
+      "executable": true,
+      "profile_hash": "021b75ad41e52a9271239e5068c46b2b50ac7b8c0951e49a6f0ae3937bcbf2b3",
+      "build_id": "source-sha256:ce27c1bd0cbefdaae9f4a67852485a22a963d4eed43944839a60970d51150a30",
+      "fixture_hash": "429d65685a766fd59474518faccdabe6fb05fce3d4d2a0a57ebe819cb438880e",
+      "precondition": "Clean local schema v9 SQLite projects exist for successful import, existing-identity collision and injected mid-transaction failure, with deterministic UUIDv7 and clock factories.",
+      "stimulus": "Dry-run and commit JSON create/update/unchanged and CSV create plans; submit a wrong preview hash; provide duplicate input identities, duplicate existing identities and invalid JSON/CSV schemas; then inject a duplicate Endpoint primary key after a Device and first Endpoint have been written inside repository commit.",
+      "oracle": "Dry-runs have mutation zero and exact operation counts; only the matching preview hash and project-version CAS commits atomically; every collision or schema error leaves inventory unchanged; the injected repository fault rolls back Device, Endpoint, Project version and preview status; successful CSV/JSON data alone survives close and reopen.",
+      "evidence": "tests/test_inventory_import_acceptance.py CSV/JSON preview and commit matrix, hash conflict, input/existing collision, schema rejection, mid-transaction rollback and SQLite reopen assertions plus exact service/repository/profile/test SHA-256 bindings.",
+      "cleanup": "Close local repositories and delete temporary SQLite files; no listener, external endpoint, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-RUN-RECORD-VERTICAL",
+      "acceptance_id": "AC-EVD-001",
+      "capability_id": "CAP.EVIDENCE.RUN.RECORD",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-001"
+      ],
+      "executable": true,
+      "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+      "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753",
+      "fixture_hash": "065856854991263a266c4da1710338a1deb30158360dd96e76c386c50391fc98",
+      "precondition": "A clean schema v9 SQLite workspace contains one Scenario version and Project; deterministic Run/Step services, a complete typed environment snapshot and required evidence completeness profile are available.",
+      "stimulus": "Create and terminalize a PASSED Run and Step, commit all run/test-case, scenario/hash/seed, parameter, inventory, actor, environment and completeness fields, read Run, Step, Manifest and verification through an authenticated IPv4 loopback API, export an independently verified bundle, then rehash a conflicting verdict and close/reopen SQLite.",
+      "oracle": "Manifest, API and bundle contain byte-equivalent Run and Step state/reason/state_version plus exact scenario and input identity; environment and completeness are known; both bundle creation and independent verification reject a verdict different from the immutable Run state; reopen preserves the same valid Manifest.",
+      "evidence": "tests/test_evidence_run_record_acceptance.py complete Manifest-to-authenticated-API-to-bundle comparison, verdict mismatch mutation and SQLite reopen assertions plus exact profile/source/test SHA-256 bindings.",
+      "cleanup": "Close the IPv4 loopback API and repositories and delete temporary SQLite files; no external endpoint, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-RUN-TERMINAL-STATES",
+      "acceptance_id": "AC-SCN-002",
+      "capability_id": "CAP.EVIDENCE.RUN.RECORD",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-010"
+      ],
+      "executable": true,
+      "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+      "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753",
+      "fixture_hash": "065856854991263a266c4da1710338a1deb30158360dd96e76c386c50391fc98",
+      "precondition": "A persisted Scenario version and clean deterministic Run service are available in local schema v9 SQLite.",
+      "stimulus": "Drive separate Runs through valid transitions to PASSED, FAILED, INCONCLUSIVE, ERROR, CANCELLED, ABORTED and ABORTED_ENGINE_CRASH, commit each Manifest and inspect its terminal reason and state version while checking the exact persisted enum vocabulary.",
+      "oracle": "All seven terminal states remain distinct immutable Manifest records with non-empty terminal reason and exact compare-and-set state version; QUEUED/PREFLIGHT/AWAITING_APPROVAL/RUNNING/CANCELLING remain nonterminal and PAUSED or RECOVERING are absent.",
+      "evidence": "tests/test_evidence_run_record_acceptance.py Run terminal matrix and exact enum assertions plus exact state-service/domain/Manifest/profile/test SHA-256 bindings.",
+      "cleanup": "Close the repository and delete temporary SQLite files; no listener, process, external endpoint, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-EVIDENCE-STEP-TERMINAL-STATES",
+      "acceptance_id": "AC-SCN-001",
+      "capability_id": "CAP.EVIDENCE.RUN.RECORD",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-EVD-011"
+      ],
+      "executable": true,
+      "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+      "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753",
+      "fixture_hash": "065856854991263a266c4da1710338a1deb30158360dd96e76c386c50391fc98",
+      "precondition": "A persisted Scenario version and clean deterministic Step/Run services are available in local schema v9 SQLite.",
+      "stimulus": "Drive separate Steps to PASSED, FAILED, INCONCLUSIVE, ERROR, TIMED_OUT, SKIPPED, NOT_APPLICABLE and CANCELLED through only allowed transition paths, terminalize each owning Run consistently and commit one Manifest per Step state.",
+      "oracle": "All eight Step terminal states persist distinctly with their required reason, outcome or timeout owner, attempt count and exact state version; SKIPPED, NOT_APPLICABLE and CANCELLED can terminate before RUNNING and no terminal state is collapsed into PASS.",
+      "evidence": "tests/test_evidence_run_record_acceptance.py Step terminal matrix and exact enum assertions plus exact state-service/domain/Manifest/profile/test SHA-256 bindings.",
+      "cleanup": "Close the repository and delete temporary SQLite files; no listener, process, external endpoint, credential store or device is used."
+    },
+    {
+      "case_id": "CASE-CORE-COMMAND-CLI-PARITY",
+      "acceptance_id": "AC-API-002",
+      "capability_id": "CAP.CORE.COMMAND.CLI",
+      "action_profile_id": "default",
+      "verifies": [
+        "FR-API-005"
+      ],
+      "executable": true,
+      "profile_hash": "9283997ac12283f3c97152a19b400d2dd4f7f2b14f7fd612f3cb5cf820b749aa",
+      "build_id": "source-sha256:a618c15e173779707086f60553181b1d088f14484ffd68f6af922575231c7105",
+      "fixture_hash": "0baa228c1479955727cc4ba42b51c3f8ce7f6697adb61b1583fbe6df2de2f58c",
+      "precondition": "A Windows-local subprocess receives a process bootstrap token only through an inherited standard-input pipe and an exact IPv4 loopback Local API spy records every request; one bounded UTF-8 Scenario fixture is present.",
+      "stimulus": "Run every documented nvs command against the spy, including create-and-wait, cancel CAS, listener start/stop and bundle export; return each Run verdict and approval state, inject usage/config/API/transport errors, and attempt pause, resume, general comparison and non-bundle export commands.",
+      "oracle": "Only /v1 API requests occur; every request has a request ID, every POST a linked idempotency key and state mutations exact If-Match/body CAS; canonical success JSON uses stdout, errors stderr, exit codes map exactly to 0 through 6, bootstrap token bytes never appear, and every forbidden command fails before any request.",
+      "evidence": "tests/test_command_cli_acceptance.py real subprocess and IPv4 loopback spy request/body/header matrix, terminal/approval/error exit-code matrix, protected token pipe, forbidden-command and AST import-boundary assertions plus exact CLI/profile/test SHA-256 bindings.",
+      "cleanup": "Close the loopback spy and inherited pipe, terminate every CLI subprocess and delete the temporary Scenario file; no repository, vault, DUT, listener socket or protocol adapter is opened by the CLI."
+    }
+  ]
 }

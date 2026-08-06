@@ -1,0 +1,38 @@
+{
+  "schema_version": "endpoint-profile/v1",
+  "profile_id": "PROFILE.CORE.ENDPOINT.LOCAL.V1",
+  "capability_id": "CAP.CORE.ENDPOINT.PROFILE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-COM-003"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/storage/repository.py",
+      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+    },
+    {
+      "path": "src/netverify/engine/project_device_service.py",
+      "sha256": "46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8"
+    },
+    {
+      "path": "src/netverify/api/app.py",
+      "sha256": "1efa14a6494c92d2611ab338956220aaab69c6218bb0ddc6859bd3cb76a4d866"
+    },
+    {
+      "path": "tests/test_endpoint_profile_acceptance.py",
+      "sha256": "05eac674dfe225c5c9c056b0ac01fffa34dbac77c9cf6aa78490439fa920806f"
+    }
+  ],
+  "runtime_contract": [
+    "Endpoint UUIDv7 identity and Device linkage persist with independent protocol, role, host, port, transport, address family, scope ID, timeout, trust policy and credential reference fields",
+    "a baseline endpoint and ten one-field variants coexist on one Device without any changed value leaking into another endpoint",
+    "all variants survive SQLite close and reopen and match both authenticated list and individual Endpoint API canonical projections exactly"
+  ],
+  "security_contract": [
+    "trust policy and credential reference remain separate typed metadata fields and neither is resolved or exposed as credential secret material",
+    "the authenticated API test uses local in-process request handling and temporary SQLite only with no listener, external endpoint, credential store or device connection",
+    "repository access remains behind ProjectDeviceService and Local API boundaries"
+  ],
+  "release_claim": "Authenticated local field-by-field independent Endpoint profile persistence and API isolation acceptance for FR-COM-003"
+}

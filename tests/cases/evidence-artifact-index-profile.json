@@ -1,0 +1,48 @@
+{
+  "schema_version": "evidence-artifact-index-profile/v1",
+  "profile_id": "PROFILE.EVIDENCE.ARTIFACT.INDEX.LOCAL.V1",
+  "capability_id": "CAP.EVIDENCE.ARTIFACT.INDEX",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-EVD-007"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/evidence/artifact_index.py",
+      "sha256": "875290ecaca8804c80a7c021169580feccf85c7889c46b476024ebaabb82621a"
+    },
+    {
+      "path": "src/netverify/evidence/__init__.py",
+      "sha256": "323d09580b4aadcb58d253e50d660956f2794e98e207567707140ab88ec3ba94"
+    },
+    {
+      "path": "src/netverify/storage/repository.py",
+      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+    },
+    {
+      "path": "src/netverify/storage/__init__.py",
+      "sha256": "a8e46770dd50196488f3a4eb12e8ef5e0ea5ea1089d7f17776a8003d390a6bbb"
+    },
+    {
+      "path": "src/netverify/security/artifact_crypto.py",
+      "sha256": "edb2324e1aca340f8035e0a0c7c6569761cf10f08eeccf444e68613a4960f96e"
+    },
+    {
+      "path": "tests/test_evidence_artifact_index.py",
+      "sha256": "b0664eefab34b73bc5f2d98cc77c0290072c5d1c9ff3354521f2b88b5257ddc3"
+    }
+  ],
+  "runtime_contract": [
+    "schema v8 persists artifact and artifact_link rows atomically behind ArtifactIndexStore and migrates existing schema v7 workspaces",
+    "each artifact records kind, safe relative path, media type, schema version, exact size, plaintext or ciphertext SHA-256, classification, canonical provenance, redaction state and commit state",
+    "streaming verification re-reads the exact artifact bytes after repository reopen and rejects pre-commit or post-commit size and hash mutation",
+    "Run owner, segment and row provenance links remain independently queryable and are rechecked against the current linkage catalog"
+  ],
+  "security_contract": [
+    "SECRET_BEARING records require ciphertext hash, ENCRYPTED state and canonical encryption metadata while non-secret records cannot claim encryption",
+    "the filesystem source resolves every artifact below one fixed root and rejects traversal, alias and missing content",
+    "missing owner, orphan segment and dangling row fail before artifact persistence and current linkage loss invalidates later verification",
+    "the encrypted fixture stores only raw ciphertext and metadata contains no plaintext credential canary"
+  ],
+  "release_claim": "Windows-local durable artifact provenance index and exact-byte/orphan/dangling verification evidence for FR-EVD-007; Parquet segment production and retention remain separate capabilities"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "evidence-counter-profile/v1",
+  "profile_id": "PROFILE.EVIDENCE.COUNTER.LOCAL.V1",
+  "capability_id": "CAP.EVIDENCE.COUNTER.PROFILE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-EVD-005"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/evidence/counter_profile.py",
+      "sha256": "91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3"
+    },
+    {
+      "path": "src/netverify/evidence/run_manifest.py",
+      "sha256": "c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+    },
+    {
+      "path": "src/netverify/evidence/__init__.py",
+      "sha256": "323d09580b4aadcb58d253e50d660956f2794e98e207567707140ab88ec3ba94"
+    },
+    {
+      "path": "src/netverify/storage/repository.py",
+      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+    },
+    {
+      "path": "src/netverify/storage/__init__.py",
+      "sha256": "a8e46770dd50196488f3a4eb12e8ef5e0ea5ea1089d7f17776a8003d390a6bbb"
+    },
+    {
+      "path": "tests/test_evidence_counter_profile.py",
+      "sha256": "a0d96874af48734c9960186d520d77a751211b74cbeb319d3361cb4625fa5d31"
+    }
+  ],
+  "runtime_contract": [
+    "every sample persists stage, host, shared measurement window and sequence, actual provider/version/privilege/deployment conditions, nullable interface and structured reason, direction, unit, canonical filter and hash, interval, host-local monotonic epoch, value, status and reason",
+    "known samples require a finite JSON number and null reason while unknown and not-applicable samples require null value and a structured non-empty reason",
+    "the profile fixes each sorted unique stage as required, optional or not-applicable and fixes its transport or semantic chain and unit",
+    "canonical counter JSON round-trips losslessly through schema v9 SQLite, repository reopen and the immutable Run manifest"
+  ],
+  "security_contract": [
+    "null interface requires a structured reason and sentinel strings cannot impersonate interface identity",
+    "transport and semantic chains or unlike units cannot be directly compared; a cardinality transform must bind the profile and both observed input chains and units",
+    "missing or unknown payload fields, projection mutation, orphan Run references and profile identity reuse with different content fail closed and atomically",
+    "the case uses temporary local SQLite only and opens no listener, external process, credential store or device connection"
+  ],
+  "release_claim": "Windows-local counter envelope, stage requirement, transport/semantic chain and lossless JSON-SQLite-Manifest evidence for both FR-EVD-005 acceptance edges"
+}

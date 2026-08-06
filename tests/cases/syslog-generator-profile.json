@@ -1,0 +1,59 @@
+{
+  "schema_version": "syslog-generator-profile/v1",
+  "profile_id": "PROFILE.SYSLOG.GENERATOR.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SYSLOG.GENERATOR",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SYS-010",
+    "FR-SYS-011",
+    "FR-SYS-012"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/syslog/generator.py",
+      "sha256": "988fef79226ea5e187c4cb91f43d24c8d589ad9712010f71ee612f94238449a7"
+    },
+    {
+      "path": "src/netverify/syslog/framing.py",
+      "sha256": "f6c069c207ab97d8edffc9357a1c5b080723e5feb34672906a58ab3e71a66c16"
+    },
+    {
+      "path": "src/netverify/syslog/udp.py",
+      "sha256": "6a67e8444bc8938d0d28bede7621f3227446f0739dfda8914f13cc44d50368b1"
+    },
+    {
+      "path": "src/netverify/syslog/tcp.py",
+      "sha256": "56f434d8e2476ea2a0d276adc388bd83ad5306f988e79cd830f2aabd034014c7"
+    },
+    {
+      "path": "src/netverify/syslog/__init__.py",
+      "sha256": "594867e101922d1a5ed74eeae5495a31287876ad6ccb58eab32ed3bb9ce0297b"
+    },
+    {
+      "path": "tests/test_syslog_generator.py",
+      "sha256": "ee798257f2c169c92ef950eea503764416c40dca7fedd015881adfe75e883859"
+    },
+    {
+      "path": "tests/test_syslog_tls.py",
+      "sha256": "54f3e9fe395b67a1820c1282633f32059d3af43188d1456cccc342563cb23fb2"
+    }
+  ],
+  "runtime_contract": [
+    "seed, transport, source bind, count, rate, framing, marker and malformed schedule form an exact plan hash",
+    "the same seed and plan reproduce semantic bytes and sequence ledger hashes",
+    "UDP, explicit RFC 6587 TCP and mutual-TLS generation send through real loopback sockets",
+    "exact-wire replay requires a current approval bound to an authenticated AES-256-GCM encrypted artifact",
+    "semantic-regenerate always produces new bytes and never claims original wire replay",
+    "malformed fixture schedule is deterministic and later valid messages continue"
+  ],
+  "security_contract": [
+    "destination, source bind, count, rate and lease policy all fail before opening a socket",
+    "broadcast, multicast, unspecified and non-loopback source addresses are rejected",
+    "exact-wire bytes must already contain the approved forwarding-loop marker and cannot be mutated by malformed fixtures",
+    "ledger serialization contains hashes and lengths but no exact-wire plaintext"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local deterministic UDP/TCP/TLS generation and replay safety evidence only; external sender interoperability and performance/soak remain pending"
+}

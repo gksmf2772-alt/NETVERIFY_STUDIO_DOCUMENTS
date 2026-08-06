@@ -1,0 +1,123 @@
+{
+  "schema_version": "netconf-write-executor-profile/v1",
+  "profile_id": "PROFILE.NETCONF.WRITE.CANDIDATE.CONFIRMED.V1",
+  "capability_id": "CAP.NETCONF.WRITE.CANDIDATE",
+  "action_profile_id": "candidate.confirmed",
+  "verifies": [
+    "FR-NCF-008",
+    "FR-NCF-009",
+    "FR-NCF-010",
+    "FR-NCF-011",
+    "FR-NCF-012"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/netconf/write_executor.py",
+      "sha256": "75380ca8e9ebe01f4d490e449bc403db447bc1b9944e879099c486a32bf833bf"
+    },
+    {
+      "path": "src/netverify/netconf/write_policy.py",
+      "sha256": "3e11af24a0ebd04cc275629428ead541c7e0fa59c6ebe2ae2df4d80b75f03388"
+    },
+    {
+      "path": "src/netverify/netconf/session.py",
+      "sha256": "3a59f486e7a31d01e765d9d90c02d0f5e17a05e9fc0cf45b4fa09691345c175c"
+    },
+    {
+      "path": "src/netverify/netconf/__init__.py",
+      "sha256": "c1dd39ab42f4179977591487735b03157d1b596b98bfd1ca7262f45d1f0bb03b"
+    },
+    {
+      "path": "tests/test_netconf_write_executor.py",
+      "sha256": "58d8d16531f456e5272d38cbb2751c8bd87a21d4b63e8fed7f1af0a0ceeef0fa"
+    },
+    {
+      "path": "tests/test_netconf_write_policy.py",
+      "sha256": "b24ab2f6ec02aac6d48b4045f40ced7d467c4627b6d168e9a6e7260eed9c4b36"
+    }
+  ],
+  "fixture_manifest": {
+    "path": "tests/fixtures/netconf/manifest.yaml",
+    "sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f"
+  },
+  "rfc6241_contract": {
+    "sections": [
+      "7.5 lock",
+      "7.6 unlock",
+      "7.7 get-config post-check support",
+      "7.8 edit-config",
+      "7.9.1 confirmed commit",
+      "7.9.4 cancel-commit",
+      "7.10 discard-changes",
+      "8.3 candidate",
+      "8.4 confirmed-commit",
+      "8.5 rollback-on-error",
+      "8.6 validate"
+    ],
+    "required_capabilities": [
+      "urn:ietf:params:netconf:base:1.1",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:ietf:params:netconf:capability:confirmed-commit:1.1"
+    ],
+    "optional_capabilities": [
+      "urn:ietf:params:netconf:capability:validate:1.1",
+      "urn:ietf:params:netconf:capability:rollback-on-error:1.0"
+    ]
+  },
+  "limits": {
+    "max_rpc_bytes": 2097152,
+    "max_config_bytes": 1048576,
+    "max_config_nodes": 10000,
+    "max_config_depth": 64,
+    "max_attributes_per_node": 64,
+    "max_text_bytes": 262144,
+    "rpc_timeout_seconds": 30.0,
+    "rollback_grace_seconds": 5.0
+  },
+  "execution_contract": {
+    "normal": [
+      "lock(candidate)",
+      "edit-config(candidate)",
+      "validate(candidate) when advertised",
+      "confirmed-commit with context-bound persist",
+      "caller-owned post-check",
+      "confirm-commit",
+      "unlock(candidate)"
+    ],
+    "failure_or_cancel": [
+      "cancel-commit when confirmed commit is active",
+      "discard-changes when candidate lock was acquired",
+      "always attempt unlock after a successful lock",
+      "terminate the session if unlock fails"
+    ],
+    "timeout_probe": [
+      "persisted confirmed-commit",
+      "session termination without confirm/cancel",
+      "wait confirmed timeout plus bounded grace",
+      "external check must match exact before-snapshot hash"
+    ]
+  },
+  "security_contract": [
+    "public generic session RPC remains read/subscription-only",
+    "dedicated private session path admits one exact write operation selected by the executor",
+    "live endpoint identity, approval expiry, operation sequence, cleanup sequence and peer capabilities are rechecked before wire I/O",
+    "exact approved UTF-8 XML fixture bytes must match the approval-bound SHA-256",
+    "DTD, entity, comment, processing-instruction, malformed, unnamespaced, protocol-element and over-limit configuration inputs are rejected before wire I/O",
+    "evidence contains hashes and stable codes, never configuration or reply plaintext"
+  ],
+  "local_scenarios": [
+    "candidate confirmed-commit success with and without validate",
+    "rollback-on-error only when advertised",
+    "capability, target, approval, fixture and XML pre-wire rejection",
+    "validate failure cleanup",
+    "post-check rejection cleanup",
+    "controlled cancellation cleanup",
+    "cleanup RPC failures followed by final unlock",
+    "task cancellation while confirmed-commit reply is pending records unknown outcome and session termination",
+    "unlock failure followed by session termination",
+    "confirmed timeout before-state restoration match and mismatch"
+  ],
+  "network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local scripted-peer executable evidence only; physical DUT interoperability, process-kill timeout rollback, approved device/oracle evidence and O-02 owner approval remain pending"
+}

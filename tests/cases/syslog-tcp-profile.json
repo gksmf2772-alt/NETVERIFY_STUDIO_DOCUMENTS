@@ -1,0 +1,51 @@
+{
+  "schema_version": "syslog-tcp-profile/v1",
+  "profile_id": "PROFILE.SYSLOG.TCP.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SYSLOG.COLLECTOR.TCP",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SYS-005",
+    "FR-SYS-006",
+    "FR-SYS-007"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/syslog/framing.py",
+      "sha256": "f6c069c207ab97d8edffc9357a1c5b080723e5feb34672906a58ab3e71a66c16"
+    },
+    {
+      "path": "src/netverify/syslog/tcp.py",
+      "sha256": "56f434d8e2476ea2a0d276adc388bd83ad5306f988e79cd830f2aabd034014c7"
+    },
+    {
+      "path": "src/netverify/syslog/ingest.py",
+      "sha256": "393ed27101819b3128735d4f8ec7f4a2d0622fe535966b80f59daa6635a4e1fc"
+    },
+    {
+      "path": "src/netverify/syslog/__init__.py",
+      "sha256": "594867e101922d1a5ed74eeae5495a31287876ad6ccb58eab32ed3bb9ce0297b"
+    },
+    {
+      "path": "tests/test_syslog_tcp.py",
+      "sha256": "700af1181bac65b12bb5eb88781e861dd6068927d3238c52907ecd8f2d09fef0"
+    }
+  ],
+  "runtime_contract": [
+    "listener profiles persist octet-counting, non-transparent or auto-bounded framing with exact bounds and profile hash",
+    "octet-counting accepts arbitrary prefix/body splits, multiple frames per read and embedded line feeds",
+    "non-transparent framing accepts arbitrary splits and multiple line-feed-delimited frames",
+    "auto-bounded waits for the first complete frame and rejects a first frame valid under both modes",
+    "oversized prefix/frame and truncated EOF fail only the offending connection",
+    "real loopback TCP frames use the common raw-preserving parser and observation store"
+  ],
+  "security_contract": [
+    "listener bind is restricted to 127.0.0.1",
+    "frame, prefix, read and notification queue bounds are explicit",
+    "fatal framing state cannot resume parsing later bytes",
+    "one failed connection does not stop the listener or another connection"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local RFC 6587 TCP framing evidence only; external sender interoperability and performance/soak remain pending"
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": "storage-retention-sweep-profile/v1",
+  "profile_id": "PROFILE.STORAGE.RETENTION.RECOVERABLE.V1",
+  "capability_id": "CAP.STORE.RETENTION.SWEEP",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-DAT-010"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/storage/retention.py",
+      "sha256": "d5feaf7d32a86470a37807882856b7db10858220c7bf07f8ea95e98ee77bd95b"
+    },
+    {
+      "path": "src/netverify/storage/duckdb_query.py",
+      "sha256": "76a0b4b1c0321d63aa8b36383ac4d348d81bf503d3892aa043f908872543d01d"
+    },
+    {
+      "path": "src/netverify/storage/segment_writer.py",
+      "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+    },
+    {
+      "path": "tests/fixtures/retention_worker.py",
+      "sha256": "f04a442dbe0b72ac64d118e438919a2d9e1846020d1ca97cc4590dd8c869a09a"
+    },
+    {
+      "path": "tests/fixtures/query_lease_worker.py",
+      "sha256": "0c2614f09b96dc0efa727754f6691135c03ff73843ac6c2d6911f220677661e4"
+    },
+    {
+      "path": "tests/test_retention_sweep.py",
+      "sha256": "4bf5ec900e9e59edf8983d75330b07bbf579d334101333d7cb4a35e7fc773a41"
+    },
+    {
+      "path": "tests/test_retention_process_recovery.py",
+      "sha256": "c764390810ddecaa9562641cb6fb7a836a6a516718dbd9a477c8e324b4530754"
+    },
+    {
+      "path": "tests/test_retention_acceptance.py",
+      "sha256": "7b3bc3213082ac016995fb0cebf992911072e5a8bf7c78dd559ec55d7e93c149"
+    }
+  ],
+  "selection_contract": [
+    "retention has both positive age days and byte quota and selects oldest eligible COMMITTED segments until both constraints are satisfied",
+    "LOCKED, OPEN and LEGAL_HOLD runs plus SEGMENT and ARTIFACT references are protected and a protected-byte quota shortfall is reported rather than deleting protected content",
+    "benchmark pause blocks sweep start, active sweep blocks benchmark start and expected output preflight requires twice the predicted bytes free"
+  ],
+  "query_and_writer_contract": [
+    "the sweeper owns the same storage writer lease as publication and cannot run beside an active SegmentedIngestWriter",
+    "DuckDB queries register exact segment leases transactionally before file validation and hold them through the actual read-only query",
+    "candidate mark blocks every new query lease, reference and run guard while already active query leases drain; a killed query process lease is reaped by process liveness"
+  ],
+  "recovery_contract": [
+    "the durable order is candidate MARKED, query lease drain, SQLite live-index tombstone, exact Parquet deletion and hash-chained audit commit",
+    "actual Windows Job termination after each of the five boundaries resumes idempotently to one audit record, no query lease, no live index and no orphan Parquet",
+    "committed file size or SHA-256 mutation fails before mark or delete, path traversal fails and audit-chain mutation is independently detected"
+  ],
+  "release_claim": "Windows-local CAP.STORE.RETENTION.SWEEP implementation for FR-DAT-010 and AC-DAT-001 with age/quota policy, locked/open/legal-hold and segment/artifact reference protection, writer serialization, cross-process DuckDB query leases, recoverable tombstone/delete/audit journal and actual five-boundary process-kill recovery"
+}

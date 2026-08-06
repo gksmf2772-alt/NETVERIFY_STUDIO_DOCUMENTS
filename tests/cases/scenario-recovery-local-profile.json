@@ -1,0 +1,72 @@
+{
+  "schema_version": "scenario-recovery-profile/v1",
+  "profile_id": "PROFILE.SCENARIO.RECOVERY.LOCAL.E1.V1",
+  "capability_id": "CAP.SCENARIO.RECOVERY.CLEANUP",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SCN-008"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/engine/recovery_service.py",
+      "sha256": "9f02ac968bcaa9d5822bb216e038e2d07c934e4faab1a705c01c6b9393c8506c"
+    },
+    {
+      "path": "src/netverify/engine/__init__.py",
+      "sha256": "b02743048d48b137276f4b7dbb75143c21dbab8873321726cad07721dc1a8049"
+    },
+    {
+      "path": "src/netverify/engine/process_supervisor.py",
+      "sha256": "e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c"
+    },
+    {
+      "path": "src/netverify/scenario/runner.py",
+      "sha256": "1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+    },
+    {
+      "path": "src/netverify/storage/repository.py",
+      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+    },
+    {
+      "path": "src/netverify/storage/__init__.py",
+      "sha256": "a8e46770dd50196488f3a4eb12e8ef5e0ea5ea1089d7f17776a8003d390a6bbb"
+    },
+    {
+      "path": "tests/fixtures/scenario_recovery_worker.py",
+      "sha256": "fec19d13addaafd80c3e0b1ba1160e49c148dc6592cedca76ebadeae60740801"
+    },
+    {
+      "path": "tests/test_scenario_process_recovery.py",
+      "sha256": "9766e3645e6b61a72fdea4d205f4dc7cdc127a2fc0456cd749a07904364ea04e"
+    },
+    {
+      "path": "tests/test_scenario_recovery.py",
+      "sha256": "f943d6f8426ff1164fdde5f1e9c070decb01aa9dafabee92f65f991b7c892cfd"
+    },
+    {
+      "path": "tests/test_run_state_service.py",
+      "sha256": "1bdb08a7ad5b31873199d282a953552f06602d605bc83c6c046b32952a1f9b15"
+    },
+    {
+      "path": "tests/test_scenario_runner.py",
+      "sha256": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e"
+    }
+  ],
+  "runtime_contract": [
+    "cleanup and compensation decisions are durably hash-bound before an external action can start",
+    "startup recovery scans every persisted nonterminal Run without adding PAUSED or RECOVERING to the Run enum",
+    "an interrupted compensation is inspected before any resend and converges through the same durable idempotency key",
+    "QUEUED cancellation with no possible side effect sends no cleanup action while resource-bearing cancellation enters CANCELLING",
+    "cleanup and flush results, residual resources, recovery errors, nonterminal Step cancellation and the terminal Run state commit atomically",
+    "mandatory failure or unknown forbids successful cleanup and continue_on_error only permits later cleanup attempts",
+    "Windows root Job process-kill covers every nonterminal Run state plus cleanup execution and storage flush with zero live descendants",
+    "completed segment and artifact hashes survive flush interruption and recovery without rewrite",
+    "cancel from every nonterminal state uses direct CANCELLED or CANCELLING before terminal completion as required"
+  ],
+  "security_contract": [
+    "unresolved cleanup plans are recorded as UNKNOWN and never dispatched",
+    "adapter exceptions are reduced to stable error codes without payload or credential disclosure",
+    "the process acceptance uses only bounded local Python fixtures in a kill-on-close Windows Job and leaves zero descendants, listeners, credentials or device side effects"
+  ],
+  "release_claim": "Windows-local durable cancellation and real Engine/root Job process-kill recovery evidence for FR-SCN-008; external DUT recovery remains protocol-specific evidence"
+}

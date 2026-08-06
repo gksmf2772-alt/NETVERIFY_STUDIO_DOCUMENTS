@@ -1,6 +1,6 @@
 # ADR-0001: V1 NETCONF 쓰기와 증적 암호화 경계
 
-- 상태: Accepted
+- 상태: Accepted; write 실행 상세는 ADR 0010으로 후속 구체화
 - 날짜: 2026-07-30
 - 결정자: 사용자, Codex
 - 관련 capability:
@@ -54,7 +54,7 @@ lock(candidate)
 - candidate regular-commit
 - writable-running
 
-이 경로는 disabled UI나 placeholder도 만들지 않는다. 내부 preflight가 요청을 받더라도 wire I/O 전에 `NETCONF_WRITE_PATH_POST_V1`로 차단한다.
+이 경로는 disabled UI, enum 또는 API placeholder도 만들지 않는다.
 
 ### V1 증적 암호화
 
@@ -76,7 +76,7 @@ lock(candidate)
 - `cryptography`가 V1 런타임 의존성으로 추가된다.
 - DPAPI는 Windows 사용자 identity에 결합되므로 workspace 이동만으로 key를 복호화할 수 없다. 향후 portability는 별도의 승인된 key export/import 계약이 필요하다.
 
-## 이번 bootstrap에서 구현하지 않는 것
+## ADR 작성 당시 bootstrap에서 구현하지 않은 것
 
 - NETCONF SSH transport와 XML wire codec
 - 실제 lock/edit/commit RPC 송신
@@ -86,3 +86,10 @@ lock(candidate)
 - Recovery Watchdog
 
 현재 코드는 위 계약을 강제하는 preflight와 암호 primitive의 첫 기반이며 제품 capability 완료를 주장하지 않는다.
+
+## 후속 구현 상태
+
+ADR 0010에서 exact XML fixture 기반 candidate confirmed-commit 전용 실행기와
+성공·실패·cancel cleanup, session 종료 후 timeout rollback 로컬 검증을 구현했다.
+물리 DUT, 독립 oracle, 별도 Engine process-kill과 O-02 owner 승인은 여전히
+미완료이므로 capability release 완료를 주장하지 않는다.

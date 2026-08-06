@@ -1,0 +1,55 @@
+{
+  "schema_version": "storage-closed-backup-profile/v1",
+  "profile_id": "PROFILE.STORAGE.CLOSED.BACKUP.V1",
+  "capability_id": "CAP.STORE.BACKUP.CLOSED",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-DAT-013"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/storage/backup.py",
+      "sha256": "01d5ef37156dce38f2a6a69ba13ac29aaff42f3000dca7e38cd66e5a3a4b4bef"
+    },
+    {
+      "path": "src/netverify/storage/segment_writer.py",
+      "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+    },
+    {
+      "path": "src/netverify/storage/workspace_policy.py",
+      "sha256": "e2f823cdac586df68e6f667fdf6783c590e976b5d6f69843ed2896dcd5b3874b"
+    },
+    {
+      "path": "tests/fixtures/closed_backup_worker.py",
+      "sha256": "2aedd9db30b31901a59482195b8502fb3d3971210df56c423f3bfabe2c9dabc2"
+    },
+    {
+      "path": "tests/test_closed_backup.py",
+      "sha256": "54fbcb436a7b89d79cab53185a3966be3dba127fd7a1a5c09403905b2c2f1f85"
+    },
+    {
+      "path": "tests/test_closed_backup_process_recovery.py",
+      "sha256": "7c39478e2f55705fdeec273f5bc7f6fba806fc34387d89da30b89b54184381d6"
+    },
+    {
+      "path": "tests/test_closed_backup_acceptance.py",
+      "sha256": "7e5181aec6d4142f5d72945316fb25e5bc1650ae7249475c2fecaae365487485"
+    }
+  ],
+  "closure_contract": [
+    "the caller confirms Engine shutdown and the backup must acquire the same workspace writer lease used by segment publication and retention",
+    "every workspace SQLite database is checkpointed, quick-checked and copied through the SQLite backup API; an active sidecar or PREPARING segment fails closed",
+    "each COMMITTED segment must match its artifact index, byte count and SHA-256 before any archive or network mutation"
+  ],
+  "archive_and_copy_contract": [
+    "a deterministic content-addressed local ZIP contains SQLite snapshots and regular workspace files plus a canonical per-file manifest and excludes backup recursion, locks, partials and reparse points",
+    "only the finalized ZIP is copied to a Win32-classified UNC or mapped remote directory through partial, fsync, SHA-256 verification and rename; local fixed targets are rejected before mutation",
+    "repeating the same snapshot performs no new copy or audit while a changed snapshot creates one additional immutable ZIP"
+  ],
+  "recovery_contract": [
+    "a durable local job journal resumes LOCAL_READY and DEST_COMMITTED work and commits one hash-chained audit record",
+    "actual Windows Job termination after checkpoint, local finalize, copy partial, destination commit and audit converges to one local ZIP, one destination ZIP, one audit record and no stale partial or snapshot directory",
+    "source mutation, destination mutation, archive layout/hash drift and audit-chain mutation fail closed"
+  ],
+  "release_claim": "Windows-local CAP.STORE.BACKUP.CLOSED implementation for FR-DAT-013 and AC-DAT-002 with Engine-shutdown assertion, shared writer closure gate, SQLite checkpoint/snapshot, exact segment hash verification, deterministic closed ZIP, Win32 remote-only target policy, idempotent incremental copy and five-boundary process-kill recovery; physical external SMB interoperability remains a release-environment verification"
+}

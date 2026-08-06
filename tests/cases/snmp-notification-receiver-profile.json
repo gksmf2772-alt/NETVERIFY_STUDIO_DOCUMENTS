@@ -1,0 +1,56 @@
+{
+  "schema_version": "snmp-notification-receiver-profile/v1",
+  "profile_id": "PROFILE.SNMP.NOTIFICATION.RECEIVER.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SNMP.NOTIFY.RECEIVER",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SNM-011",
+    "FR-SNM-012",
+    "FR-SNM-013",
+    "FR-SNM-014"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/snmp/codec.py",
+      "sha256": "51dff4eecfc570e3373435a72811fda3b2355577a0d41f2dd8a17aa7dea30611"
+    },
+    {
+      "path": "src/netverify/snmp/v3.py",
+      "sha256": "68b3766887aa635fa7bfbee62300fdbeb088c84e5c13307ca2dbf434220a49cf"
+    },
+    {
+      "path": "src/netverify/snmp/notification_policy.py",
+      "sha256": "bae279487b1a8c72b72574f906dea1b72592943778af927b911206c11b9f848c"
+    },
+    {
+      "path": "src/netverify/snmp/notification.py",
+      "sha256": "c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e"
+    },
+    {
+      "path": "src/netverify/snmp/__init__.py",
+      "sha256": "353587c9e7b6527a8223a334edc9f0129eb6d5a57aaa52cb866634e69cab7af7"
+    },
+    {
+      "path": "tests/test_snmp_notification.py",
+      "sha256": "17373042329fa8898cc9578a93d24b6ef690228079660eaff295f6b3794eb1fb"
+    }
+  ],
+  "runtime_contract": [
+    "a loopback UDP receiver parses SNMPv1 Trap and SNMPv2c or SNMPv3 Trap and Inform as distinct message forms",
+    "an accepted Inform sends a request-id-correlated Response-PDU and records response send success or failure",
+    "receiver processing delay is measured only from received_at to response_sent_at and is never labelled RTT",
+    "duplicate datagrams, v3 engine state failures, authentication failures and exact raw PDU evidence remain distinct",
+    "Trap produces no acknowledgement and receiver evidence never claims sender delivery"
+  ],
+  "security_contract": [
+    "the listener binds only to 127.0.0.1 in this profile",
+    "v1 and v2c listener startup requires a current Ed25519-signed LEGACY_PROTOCOL plus EXTERNAL_LISTENER policy, exact secret policy ID, CIDR and expiry",
+    "v3 accepts only HMAC-SHA-256-192 plus AES-128-CFB authPriv credentials",
+    "community, passphrase and localized-key bytes are excluded from observations and errors",
+    "raw PDU evidence is base64 and SHA-256 bound while credential-bearing outer packet bytes are not serialized"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local loopback receiver acceptance only; independent implementation and physical-device interoperability remain pending"
+}

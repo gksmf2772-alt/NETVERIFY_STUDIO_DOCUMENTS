@@ -1,0 +1,46 @@
+{
+  "schema_version": "scenario-execution-bounds-profile/v1",
+  "profile_id": "PROFILE.SCENARIO.EXECUTION.BOUNDS.LOCAL.V1",
+  "capability_id": "CAP.SCENARIO.EXECUTION.BOUNDS",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SCN-006",
+    "FR-SCN-010"
+  ],
+  "source_bindings": [
+    {
+      "path": "schemas/scenario.schema.json",
+      "sha256": "5385a1ba635f3aa3340b6b5bcc23d9cebc1a4b8c518ae4a96c1604a0acce8070"
+    },
+    {
+      "path": "src/netverify/scenario/bounded_regex.py",
+      "sha256": "0f1ce747d3c04b775c16428c4007d128f16e675461e1e5475db02f1f63240810"
+    },
+    {
+      "path": "src/netverify/scenario/model.py",
+      "sha256": "0c5ef8768a3abb8abee1d99224bcf8026702bc42d26d4fc956d843ba8ff92b4a"
+    },
+    {
+      "path": "src/netverify/scenario/runner.py",
+      "sha256": "1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+    },
+    {
+      "path": "tests/test_scenario_bounds.py",
+      "sha256": "ab7d7f51a4e5e4ae17d4dc62ed15d9da2d9bd83a40241c9e4344f539b27ac316"
+    },
+    {
+      "path": "tests/test_scenario_runner.py",
+      "sha256": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e"
+    }
+  ],
+  "runtime_contract": [
+    "schema and semantic compilation bound expanded steps, nesting, branch count, parallel fan-out, for_each items, retry, step timeout and Run timeout",
+    "matches uses a non-grouping, non-alternating deterministic regex subset with pattern, input, repeat, work-step and monotonic wall-time limits",
+    "regex budget failure terminalizes the branch as ERROR, skips both branches and still executes cleanup"
+  ],
+  "security_contract": [
+    "catastrophic nested quantifiers, groups, alternation, backreferences and unsupported escapes are rejected before execution",
+    "all limit failures use stable bounded errors and fake adapters have no network, process, credential or device side effect"
+  ],
+  "release_claim": "local execution hard bounds for FR-SCN-006 and FR-SCN-010"
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": "evidence-runtime-clock-profile/v1",
+  "profile_id": "PROFILE.EVIDENCE.RUNTIME.CLOCK.LOCAL.V1",
+  "capability_id": "CAP.EVIDENCE.RUNTIME.CLOCK",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-EVD-004"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/evidence/runtime_clock.py",
+      "sha256": "1c2003dd33bb51687e36f4c39a4cd62e227b08815f9c3371562f5af95822d47d"
+    },
+    {
+      "path": "src/netverify/evidence/run_manifest.py",
+      "sha256": "c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+    },
+    {
+      "path": "src/netverify/evidence/__init__.py",
+      "sha256": "323d09580b4aadcb58d253e50d660956f2794e98e207567707140ab88ec3ba94"
+    },
+    {
+      "path": "tests/test_evidence_runtime_clock.py",
+      "sha256": "e6c60b88c6f0e305069e248878508cac07c0e93394a1ca86c666d553220d3df2"
+    }
+  ],
+  "runtime_contract": [
+    "the manifest stores engine instance and boot identity, worker generation, wall-clock source and signed offset, monotonic source and epoch, and start/end nanosecond ticks",
+    "deterministic capture preserves an immutable start tick and rejects an end tick that precedes it",
+    "runtime clock payloads round-trip exactly through canonical manifest JSON and durable SQLite reopen",
+    "direct monotonic tick comparison is permitted only inside the same epoch"
+  ],
+  "security_contract": [
+    "missing, unknown, blank, boolean-substituted and out-of-range clock fields fail closed",
+    "ticks from distinct monotonic epochs raise CLOCK_EPOCH_MISMATCH instead of producing a misleading order",
+    "the case uses temporary local SQLite only and opens no listener, process, credential store or device connection"
+  ],
+  "release_claim": "Windows-local structured runtime clock identity, interval persistence and cross-epoch comparison rejection evidence for FR-EVD-004"
+}

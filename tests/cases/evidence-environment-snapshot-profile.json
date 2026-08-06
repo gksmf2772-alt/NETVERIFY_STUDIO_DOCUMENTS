@@ -1,0 +1,42 @@
+{
+  "schema_version": "evidence-environment-snapshot/v1",
+  "profile_id": "PROFILE.EVIDENCE.ENVIRONMENT.LOCAL.V1",
+  "capability_id": "CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-EVD-002",
+    "FR-EVD-003",
+    "FR-EVD-006"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/evidence/environment_snapshot.py",
+      "sha256": "d1e7a0d5993a26ed1e40687eb8b756f1eda3b8da7e1db14508f5cfcaa75e0b00"
+    },
+    {
+      "path": "src/netverify/evidence/run_manifest.py",
+      "sha256": "c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+    },
+    {
+      "path": "src/netverify/evidence/__init__.py",
+      "sha256": "323d09580b4aadcb58d253e50d660956f2794e98e207567707140ab88ec3ba94"
+    },
+    {
+      "path": "tests/test_evidence_environment_snapshot.py",
+      "sha256": "2c30bdc2d69d631ff8cda1e85632364cc01748b2687e0dcdfe12ed510e565861"
+    }
+  ],
+  "runtime_contract": [
+    "the immutable Run manifest stores exact app, Engine and worker build, commit, binary, dependency and SBOM hashes plus versioned vendor pack, MIB, YANG, dictionary and O-02 oracle assets",
+    "Watchdog-required action paths store its binary, API, arm-schema, SBOM, O-08 policy and signed arm receipt hashes; other paths store an explicit structured not-applicable reason",
+    "Windows edition/build/locale/timezone, CPU/RAM, NIC driver/offload/MTU, route, firewall and GPO snapshots use exact typed fields",
+    "each DUT stores vendor, product, release, features, serial alias, before/after configuration hashes and structured OOB and rollback outcomes"
+  ],
+  "security_contract": [
+    "all content references use lowercase SHA-256 and DUT identity exposes a serial alias rather than requiring a raw serial number",
+    "every nested payload mapping rejects missing and unknown fields, invalid roles, empty required inventories, malformed hashes and incomplete conditional Watchdog evidence",
+    "one-at-a-time field removal mutations across the complete snapshot fail parsing before an incomplete snapshot can be accepted as known",
+    "the case uses temporary local SQLite only and opens no listener, external process, credential store or device connection"
+  ],
+  "release_claim": "Windows-local exact build/host/DUT environment evidence and conditional Watchdog supply-chain completeness for all three CAP.EVIDENCE.ENVIRONMENT.SNAPSHOT acceptance edges"
+}

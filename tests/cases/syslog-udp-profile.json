@@ -1,0 +1,51 @@
+{
+  "schema_version": "syslog-udp-profile/v1",
+  "profile_id": "PROFILE.SYSLOG.UDP.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.BASE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SYS-001",
+    "FR-SYS-002",
+    "FR-SYS-004"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/syslog/parser.py",
+      "sha256": "a6f06f59a7ab898ba59077681feadfd44a9cd7d1d2a1226c1ec7bbfc0529178b"
+    },
+    {
+      "path": "src/netverify/syslog/ingest.py",
+      "sha256": "393ed27101819b3128735d4f8ec7f4a2d0622fe535966b80f59daa6635a4e1fc"
+    },
+    {
+      "path": "src/netverify/syslog/udp.py",
+      "sha256": "6a67e8444bc8938d0d28bede7621f3227446f0739dfda8914f13cc44d50368b1"
+    },
+    {
+      "path": "src/netverify/syslog/__init__.py",
+      "sha256": "594867e101922d1a5ed74eeae5495a31287876ad6ccb58eab32ed3bb9ce0297b"
+    },
+    {
+      "path": "tests/test_syslog_udp.py",
+      "sha256": "c2472cb8612e97a6899ac737d87cecd2ccbd32ba11352d6493227c60047393db"
+    }
+  ],
+  "runtime_contract": [
+    "one complete Syslog message per UDP datagram",
+    "RFC 3164 and RFC 5424 header normalization",
+    "PRI, facility, severity, version, timestamp, host, app, procid, msgid, structured data and message",
+    "RFC 5424 NILVALUE becomes null without losing raw bytes",
+    "timezone-less timestamps use the fixed-offset listener profile and record inferred=true",
+    "malformed input is stored with raw bytes and does not stop the next datagram"
+  ],
+  "security_contract": [
+    "listener bind is restricted to 127.0.0.1",
+    "captured datagram maximum is 65507 bytes",
+    "semantic oversize is recorded without discarding exact raw bytes",
+    "E1 low-rate observations use BulkObservationStore"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local E1 UDP base evidence only; edge, TCP, TLS and generator have separate profiles while external interoperability, Parquet segmentation and performance remain pending"
+}

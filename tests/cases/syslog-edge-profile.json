@@ -1,0 +1,39 @@
+{
+  "schema_version": "syslog-edge-profile/v1",
+  "profile_id": "PROFILE.SYSLOG.UDP.EDGE.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SYSLOG.COLLECTOR.UDP.EDGE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SYS-003"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/syslog/parser.py",
+      "sha256": "a6f06f59a7ab898ba59077681feadfd44a9cd7d1d2a1226c1ec7bbfc0529178b"
+    },
+    {
+      "path": "src/netverify/syslog/ingest.py",
+      "sha256": "393ed27101819b3128735d4f8ec7f4a2d0622fe535966b80f59daa6635a4e1fc"
+    },
+    {
+      "path": "tests/test_syslog_edge.py",
+      "sha256": "8de6d56d8c0fb61c6ab706fa03bf7951ab56fc84d966819b06a3f31f0a9706b9"
+    }
+  ],
+  "runtime_contract": [
+    "invalid UTF-8, BOM, control, oversize and truncation preserve exact issue offsets in the UDP base parser",
+    "source timestamp high-watermarks are scoped by source host, parsed hostname and application",
+    "a timestamp older than the source high-watermark records SOURCE_TIMESTAMP_REORDERED at the exact raw timestamp span",
+    "a reordered event never moves the source high-watermark backwards",
+    "reordered and subsequent messages retain exact raw bytes and remain independently stored"
+  ],
+  "security_contract": [
+    "reorder classification is local observation metadata and performs no network or device mutation",
+    "source state contains timestamps and normalized identity only, never raw credentials",
+    "numeric receive order remains authoritative even when source wall time moves backwards"
+  ],
+  "network_scope": "no new listener; uses the loopback-only UDP base",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local deterministic malformed/reorder edge only; external sender interoperability, sustained load and hybrid storage remain pending"
+}

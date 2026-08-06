@@ -1,0 +1,48 @@
+{
+  "schema_version": "snmp-agent-v1v2-profile/v1",
+  "profile_id": "PROFILE.SNMP.AGENT.V1V2.LOOPBACK.V1",
+  "capability_id": "CAP.SNMP.AGENT.V1V2",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SNM-017",
+    "FR-SNM-018",
+    "FR-SNM-019",
+    "FR-SNM-020"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/snmp/agent.py",
+      "sha256": "430c05c151538793c969c2a01cf00d8d40501c731bda3d19cefa5894c6473a31"
+    },
+    {
+      "path": "src/netverify/snmp/agent_policy.py",
+      "sha256": "0af686710b08f7f6b63feab101f9ab640bb5a54f96675b99a7906b897d26a0f1"
+    },
+    {
+      "path": "src/netverify/snmp/__init__.py",
+      "sha256": "353587c9e7b6527a8223a334edc9f0129eb6d5a57aaa52cb866634e69cab7af7"
+    },
+    {
+      "path": "tests/test_snmp_agent.py",
+      "sha256": "19734b1aecf247257120ba2e6992f55674ebc1a09cdf3e10850e63ff79f0b416"
+    }
+  ],
+  "runtime_contract": [
+    "real loopback UDP covers v1 GET, GETNEXT and SET plus v2c GET, GETNEXT, GETBULK and SET",
+    "scalar and table OIDs preserve declared types, access modes and lexicographic ordering",
+    "multi-varbind SET validates every OID before applying any value",
+    "per-OID error, delay, drop, wrong-type, wrapping counter and cyclic sequence fixtures are deterministic",
+    "reset and persist restart policies produce hash-bound state evidence and persisted state is rejected when the exact fixture definition differs"
+  ],
+  "security_contract": [
+    "socket creation requires a current Ed25519-signed LEGACY_PROTOCOL plus EXTERNAL_LISTENER policy bound to exact loopback IP and port",
+    "the signed policy binds client CIDR, allowed versions, secret policy ID, request rate, response size, lease ID and expiry",
+    "community input must be SecretValue and is absent from evidence, state and errors",
+    "CIDR, rate, version and lease checks run for every datagram and rejected requests receive no response",
+    "this profile binds only to 127.0.0.1 and has no external network or device side effect"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local loopback v1/v2c mock-agent acceptance; independent implementation and physical-device interoperability remain pending"
+}

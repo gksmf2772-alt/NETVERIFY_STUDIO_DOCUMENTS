@@ -1,0 +1,45 @@
+{
+  "schema_version": "worker-supervision-profile/v1",
+  "profile_id": "PROFILE.WORKER.SUPERVISION.WINDOWS.V1",
+  "capability_id": "CAP.WORKER.SUPERVISION",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-ISO-003"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/engine/process_supervisor.py",
+      "sha256": "e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c"
+    },
+    {
+      "path": "src/netverify/engine/worker_supervision.py",
+      "sha256": "ae9f75ec7cc79052f786ad8127e90cc498d0d069d1dab19e5762f1d5b5de162d"
+    },
+    {
+      "path": "src/netverify/engine/__init__.py",
+      "sha256": "b02743048d48b137276f4b7dbb75143c21dbab8873321726cad07721dc1a8049"
+    },
+    {
+      "path": "tests/fixtures/supervised_worker.py",
+      "sha256": "93e5ebef17267f1441ef11f28a9ec1a9046b3816d64ce891531fd98070145553"
+    },
+    {
+      "path": "tests/test_worker_supervision.py",
+      "sha256": "1c85730aa35187643bc923daec94b5474eb7bb7e5125c46830ada95795c345df"
+    }
+  ],
+  "runtime_contract": [
+    "the supervisor accepts only exact identity, generation, Job-member PID, monotonic heartbeat and non-regressing work sequence values",
+    "every accepted heartbeat records queue depth, last accepted sequence, open-event count and OS-queried per-process private memory and handle count",
+    "successive OS samples evidence non-negative private-memory and handle-count growth rates without claiming a Job handle-count limit",
+    "crash, stale or malformed heartbeat and resource threshold failure degrade only that listener and terminate only that worker Job tree",
+    "restart policy is bounded and creates a new worker instance ID and higher generation without carrying prior heartbeat, session or template state"
+  ],
+  "mutation_contract": [
+    "missing, oversized, malformed, extra-field, wrong identity, wrong generation, non-Job PID, future clock and regressing sequence heartbeat values fail closed",
+    "handle-count, handle-growth, private-memory and private-memory-growth thresholds produce resource, degraded and incomplete evidence before bounded restart",
+    "a crash with queued work and open events records exact drop and INCOMPLETE_WORKER_CRASH counts and kills the old descendant tree",
+    "a failing worker restart leaves a separately supervised healthy worker at the same PID, instance ID and generation"
+  ],
+  "release_claim": "Windows-local FR-ISO-003 worker heartbeat, generation, bounded restart, drop/incomplete event and OS memory/handle supervision evidence; mixed-load p95, malformed-flood scale and external workload interoperability remain release validation"
+}

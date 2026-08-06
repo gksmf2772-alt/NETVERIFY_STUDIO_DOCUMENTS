@@ -1,0 +1,52 @@
+{
+  "schema_version": "security-interactive-vault-profile/v1",
+  "profile_id": "PROFILE.SECURITY.VAULT.INTERACTIVE.LOCAL.V1",
+  "capability_id": "CAP.SECURITY.VAULT.INTERACTIVE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SEC-002"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/security/dpapi.py",
+      "sha256": "785197ad2f7769ff5b7ed9946c6e449e62b858532c4f98d8532152574baa9a8e"
+    },
+    {
+      "path": "src/netverify/security/interactive_vault.py",
+      "sha256": "0d4b60228c6976fb1d6868edca47a81b77cba0b7388ea066b9a2c0469a6f540f"
+    },
+    {
+      "path": "src/netverify/security/__init__.py",
+      "sha256": "5c460e518734f73021605f6ea761ef83393d5e290a8f595380fb6f0f16b93913"
+    },
+    {
+      "path": "src/netverify/netconf/vault_resolver.py",
+      "sha256": "bb0d898f5bc9af450aa8ee9ef7fb6e4712d9d6a3677faf67524758766c5de2e6"
+    },
+    {
+      "path": "tests/test_dpapi.py",
+      "sha256": "2785fcebc225bbdd4367a9d722ac041d4e43b5024e2269dd4ed32174ca5e1c8a"
+    },
+    {
+      "path": "tests/test_interactive_vault.py",
+      "sha256": "7ab45f39934331343c11b4dd5d939d5928e48e1fc7c5214e4699c88776f0b455"
+    },
+    {
+      "path": "tests/test_interactive_vault_acceptance.py",
+      "sha256": "6e4d6df68dd27b3e44b03b7746f34e4d6108054476eafa86f0cd1ba8b836e724"
+    }
+  ],
+  "runtime_contract": [
+    "the vault header binds one absolute local vault root and vault identity to the effective Windows user SID",
+    "credential versions store only DPAPI CurrentUser-protected secret fields and bind SID, ID, kind, label, version, public metadata and field name as optional entropy",
+    "create, CAS rotation and deletion are append-only and every supplied or resolved SecretValue has explicit ownership and clearing semantics",
+    "NETCONF receives only a credential reference and resolves a typed one-attempt password or private-key credential through the vault"
+  ],
+  "mutation_contract": [
+    "different effective SID, wrong credential purpose, stale version, kind change, metadata mutation and protected-value mutation fail closed",
+    "a failed durable audit commit prevents the resolved secret from being returned",
+    "vault files, metadata, audits, exceptions and resolver representations contain zero plaintext canary bytes",
+    "an optional credential-backed second-local-user fixture uses LogonUserW impersonation and must be enabled for final AC-SEC-002 release acceptance"
+  ],
+  "release_claim": "Windows-local DPAPI CurrentUser interactive-vault implementation evidence for FR-SEC-002, including real same-user reopen and effective-SID mismatch rejection; this does not claim the credential-backed second-local-user acceptance while NETVERIFY_TEST_OTHER_LOCAL_USER/PASSWORD is unavailable"
+}

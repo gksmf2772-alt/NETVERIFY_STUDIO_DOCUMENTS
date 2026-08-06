@@ -1,0 +1,54 @@
+{
+  "schema_version": "snmp-notification-originator-profile/v1",
+  "profile_id": "PROFILE.SNMP.NOTIFICATION.ORIGINATOR.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SNMP.NOTIFY.ORIGINATOR",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SNM-015",
+    "FR-SNM-016"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/snmp/codec.py",
+      "sha256": "51dff4eecfc570e3373435a72811fda3b2355577a0d41f2dd8a17aa7dea30611"
+    },
+    {
+      "path": "src/netverify/snmp/v3.py",
+      "sha256": "68b3766887aa635fa7bfbee62300fdbeb088c84e5c13307ca2dbf434220a49cf"
+    },
+    {
+      "path": "src/netverify/snmp/notification_policy.py",
+      "sha256": "bae279487b1a8c72b72574f906dea1b72592943778af927b911206c11b9f848c"
+    },
+    {
+      "path": "src/netverify/snmp/notification.py",
+      "sha256": "c88528fc6f69bbe252a64831bba994a1f4d7b4f40f9f14a0d45bc89fa58fdd7e"
+    },
+    {
+      "path": "src/netverify/snmp/__init__.py",
+      "sha256": "353587c9e7b6527a8223a334edc9f0129eb6d5a57aaa52cb866634e69cab7af7"
+    },
+    {
+      "path": "tests/test_snmp_notification.py",
+      "sha256": "17373042329fa8898cc9578a93d24b6ef690228079660eaff295f6b3794eb1fb"
+    }
+  ],
+  "runtime_contract": [
+    "the originator sends SNMPv1, SNMPv2c or SNMPv3 Trap and Inform with explicit notification OID and typed varbinds",
+    "count, rate and seed produce bounded deterministic schedules and request identifiers",
+    "only Inform correlates a Response-PDU by request-id and records acknowledgement, sender RTT, timeout and retry attempts",
+    "Trap records no acknowledgement or RTT and never claims delivery",
+    "mandatory sysUpTime.0 and snmpTrapOID.0 varbinds are present for v2c and v3 notifications"
+  ],
+  "security_contract": [
+    "the destination is restricted to 127.0.0.1 in this profile",
+    "v1 and v2c sending requires a current Ed25519-signed LEGACY_PROTOCOL plus TEST_TRAFFIC policy with exact CIDR, secret policy ID, count, rate, lease and expiry",
+    "legacy safety preflight completes before the first UDP socket is created",
+    "v3 sends only HMAC-SHA-256-192 plus AES-128-CFB authPriv messages",
+    "community, passphrase and localized-key bytes are excluded from observations and errors"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local loopback originator acceptance only; independent implementation and physical-device interoperability remain pending"
+}

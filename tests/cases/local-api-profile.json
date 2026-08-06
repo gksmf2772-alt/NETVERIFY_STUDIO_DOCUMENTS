@@ -1,0 +1,87 @@
+{
+  "schema_version": "local-api-profile/v1",
+  "profile_id": "PROFILE.LOCAL.API.PROJECT.RUN.LOOPBACK.E1.V1",
+  "capability_id": "CAP.CORE.LOCAL.API",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-API-001",
+    "FR-API-002",
+    "FR-API-003",
+    "FR-API-004"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/api/auth.py",
+      "sha256": "b9bfe4aadd0528ba3ee9dba3a253039b4c61588bb5f0607f3a866e669fdaa9a1"
+    },
+    {
+      "path": "src/netverify/api/service_auth.py",
+      "sha256": "3d733184eb0b20f5d15ab036fe4366edaa2a828f524c92a882031732675184bc"
+    },
+    {
+      "path": "src/netverify/api/app.py",
+      "sha256": "1efa14a6494c92d2611ab338956220aaab69c6218bb0ddc6859bd3cb76a4d866"
+    },
+    {
+      "path": "src/netverify/api/server.py",
+      "sha256": "6147889d05be8b6a466dc63df09930f38853fe217dabcc8b132e0007875c1868"
+    },
+    {
+      "path": "src/netverify/api/runtime.py",
+      "sha256": "53e775a4eece2957eb16e7d3fd0a589d1b2f25cbb2de20912bc5d87e7905b541"
+    },
+    {
+      "path": "src/netverify/api/__init__.py",
+      "sha256": "aad57768aa410c397778595b8a00fea1329da8c0186bdfb33ac1809e0c2d0051"
+    },
+    {
+      "path": "src/netverify/engine/inventory_import_service.py",
+      "sha256": "ce27c1bd0cbefdaae9f4a67852485a22a963d4eed43944839a60970d51150a30"
+    },
+    {
+      "path": "src/netverify/engine/control_service.py",
+      "sha256": "736bc0d7c15456549427e61fa0d5623c61688bdf445f3926d220377045123585"
+    },
+    {
+      "path": "tests/test_local_api.py",
+      "sha256": "59235c88d12e2004edf06baa43e8e8e3808d7109e83df1ad234460dd04f04b2a"
+    },
+    {
+      "path": "tests/test_local_api_control.py",
+      "sha256": "c20aef6735c815adafe8e9022fd2495af59e33f1b5eed422c4ab7387cc34528c"
+    },
+    {
+      "path": "tests/test_api_runtime.py",
+      "sha256": "499e097d3f8b511885a6b2d36fb7528f305fd9dc8a20d61fd2c60e940e0d6053"
+    },
+    {
+      "path": "tests/test_api_websocket.py",
+      "sha256": "9b6289b8ac0de9f92815554b1ef55e74f8eba196b73d47c1a2c5a19fee39b63c"
+    }
+  ],
+  "runtime_contract": [
+    "the HTTP transport binds only to an IPv4 loopback literal under /v1",
+    "Project, Device, Endpoint, Run and Step create/get/list routes call Engine services",
+    "CSV/JSON inventory dry-run binds an input and preview hash and commit applies only an exact project-version CAS in one transaction",
+    "session and listener resources preserve owner, lease, readiness, state-version CAS and cursor pagination across lifecycle calls",
+    "Run approve, reject and cancel routes preserve the approval binding, policy hash, expiry, state CAS and resource-aware cancellation branch",
+    "Run manifest and evidence-verification routes expose the same immutable Run/Step snapshot as the live API",
+    "Run and Step transitions require If-Match and preserve repository compare-and-set semantics",
+    "all mutations require request and idempotency keys and exact retries return the original response after process and repository restart",
+    "list routes use scope-bound opaque authenticated cursors and reject limits above 200",
+    "mutation outcomes are linked to request IDs in a durable hash-chain audit",
+    "RFC 6455 event streams preserve control, error and assertion events while sampling only bulk events with an explicit dropped count",
+    "durable event queries and stable signed cursors restore stream state after disconnect"
+  ],
+  "security_contract": [
+    "interactive bootstrap tokens are process-bound, expire, and are retained only as digests",
+    "Service mode requires mutual TLS, clientAuth EKU, an exact certificate fingerprint and an Ed25519-signed loopback CIDR, method and path ACL",
+    "authentication executes before routing so failure does not disclose resource existence",
+    "request bodies are bounded to 1 MiB and errors contain no traceback or credential values",
+    "unexpected failures become a stable redaction-safe error envelope"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "CAP.CORE.LOCAL.API/default is locally complete for interactive and Service authentication, durable idempotency/audit/events, cursor/WebSocket recovery, inventory import, Run decisions and listener/session lifecycle; external deployment interoperability remains outside this loopback case"
+}

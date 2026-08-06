@@ -1,0 +1,96 @@
+{
+  "schema_version": "netconf-notification-profile/v1",
+  "profile_id": "PROFILE.NETCONF.NOTIFICATION.RFC5277.V1",
+  "capability_id": "CAP.NETCONF.NOTIFICATION.RFC5277",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-NCF-007"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/netconf/notifications.py",
+      "sha256": "b1abec4048fa72928c4ed10ca7a4d3395053ae69bac0bf025e7f0ccf8843aa1c"
+    },
+    {
+      "path": "src/netverify/netconf/session.py",
+      "sha256": "3a59f486e7a31d01e765d9d90c02d0f5e17a05e9fc0cf45b4fa09691345c175c"
+    },
+    {
+      "path": "src/netverify/netconf/read_requests.py",
+      "sha256": "b2d05d5b26e40b61c0a0df592de0399323564cabe3f2df5e338956e53766b756"
+    },
+    {
+      "path": "src/netverify/netconf/codec.py",
+      "sha256": "f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01"
+    },
+    {
+      "path": "src/netverify/netconf/__init__.py",
+      "sha256": "c1dd39ab42f4179977591487735b03157d1b596b98bfd1ca7262f45d1f0bb03b"
+    },
+    {
+      "path": "tests/test_netconf_notifications.py",
+      "sha256": "c93002f1ea707dbdc8f7441d84db3872bc0069a5c2c5b929c7c74143a4ba598e"
+    }
+  ],
+  "fixture_manifest": {
+    "path": "tests/fixtures/netconf/manifest.yaml",
+    "sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f"
+  },
+  "rfc5277_contract": {
+    "sections": [
+      "2.1.1 create-subscription",
+      "2.2.1 notification",
+      "2.3 terminating the subscription",
+      "3.1 capabilities exchange",
+      "3.2 event streams",
+      "3.3 replay",
+      "3.5 notification ordering",
+      "3.6 notification filtering",
+      "6 interleave capability"
+    ],
+    "required_capability": "urn:ietf:params:netconf:capability:notification:1.0",
+    "optional_capabilities": [
+      "urn:ietf:params:netconf:capability:xpath:1.0",
+      "urn:ietf:params:netconf:capability:interleave:1.0"
+    ],
+    "default_stream": "NETCONF",
+    "filters": [
+      "subtree",
+      "xpath"
+    ],
+    "replay_parameters": [
+      "startTime",
+      "stopTime"
+    ]
+  },
+  "request_limits": {
+    "max_request_bytes": 1048576,
+    "max_message_id_bytes": 256,
+    "max_stream_bytes": 256
+  },
+  "lifecycle_contract": [
+    "one pending or active subscription per NETCONF session",
+    "non-interleave sessions admit close-session only while a subscription is active",
+    "interleave capability admits other RPCs while a subscription is active",
+    "replayComplete opens the normal RPC window for a bounded replay even without interleave",
+    "notificationComplete ends a bounded subscription after replayComplete",
+    "invalid notification envelopes or marker order fail closed"
+  ],
+  "evidence_contract": [
+    "exact unframed notification XML is retained with SHA-256",
+    "exact stream discovery reply XML is retained with SHA-256",
+    "create-subscription request and reply are linked by SHA-256 without reply plaintext in the result",
+    "selected stream, per-stream replay support, inventory hash, filter kind, replay times and exact peer capability hash are recorded",
+    "request payload hash and live peer capability snapshot are rechecked before wire I/O"
+  ],
+  "security_contract": [
+    "UTF-8 and bounded XML request construction",
+    "DTD, entity, comment and processing-instruction rejection inherited from the shared filter and codec policy",
+    "NETCONF-qualified RFC 5277 filter type attributes",
+    "timezone-aware replay bounds checked before wire I/O",
+    "bounded notification queue and fail-closed invalid lifecycle handling"
+  ],
+  "network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local scripted-peer executable evidence only; physical DUT/oracle interoperability and RFC 8639 remain pending"
+}

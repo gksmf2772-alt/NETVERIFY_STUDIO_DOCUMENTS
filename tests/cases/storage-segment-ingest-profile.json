@@ -1,0 +1,88 @@
+{
+  "schema_version": "storage-segment-ingest-profile/v1",
+  "profile_id": "PROFILE.STORAGE.SEGMENT.INGEST.PARQUET.V1",
+  "capability_id": "CAP.STORE.INGEST.SEGMENT",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-DAT-002",
+    "FR-DAT-003",
+    "FR-DAT-005",
+    "FR-DAT-006",
+    "FR-DAT-007",
+    "FR-DAT-008",
+    "FR-DAT-009",
+    "FR-DAT-014"
+  ],
+  "source_bindings": [
+    {
+      "path": "pyproject.toml",
+      "sha256": "df917f936da261f14f4a18562506e11d97d86102509609acdf676893604a7719"
+    },
+    {
+      "path": "uv.lock",
+      "sha256": "3da056f4d9f87bc800b17a1b1c850c8f941c6d1b6ba5b6272882145f7fc52c26"
+    },
+    {
+      "path": "src/netverify/storage/segmented_ingest.py",
+      "sha256": "5e2e2573b1918ad6b8bbd86003bc26b462eaf25b273917a7d5d7fc006dc8c278"
+    },
+    {
+      "path": "src/netverify/storage/segment_writer.py",
+      "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+    },
+    {
+      "path": "src/netverify/storage/parquet_codec.py",
+      "sha256": "58222fa2e336617b8d5f40730c2f07694594d70887b20a0396abdb6e9ae6fc05"
+    },
+    {
+      "path": "tests/fixtures/segment_codec_fixture.py",
+      "sha256": "41f60e0a5a5f64255257ebb1bb144ba87df5781ee858aa5737c2fc38888f5911"
+    },
+    {
+      "path": "tests/fixtures/segment_writer_worker.py",
+      "sha256": "6c3c211bfa7c8eb98f75512dbc989c810885c93fac117b7622143eeb205a6a3e"
+    },
+    {
+      "path": "tests/test_segmented_ingest_core.py",
+      "sha256": "6392f5914e34e10e6ecc325654f2bd75b74fbbf13496e90dcc282c6dc3c4f019"
+    },
+    {
+      "path": "tests/test_segment_writer_core.py",
+      "sha256": "fc66daabc7c3ca7bf4039dbe91eb960b78474ecbbf9a18c96aec1251222a829f"
+    },
+    {
+      "path": "tests/test_segment_writer_process_recovery.py",
+      "sha256": "aca48d3fc21ff9789d82f96ff769deb7a250eef99e2bf25dcd57960341803cf1"
+    },
+    {
+      "path": "tests/test_parquet_segment.py",
+      "sha256": "79abee66ad951c671f5c47586ccc362279723b9ecf3e4743e9eb937c10dbc3f8"
+    },
+    {
+      "path": "tests/test_segment_ingest_acceptance.py",
+      "sha256": "a484c41e16af9bd88235ede60220281a6d7e04fde8e81cec2be4450fa16ee287"
+    }
+  ],
+  "runtime_contract": [
+    "PyArrow 25.0.0 writes immutable ZSTD Parquet 2.6 files with the exact netverify-observation/v2 common bulk columns, canonical JSON payload and required footer row/schema/time statistics",
+    "one OS-locked storage writer journals PREPARING metadata before writing a bounded .partial file and orders fsync, footer/readback verification, SHA-256, atomic rename and one SQLite segment/artifact COMMITTED transaction",
+    "the SQLite segment catalog enables WAL, foreign keys and busy timeout and indexes protocol, UTC date/hour partition, schema, row and byte counts, min/max time, content and semantic hashes, run, worker generation and every event primary key",
+    "memory and durable-spill ingress queues have hard item and byte bounds and report policy, current depth, high-water, accepted, spill, recovery and drop counters",
+    "DuckDB 1.5.5 receives no caller SQL and selects only catalog-COMMITTED Parquet files whose exact size, SHA-256, codec and footer were revalidated"
+  ],
+  "recovery_contract": [
+    "startup resumes a valid prepared .partial or post-rename final file and marks a prepared missing file INCOMPLETE",
+    "invalid partial, unreferenced orphan and corrupt committed files are atomically moved to quarantine while missing file or artifact index state makes completeness INCONCLUSIVE",
+    "actual Windows Job termination at prepare, temp write, footer verification, atomic rename and catalog commit boundaries leaves zero live descendants and recovery produces no duplicate or lost committed canonical row"
+  ],
+  "migration_contract": [
+    "the M1 SQLite BulkObservation source, PyArrow readback and generated DuckDB query are normalized through the same canonical row serialization",
+    "M3 opens only when all three sources have the exact schema version, row count, sorted primary-key set and digest, primary-key digest and semantic digest"
+  ],
+  "mutation_contract": [
+    "noncanonical payload JSON, mixed schema or context, duplicate primary key, queue overflow, spill mutation and a second writer fail closed before a false COMMITTED result",
+    "truncated Parquet footer, missing statistics, wrong schema, non-ZSTD column, invalid partial, committed hash mutation, uncommitted DuckDB selection and catalog/file mismatch fail closed",
+    "automatic Hive partition discovery is disabled so protocol=flow directory names cannot overwrite the file's canonical protocol column"
+  ],
+  "release_claim": "Windows-local CAP.STORE.INGEST.SEGMENT implementation for FR-DAT-002/003/005/006/007/008/009/014 with real PyArrow ZSTD Parquet, SQLite metadata journal, bounded queue, crash recovery, generated catalog-bound DuckDB parity and actual five-boundary Job process-kill evidence; performance/soak, retention and independent external Parquet readers remain separate validation or capabilities"
+}

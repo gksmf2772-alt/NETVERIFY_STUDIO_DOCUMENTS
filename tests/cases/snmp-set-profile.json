@@ -1,0 +1,62 @@
+{
+  "schema_version": "snmp-set-profile/v1",
+  "profile_id": "PROFILE.SNMP.SET.SAFE.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SNMP.MANAGER.UDP",
+  "action_profile_id": "default",
+  "verifies": [],
+  "source_bindings": [
+    {
+      "path": "src/netverify/snmp/set_policy.py",
+      "sha256": "a6c56f57016002dc6a0bda37f42817d70932431c1ac463fb75dab9271a407b65"
+    },
+    {
+      "path": "src/netverify/snmp/set_executor.py",
+      "sha256": "8522c79521070399593df70b306714ab98071acd3314552b53b4a6a1ac602762"
+    },
+    {
+      "path": "src/netverify/snmp/manager.py",
+      "sha256": "8e7f0e14753e841069c28aba45b5f8d9bc5daed5b334f2e7ae86b8260193ead8"
+    },
+    {
+      "path": "src/netverify/snmp/mock_agent.py",
+      "sha256": "c11532b19a71c3ba8c55d9f73470d02c5daf27cd79a6d5da1897584ecc3fff0b"
+    },
+    {
+      "path": "src/netverify/snmp/v3_manager.py",
+      "sha256": "2df30eeaf4577fd8519e89a8c29332d72dbcd595bae3d5de9f2233ea55e38748"
+    },
+    {
+      "path": "src/netverify/snmp/v3_agent.py",
+      "sha256": "6e417c41dbc35a1e640052e7ff1c40662681462146e12a3c9e98604970a26a0b"
+    },
+    {
+      "path": "src/netverify/snmp/__init__.py",
+      "sha256": "353587c9e7b6527a8223a334edc9f0129eb6d5a57aaa52cb866634e69cab7af7"
+    },
+    {
+      "path": "tests/test_snmp_set.py",
+      "sha256": "7e54c36a8affb30aaa3d4e76e87096bdba654ff540561c50e085de56a9896611"
+    }
+  ],
+  "runtime_contract": [
+    "one exact plan hash binds target, OID, type, value, impact plan and recovery plan",
+    "approval must be current, hash-bound, rollback-approved and no-auto-retry",
+    "v1/v2c SET additionally requires a current Ed25519-signed lab CIDR, version and secret policy",
+    "each execution performs exact before GET, one primary SET attempt and exact after GET",
+    "SET timeout is never retried and exact desired readback is recorded as applied with response lost",
+    "unchanged state after agent error is not rolled back",
+    "partial or unexpected post-check triggers one approved exact before-state rollback and verification",
+    "v1, v2c and v3 use the same fail-closed executor"
+  ],
+  "security_contract": [
+    "target, approval, allowlist and signed legacy policy fail before first wire mutation",
+    "OID, BER tag and canonical raw value SHA-256 must all match the allowlist",
+    "legacy policy signature verification uses a configured Ed25519 organization public key",
+    "community and USM secrets remain outside plan, approval, result and observation serialization",
+    "the public manager API exposes no unrestricted SET method; executor-only methods remain package-internal"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": "reversible loopback mock scalar only",
+  "release_claim": "local reversible SET safety base only; independent wire fixture, external device interoperability, durable approval/audit ledger, Counter32/64 wrap and table-index fixtures remain pending"
+}

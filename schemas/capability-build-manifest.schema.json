@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://netverify.local/schemas/capability-build-manifest.schema.json",
+  "title": "NetVerify Studio build capability manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "schema",
+    "traceability",
+    "protocol_baseline",
+    "build_id",
+    "gate_documents",
+    "capability_profiles"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "schema": { "$ref": "#/$defs/binding" },
+    "traceability": { "$ref": "#/$defs/binding" },
+    "protocol_baseline": { "$ref": "#/$defs/binding" },
+    "build_id": { "type": "string", "minLength": 1 },
+    "gate_documents": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/binding" }
+    },
+    "capability_profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/capabilityProfile" }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "resultKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "acceptance_id", "profile_hash", "build_id"],
+      "properties": {
+        "case_id": { "type": "string", "pattern": "^CASE-[A-Z0-9_.-]+$" },
+        "acceptance_id": { "type": "string", "pattern": "^AC-[A-Z]+-[0-9]{3}$" },
+        "profile_hash": { "$ref": "#/$defs/sha256" },
+        "build_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "capabilityProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capability_id",
+        "role",
+        "target_release",
+        "action_profile_id",
+        "support_verdict",
+        "evidence_profile",
+        "result_keys",
+        "code_bindings",
+        "test_bindings",
+        "doc_bindings",
+        "ui_commands",
+        "lab_opt_in",
+        "warning"
+      ],
+      "properties": {
+        "capability_id": { "type": "string", "pattern": "^CAP\\.[A-Z0-9_.]+$" },
+        "role": { "type": "string", "minLength": 1 },
+        "target_release": {
+          "enum": ["E1-PROTOTYPE", "V0.5-INTERNAL", "V1.0", "POST-V1"]
+        },
+        "action_profile_id": { "type": "string", "minLength": 1 },
+        "support_verdict": {
+          "enum": [
+            "planned",
+            "implemented",
+            "interop-verified",
+            "experimental",
+            "unsupported"
+          ]
+        },
+        "evidence_profile": {
+          "oneOf": [
+            { "$ref": "#/$defs/binding" },
+            { "type": "null" }
+          ]
+        },
+        "result_keys": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/resultKey" }
+        },
+        "code_bindings": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/binding" }
+        },
+        "test_bindings": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/binding" }
+        },
+        "doc_bindings": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/binding" }
+        },
+        "ui_commands": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "lab_opt_in": { "type": "boolean" },
+        "warning": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -11,8 +11,21 @@ requires-python = ">=3.12,<3.13"
 license = { text = "Proprietary" }
 authors = [{ name = "NetVerify Studio" }]
 dependencies = [
-    "cryptography==46.0.3",
+    "asyncssh==2.24.0",
+    "cryptography==48.0.1",
+    "duckdb==1.5.5",
+    "pyarrow==25.0.0",
+    "pyside6==6.10.1",
+    "pyyaml==6.0.3",
 ]
+
+[project.scripts]
+nvs = "netverify.cli:main"
+nvs-bundle = "netverify.platform_runtime.bundle_cli:main"
+nvs-engine = "netverify.platform_runtime.processes:engine_main"
+nvs-storage = "netverify.platform_runtime.processes:storage_main"
+nvs-ui = "netverify.ui:main"
+nvs-worker = "netverify.platform_runtime.processes:worker_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -28,3 +41,8 @@ select = ["E", "F", "I", "B", "UP", "RUF"]
 quote-style = "double"
 indent-style = "space"
 line-ending = "lf"
+
+[dependency-groups]
+dev = [
+    "pyinstaller==6.21.0",
+]

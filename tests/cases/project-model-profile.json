@@ -1,0 +1,40 @@
+{
+  "schema_version": "project-model-profile/v1",
+  "profile_id": "PROFILE.CORE.PROJECT.MODEL.LOCAL.V1",
+  "capability_id": "CAP.CORE.PROJECT.MODEL",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-COM-001",
+    "FR-COM-002"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/storage/repository.py",
+      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+    },
+    {
+      "path": "src/netverify/engine/project_device_service.py",
+      "sha256": "46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8"
+    },
+    {
+      "path": "src/netverify/api/app.py",
+      "sha256": "1efa14a6494c92d2611ab338956220aaab69c6218bb0ddc6859bd3cb76a4d866"
+    },
+    {
+      "path": "tests/test_project_model_acceptance.py",
+      "sha256": "b42c0b5022309b399a24280129065cfaf1070620ec193767f90b2a163a4c73d5"
+    }
+  ],
+  "runtime_contract": [
+    "Project UUIDv7 identity, Unicode name, owner, timezone, ordered tags, safety policy, retention policy, schema version and state version persist in canonical JSON form",
+    "Device UUIDv7 identity, Project linkage, name, management host, resolved-IP snapshot, vendor, product, OS, release, CLI mode and ordered tags persist without null substitution",
+    "the Device retains an exact Endpoint linkage and the authenticated Local API returns the same canonical nested inventory before close and after SQLite reopen",
+    "individual Project, Device and Endpoint GET routes after reopen are byte-equivalent under canonical JSON serialization to their creation responses"
+  ],
+  "security_contract": [
+    "all API creation and read requests use the process-bound bootstrap credential and mutation commands use independent idempotency and request IDs",
+    "the case uses a real IPv4 loopback HTTP server and local temporary SQLite only; it opens no external listener, credential store or device connection",
+    "repository access remains behind ProjectDeviceService and API boundaries with no direct SQLite connection exposed to the test client"
+  ],
+  "release_claim": "Authenticated loopback create-close-reopen-API canonical Project and Device model acceptance for both CAP.CORE.PROJECT.MODEL requirements"
+}

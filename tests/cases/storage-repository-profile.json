@@ -1,0 +1,41 @@
+{
+  "schema_version": "storage-repository-profile/v1",
+  "profile_id": "PROFILE.STORAGE.REPOSITORY.SQLITE.E1.V1",
+  "capability_id": "CAP.STORE.REPOSITORY.ABSTRACTION",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-DAT-001"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/storage/repository.py",
+      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+    },
+    {
+      "path": "src/netverify/storage/__init__.py",
+      "sha256": "a8e46770dd50196488f3a4eb12e8ef5e0ea5ea1089d7f17776a8003d390a6bbb"
+    },
+    {
+      "path": "tests/test_storage_repository.py",
+      "sha256": "81c5341484281ff6fd5899d0b407be62f14e2df68da68ef6e44f45ad8ee1eace"
+    }
+  ],
+  "runtime_contract": [
+    "Repository owns project, device and endpoint metadata access",
+    "BulkObservationStore owns replaceable low-rate observation access",
+    "UUIDv7 identities and canonical JSON are validated before mutation",
+    "batch observation append is atomic",
+    "bounded cursor pagination survives close and reopen",
+    "API commands, audit hash chains and sequenced event records survive close and reopen"
+  ],
+  "security_contract": [
+    "absolute local filesystem paths only",
+    "foreign keys enabled and stable redaction-safe repository errors",
+    "SQLite connection remains private to the implementation",
+    "no credential plaintext or direct UI/worker database surface"
+  ],
+  "sqlite_schema_version": 9,
+  "network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local E1 SQLite repository boundary only; Parquet, DuckDB, retention, crash recovery and V1 hybrid-storage acceptance remain pending"
+}

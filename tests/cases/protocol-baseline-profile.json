@@ -1,0 +1,50 @@
+{
+  "schema_version": "protocol-baseline-profile/v1",
+  "profile_id": "PROFILE.CORE.PROTOCOL.BASELINE.LOCAL.V1",
+  "capability_id": "CAP.CORE.PROTOCOL.BASELINE",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-TRC-002"
+  ],
+  "source_bindings": [
+    {
+      "path": "tools/protocol_baseline.py",
+      "sha256": "ec6d1da46d198126c572fd1f0efacda63660493392eacf5ffe481e2f8860b31a"
+    },
+    {
+      "path": "schemas/protocol-baseline.schema.json",
+      "sha256": "d3ebc1f420ea6de73a7dfa5d346fc770ea0b7e6c270bfeb7664bb21249308edf"
+    },
+    {
+      "path": "docs/protocol-baseline.yaml",
+      "sha256": "b2b47deaa2c14a7dcc4ebeb23bca1900084d77a07a7c5230acefd455a5f59ee7"
+    },
+    {
+      "path": "tools/capability_manifest.py",
+      "sha256": "4721f28e34375ef7375012549f1d21d491bb837577ef3150d7f688b546035898"
+    },
+    {
+      "path": "schemas/capability-build-manifest.schema.json",
+      "sha256": "0deacb59c491065e670487be4360b29741a5728f4eab1ae39452092e69085f4d"
+    },
+    {
+      "path": "tests/test_protocol_baseline.py",
+      "sha256": "b6099df5a9e215f5c2e2c6632307f5e19325de23a66a9b9df893bb11b1c31113"
+    },
+    {
+      "path": "tests/test_protocol_baseline_acceptance.py",
+      "sha256": "aab8a9d183b6087820ad67c34a07ec268c6e0c6c2e24e2b215aaacee4228212b"
+    }
+  ],
+  "runtime_contract": [
+    "the O-02 baseline exactly binds its schema, normative RFC content, public errata snapshots, applicable clauses, fixture corpora and independent oracle source snapshots",
+    "owner approval is valid only when the record, fixture set and oracle set are approved and the approval hash binds every decision input",
+    "every capability connected to a pending or non-interoperable O-02 record is emitted as unsupported in the build capability manifest and exposes no UI command"
+  ],
+  "mutation_contract": [
+    "removing any required root, document, errata, record, fixture, oracle or owner field fails closed",
+    "changing document content, applicable clauses, fixture hashes or oracle commits changes the owner approval hash",
+    "promoting an unapproved connected capability or using a non-interoperable support marker fails closed"
+  ],
+  "release_claim": "local deterministic O-02 structure, approval-chain and unsupported-propagation gate for FR-TRC-002; both NETCONF records remain pending/unsupported until independent interoperability and project-owner approval are supplied"
+}

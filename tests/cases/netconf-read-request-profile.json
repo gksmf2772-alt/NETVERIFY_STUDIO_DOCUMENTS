@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "PROFILE.NETCONF.READ.REQUEST.V1",
+  "requirement_id": "FR-NCF-003",
+  "capability_id": "CAP.NETCONF.CLIENT.READ",
+  "action_profile_id": "default",
+  "source_bindings": [
+    {
+      "path": "src/netverify/netconf/read_requests.py",
+      "sha256": "b2d05d5b26e40b61c0a0df592de0399323564cabe3f2df5e338956e53766b756"
+    },
+    {
+      "path": "src/netverify/netconf/session.py",
+      "sha256": "3a59f486e7a31d01e765d9d90c02d0f5e17a05e9fc0cf45b4fa09691345c175c"
+    },
+    {
+      "path": "src/netverify/netconf/codec.py",
+      "sha256": "f11a948d650689520af3fd5925359d8486515aef97a023b6c6a14dd9aa1caf01"
+    },
+    {
+      "path": "src/netverify/netconf/__init__.py",
+      "sha256": "c1dd39ab42f4179977591487735b03157d1b596b98bfd1ca7262f45d1f0bb03b"
+    },
+    {
+      "path": "tests/test_netconf_read_requests.py",
+      "sha256": "aba7073e2cd9ef454675ffc59477b7245e0fe60471062be53261363476301803"
+    }
+  ],
+  "fixture_manifest": {
+    "path": "tests/fixtures/netconf/manifest.yaml",
+    "sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f"
+  },
+  "rfc6241_sections": [
+    "4.1",
+    "6",
+    "7.1",
+    "7.7",
+    "7.8",
+    "8.3",
+    "8.7",
+    "8.9"
+  ],
+  "request_limits": {
+    "max_request_bytes": 1048576,
+    "max_message_id_bytes": 256,
+    "max_subtree_bytes": 524288,
+    "max_subtree_nodes": 10000,
+    "max_subtree_depth": 64,
+    "max_attributes_per_node": 64,
+    "max_text_bytes": 262144,
+    "max_xpath_bytes": 4096,
+    "max_xpath_namespaces": 64,
+    "max_namespace_uri_bytes": 2048
+  },
+  "operations": [
+    "get",
+    "get-config",
+    "close-session"
+  ],
+  "datastore_admission": {
+    "running": "base",
+    "candidate": "urn:ietf:params:netconf:capability:candidate:1.0",
+    "startup": "urn:ietf:params:netconf:capability:startup:1.0"
+  },
+  "capability_gates": {
+    "xpath": "urn:ietf:params:netconf:capability:xpath:1.0"
+  },
+  "filter_contract": {
+    "subtree": "validated self-contained XML fragment; empty filter is explicit and distinct from no filter",
+    "xpath": "empty filter element with required select attribute and sorted explicit prefix bindings"
+  },
+  "security_contract": [
+    "caller-supplied bounded message-id",
+    "UTF-8 only",
+    "DTD and entity declarations forbidden",
+    "comments and processing instructions forbidden",
+    "bounded request, subtree, XPath, namespace, node, depth, attribute and text inputs",
+    "capability rejection before session write"
+  ],
+  "network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local executable evidence only; device/oracle interop and FR-NCF-006 remain pending"
+}

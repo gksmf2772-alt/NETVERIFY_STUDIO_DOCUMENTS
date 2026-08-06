@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "PROFILE.NETCONF.CODEC.DEFAULT",
+  "capability_id": "CAP.NETCONF.CLIENT.READ",
+  "action_profile_id": "default",
+  "limits": {
+    "max_message_bytes": 4194304,
+    "max_chunk_bytes": 1048576,
+    "max_buffer_bytes": 8388608,
+    "max_nodes": 100000,
+    "max_depth": 128,
+    "max_attributes_per_node": 128,
+    "max_text_bytes": 2097152,
+    "outbound_chunk_bytes": 4096
+  },
+  "fixture_manifest": {
+    "path": "tests/fixtures/netconf/manifest.yaml",
+    "sha256": "a4108c93f89b0610dcb7d6597383f5f5803b65d36042fa89a097e77ceb93e59f"
+  },
+  "assertions": [
+    "hello-always-eom",
+    "base11-switch-after-both-hellos",
+    "fragmented-and-merged-input",
+    "pipelined-message-id-order",
+    "incomplete-xml-not-published",
+    "utf8-only-before-dtd-scan",
+    "dtd-and-entity-forbidden",
+    "bounded-node-depth-attribute-text"
+  ],
+  "network_side_effects": false
+}

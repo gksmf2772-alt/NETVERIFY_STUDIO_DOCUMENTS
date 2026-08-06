@@ -1,0 +1,53 @@
+{
+  "schema_version": "syslog-tls-profile/v1",
+  "profile_id": "PROFILE.SYSLOG.TLS.MTLS.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SYSLOG.COLLECTOR.TLS",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SYS-008",
+    "FR-SYS-009"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/syslog/framing.py",
+      "sha256": "f6c069c207ab97d8edffc9357a1c5b080723e5feb34672906a58ab3e71a66c16"
+    },
+    {
+      "path": "src/netverify/syslog/tcp.py",
+      "sha256": "56f434d8e2476ea2a0d276adc388bd83ad5306f988e79cd830f2aabd034014c7"
+    },
+    {
+      "path": "src/netverify/syslog/tls.py",
+      "sha256": "a8f9bc0b44a471fd6d12acdaf724d66c82adeeb94e718860d3f48ccc4476c9d3"
+    },
+    {
+      "path": "src/netverify/syslog/ingest.py",
+      "sha256": "393ed27101819b3128735d4f8ec7f4a2d0622fe535966b80f59daa6635a4e1fc"
+    },
+    {
+      "path": "src/netverify/syslog/__init__.py",
+      "sha256": "594867e101922d1a5ed74eeae5495a31287876ad6ccb58eab32ed3bb9ce0297b"
+    },
+    {
+      "path": "tests/test_syslog_tls.py",
+      "sha256": "54f3e9fe395b67a1820c1282633f32059d3af43188d1456cccc342563cb23fb2"
+    }
+  ],
+  "runtime_contract": [
+    "TLS profile hash binds trust store, server certificate, expected client identity, client-auth, EKU, version and cipher allowlist",
+    "TLS 1.2 mutual authentication precedes Syslog framing and parser ingestion",
+    "client DNS identity is exact subjectAltName data and required clientAuth EKU is present",
+    "expired, untrusted, identity-mismatched, wrong-EKU and cipher-mismatched peers produce no observation",
+    "successful observations store version, cipher, peer certificate hash, profile hash and negotiated-context hash"
+  ],
+  "security_contract": [
+    "Python ssl performs chain, validity and server identity verification using configured trust",
+    "cryptography parses the authenticated peer certificate for exact SAN and EKU policy",
+    "private key bytes, certificate plaintext and peer identity are not serialized into observations",
+    "listener bind is restricted to 127.0.0.1 and client authentication is mandatory"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local generated-PKI mTLS evidence only; organization PKI and external sender interoperability remain pending"
+}

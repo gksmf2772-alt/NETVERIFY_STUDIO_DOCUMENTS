@@ -1,0 +1,49 @@
+{
+  "schema_version": "command-cli-profile/v1",
+  "profile_id": "PROFILE.CORE.COMMAND.CLI.LOCAL.V1",
+  "capability_id": "CAP.CORE.COMMAND.CLI",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-API-005"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/cli/app.py",
+      "sha256": "a618c15e173779707086f60553181b1d088f14484ffd68f6af922575231c7105"
+    },
+    {
+      "path": "src/netverify/cli/client.py",
+      "sha256": "3d6ef35c0eb4529adc541872072c881c0f737ee639ab6314e6d4cb6ca86fe0f2"
+    },
+    {
+      "path": "src/netverify/cli/__init__.py",
+      "sha256": "5dd1c83a25960bb97c115def7f3e1256daf4cfdd43311b54d9ba583d0d8e0717"
+    },
+    {
+      "path": "src/netverify/cli/__main__.py",
+      "sha256": "a67c172046323b0efcafe92cb83abc266d5dd4bc931d9312cde1b7bed50643db"
+    },
+    {
+      "path": "pyproject.toml",
+      "sha256": "df917f936da261f14f4a18562506e11d97d86102509609acdf676893604a7719"
+    },
+    {
+      "path": "tests/test_command_cli_acceptance.py",
+      "sha256": "0baa228c1479955727cc4ba42b51c3f8ce7f6697adb61b1583fbe6df2de2f58c"
+    }
+  ],
+  "runtime_contract": [
+    "the nvs entry point exposes engine health, capability list, project list, scenario validate, preflight, run create/wait/status/cancel, listener start/stop, bundle export and service status commands",
+    "every request carries a request ID and every POST carries a linked idempotency key while cancel and listener transitions first fetch and then send the exact state-version CAS",
+    "run verdicts map to exit codes 0 PASS, 1 FAIL, 2 ERROR, 4 cancelled or aborted, 5 approval waiting and 6 inconclusive while usage or configuration maps to 3",
+    "successful canonical JSON is written only to stdout and usage, API or transport errors only to stderr",
+    "pause, resume, general result comparison and export formats other than bundle are absent"
+  ],
+  "security_contract": [
+    "the command package imports no repository, vault, protocol adapter or Local API server implementation and opens only the configured API HTTP connection",
+    "the API origin is restricted to an exact IPv4 loopback literal and the bootstrap token is accepted only through an inherited descriptor or standard-input pipe, never argv or a plaintext token environment variable",
+    "the bootstrap token is absent from stdout, stderr and structured error output",
+    "scenario input is bounded to one MiB UTF-8 and API responses are bounded to one MiB canonical JSON"
+  ],
+  "release_claim": "Windows-local API-only command surface, protected inherited authentication, exact request/CAS and exit-code parity acceptance for FR-API-005"
+}

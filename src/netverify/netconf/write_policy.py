@@ -21,11 +21,9 @@ _MAX_CONFIRMED_TIMEOUT_SECONDS = 600
 
 
 class NetconfWritePath(str, Enum):
-    """Supported and explicitly blocked write paths."""
+    """The only write path exposed by the V1 public API."""
 
     CANDIDATE_CONFIRMED = "candidate.confirmed"
-    CANDIDATE_REGULAR = "candidate.regular"
-    WRITABLE_RUNNING = "running.watchdog"
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +34,22 @@ class NetconfCapabilities:
     confirmed_commit: bool
     cancel_commit: bool
     validate: bool = False
+    rollback_on_error: bool = False
     writable_running: bool = False
+
+    def __post_init__(self) -> None:
+        if any(
+            not isinstance(value, bool)
+            for value in (
+                self.candidate,
+                self.confirmed_commit,
+                self.cancel_commit,
+                self.validate,
+                self.rollback_on_error,
+                self.writable_running,
+            )
+        ):
+            raise TypeError("NETCONF capability flags must be booleans")
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,11 +86,21 @@ class NetconfWritePlan:
 
     path: NetconfWritePath
     target_device_id: str
+    capabilities: NetconfCapabilities
     safety_classes: frozenset[SafetyClass]
     operation_sequence: tuple[str, ...]
     failure_cleanup_sequence: tuple[str, ...]
     confirmed_timeout_seconds: int
     execution_context_hash: str
+    persist_id: str
+    schema_hash: str
+    fixture_hash: str
+    before_snapshot_hash: str
+    scenario_hash: str
+    parameter_hash: str
+    inventory_hash: str
+    policy_hash: str
+    approval_expires_at: datetime
     required_evidence: tuple[str, ...]
 
 
@@ -99,21 +122,7 @@ def _is_aware(value: datetime) -> bool:
     return value.tzinfo is not None and value.utcoffset() is not None
 
 
-def calculate_write_context_hash(request: NetconfWriteRequest) -> str:
-    """Bind approval to every write input controlled by the current slice."""
-
-    payload = {
-        "before_snapshot_hash": request.before_snapshot_hash,
-        "confirmed_timeout_seconds": request.confirmed_timeout_seconds,
-        "fixture_hash": request.fixture_hash,
-        "inventory_hash": request.inventory_hash,
-        "parameter_hash": request.parameter_hash,
-        "path": request.path.value,
-        "policy_hash": request.policy_hash,
-        "scenario_hash": request.scenario_hash,
-        "schema_hash": request.schema_hash,
-        "target_device_id": request.target_device_id,
-    }
+def _hash_write_context(payload: dict[str, object]) -> str:
     canonical = json.dumps(
         payload,
         ensure_ascii=False,
@@ -121,6 +130,44 @@ def calculate_write_context_hash(request: NetconfWriteRequest) -> str:
         sort_keys=True,
     ).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
+
+
+def calculate_write_context_hash(request: NetconfWriteRequest) -> str:
+    """Bind approval to every write input controlled by the current slice."""
+
+    return _hash_write_context(
+        {
+            "before_snapshot_hash": request.before_snapshot_hash,
+            "confirmed_timeout_seconds": request.confirmed_timeout_seconds,
+            "fixture_hash": request.fixture_hash,
+            "inventory_hash": request.inventory_hash,
+            "parameter_hash": request.parameter_hash,
+            "path": request.path.value,
+            "policy_hash": request.policy_hash,
+            "scenario_hash": request.scenario_hash,
+            "schema_hash": request.schema_hash,
+            "target_device_id": request.target_device_id,
+        }
+    )
+
+
+def calculate_write_plan_context_hash(plan: NetconfWritePlan) -> str:
+    """Recompute the approval context retained by an immutable execution plan."""
+
+    return _hash_write_context(
+        {
+            "before_snapshot_hash": plan.before_snapshot_hash,
+            "confirmed_timeout_seconds": plan.confirmed_timeout_seconds,
+            "fixture_hash": plan.fixture_hash,
+            "inventory_hash": plan.inventory_hash,
+            "parameter_hash": plan.parameter_hash,
+            "path": plan.path.value,
+            "policy_hash": plan.policy_hash,
+            "scenario_hash": plan.scenario_hash,
+            "schema_hash": plan.schema_hash,
+            "target_device_id": plan.target_device_id,
+        }
+    )
 
 
 def build_write_plan(
@@ -247,6 +294,14 @@ def build_write_plan(
     if issues:
         raise NetconfWriteRejected(tuple(issues))
 
+    assert request.schema_hash is not None
+    assert request.fixture_hash is not None
+    assert request.before_snapshot_hash is not None
+    assert request.scenario_hash is not None
+    assert request.parameter_hash is not None
+    assert request.inventory_hash is not None
+    assert request.policy_hash is not None
+    assert request.approval_expires_at is not None
     operations = ["lock(candidate)", "edit-config(candidate)"]
     if capabilities.validate:
         operations.append("validate(candidate)")
@@ -262,6 +317,7 @@ def build_write_plan(
     return NetconfWritePlan(
         path=request.path,
         target_device_id=request.target_device_id,
+        capabilities=capabilities,
         safety_classes=frozenset({SafetyClass.CONFIGURATION_CHANGE}),
         operation_sequence=tuple(operations),
         failure_cleanup_sequence=(
@@ -271,6 +327,15 @@ def build_write_plan(
         ),
         confirmed_timeout_seconds=request.confirmed_timeout_seconds,
         execution_context_hash=execution_context_hash,
+        persist_id=f"netverify-{execution_context_hash[:32]}",
+        schema_hash=request.schema_hash,
+        fixture_hash=request.fixture_hash,
+        before_snapshot_hash=request.before_snapshot_hash,
+        scenario_hash=request.scenario_hash,
+        parameter_hash=request.parameter_hash,
+        inventory_hash=request.inventory_hash,
+        policy_hash=request.policy_hash,
+        approval_expires_at=request.approval_expires_at,
         required_evidence=(
             "server-capabilities",
             "schema-hash",

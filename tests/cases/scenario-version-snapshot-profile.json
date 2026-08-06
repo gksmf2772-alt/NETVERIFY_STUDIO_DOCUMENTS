@@ -1,0 +1,39 @@
+{
+  "schema_version": "scenario-version-snapshot-profile/v1",
+  "profile_id": "PROFILE.SCENARIO.VERSION.SNAPSHOT.LOCAL.V1",
+  "capability_id": "CAP.SCENARIO.VERSION.SNAPSHOT",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-SCN-011"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/scenario/version_snapshot.py",
+      "sha256": "d8e0897cb3c26394f1911d5d1e321108fbce0c67053cddee48c32147b7d18379"
+    },
+    {
+      "path": "src/netverify/scenario/runner.py",
+      "sha256": "1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+    },
+    {
+      "path": "src/netverify/evidence/run_manifest.py",
+      "sha256": "c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+    },
+    {
+      "path": "tests/test_scenario_version_snapshot.py",
+      "sha256": "ff0886a05f1294aa9b9f4d2c6a089d4d103e3f5e2285ea5e0e03383ac46dc617"
+    }
+  ],
+  "runtime_contract": [
+    "each save persists an immutable canonical Scenario content and SHA-256 version",
+    "Run entry detaches parameter, inventory and effective-config snapshots from caller-owned mutable mappings",
+    "the action plan hash binds compiled steps, immutable Scenario version, seed and all three input hashes",
+    "identical deterministic inputs reproduce action plan and oracle hashes while Run timestamps and responses remain separate evidence"
+  ],
+  "security_contract": [
+    "stored Scenario content is matched to the compiled canonical source before Run creation",
+    "snapshot hashes exclude live timestamps and adapter responses and contain no credential material",
+    "the case uses fake adapters and temporary SQLite with no socket, process, credential or device side effect"
+  ],
+  "release_claim": "local immutable Scenario version and Run snapshot evidence for FR-SCN-011"
+}

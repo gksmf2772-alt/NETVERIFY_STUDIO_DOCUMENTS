@@ -1,0 +1,46 @@
+{
+  "schema_version": "storage-workspace-local-profile/v1",
+  "profile_id": "PROFILE.STORAGE.WORKSPACE.LOCAL.WINDOWS.V1",
+  "capability_id": "CAP.STORE.WORKSPACE.LOCAL",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-DAT-011",
+    "FR-DAT-012"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/storage/workspace_policy.py",
+      "sha256": "e2f823cdac586df68e6f667fdf6783c590e976b5d6f69843ed2896dcd5b3874b"
+    },
+    {
+      "path": "src/netverify/storage/segment_writer.py",
+      "sha256": "fa97b903e8c5c76dd51dc1138da9b2c0d5b0d24697c56d2d87ced20ec5a51b4a"
+    },
+    {
+      "path": "tests/test_workspace_policy.py",
+      "sha256": "04d9cefb00113fcff2c661c4e673d32772b4b9aae0c078379c99a65d40a88adf"
+    },
+    {
+      "path": "tests/test_workspace_policy_acceptance.py",
+      "sha256": "34290901ce56b18ccf511462036e06c048dec35ab98d2556e3bcda50f7a9c87b"
+    }
+  ],
+  "runtime_contract": [
+    "workspace paths are absolute DOS paths and UNC plus Win32 device namespace paths fail before any filesystem mutation",
+    "GetVolumePathNameW and GetDriveTypeW must identify DRIVE_FIXED while GetVolumeInformationW must report writable NTFS or ReFS",
+    "GetFileAttributesW checks every existing path component through the volume root and any reparse, offline, recall, pinned or unpinned state fails closed",
+    "SHGetKnownFolderPath resolves the current-user Documents location and a workspace beneath it is rejected when redirected or when redirection status is unknown",
+    "OneDrive environment and per-user account registry roots are rejected even if current path attributes are locally hydrated"
+  ],
+  "open_create_contract": [
+    "existing local fixed workspaces open without product mutation and missing workspace creation is locality-checked before mkdir then fully revalidated",
+    "SegmentCatalog validates the parent workspace before SQLite connect and SegmentedIngestWriter validates before creating or acquiring its writer lease",
+    "the specified default root is LOCALAPPDATA/Company/NetVerifyStudio/Workspaces and the helper never creates it implicitly"
+  ],
+  "mutation_contract": [
+    "mapped DRIVE_REMOTE, removable media, FAT32 and read-only volume mutations fail with stable reason codes",
+    "each reparse and cloud placeholder attribute, registered OneDrive containment, redirected Documents and unknown Documents state mutation fails closed",
+    "a rejected create does not invoke the directory creator and a rejected SegmentCatalog open leaves no SQLite file"
+  ],
+  "release_claim": "Windows-local CAP.STORE.WORKSPACE.LOCAL implementation for FR-DAT-011/012 with actual Win32 fixed-volume inspection, NTFS/ReFS allowlist, ancestor reparse/cloud checks, Known Folder redirection and OneDrive sync-root denial integrated before hybrid storage catalog/writer open; closed network-share backup copy remains CAP.STORE.BACKUP.CLOSED"
+}

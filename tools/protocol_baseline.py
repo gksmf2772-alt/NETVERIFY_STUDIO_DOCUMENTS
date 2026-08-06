@@ -768,6 +768,10 @@ def _validate_records(
             errors.append(f"{prefix}: invalid support_marker")
         if not ready and support_marker != "unsupported":
             errors.append(f"{prefix}: incomplete O-02 record must remain unsupported")
+        if ready and support_marker != "interop-verified":
+            errors.append(
+                f"{prefix}: approved O-02 record must use interop-verified support marker"
+            )
         if record_approved != owner_approved:
             errors.append(f"{prefix}: record and owner approval status disagree")
         if owner_approved and not (fixtures_approved and oracles_approved):

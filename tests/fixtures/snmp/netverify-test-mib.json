@@ -1,0 +1,78 @@
+{
+  "schema_version": "snmp-mib-manifest/v1",
+  "module": "NETVERIFY-TEST-MIB",
+  "revision": "2026-07-31",
+  "source": "local-approved-fixture",
+  "license": "CC0-1.0",
+  "mib_source_sha256": "3c777cf0f1233cb368f0dd165fd29e51ff6d85fd41bed97bdf19a4380ea2bc3d",
+  "symbols": [
+    {
+      "name": "nvCounter32",
+      "oid": "1.3.6.1.4.1.55555.10.0",
+      "syntax": "COUNTER32",
+      "access": "read-only",
+      "kind": "scalar",
+      "textual_convention": null,
+      "indexes": []
+    },
+    {
+      "name": "nvCounter64",
+      "oid": "1.3.6.1.4.1.55555.11.0",
+      "syntax": "COUNTER64",
+      "access": "read-only",
+      "kind": "scalar",
+      "textual_convention": null,
+      "indexes": []
+    },
+    {
+      "name": "nvTruth",
+      "oid": "1.3.6.1.4.1.55555.12.0",
+      "syntax": "INTEGER",
+      "access": "read-only",
+      "kind": "scalar",
+      "textual_convention": "TruthValue",
+      "indexes": []
+    },
+    {
+      "name": "nvDisplay",
+      "oid": "1.3.6.1.4.1.55555.13.0",
+      "syntax": "OCTET_STRING",
+      "access": "read-only",
+      "kind": "scalar",
+      "textual_convention": "DisplayString",
+      "indexes": []
+    },
+    {
+      "name": "nvIfName",
+      "oid": "1.3.6.1.4.1.55555.20.1.2",
+      "syntax": "OCTET_STRING",
+      "access": "read-only",
+      "kind": "column",
+      "textual_convention": "DisplayString",
+      "indexes": [
+        {
+          "name": "ifIndex",
+          "syntax": "INTEGER"
+        }
+      ]
+    },
+    {
+      "name": "nvAddrState",
+      "oid": "1.3.6.1.4.1.55555.21.1.5",
+      "syntax": "INTEGER",
+      "access": "read-only",
+      "kind": "column",
+      "textual_convention": "RowStatus",
+      "indexes": [
+        {
+          "name": "address",
+          "syntax": "IPV4_ADDRESS"
+        },
+        {
+          "name": "ifIndex",
+          "syntax": "INTEGER"
+        }
+      ]
+    }
+  ]
+}

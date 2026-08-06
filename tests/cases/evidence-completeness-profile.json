@@ -1,0 +1,40 @@
+{
+  "schema_version": "evidence-completeness-profile/v1",
+  "profile_id": "PROFILE.EVIDENCE.COMPLETENESS.LOCAL.V1",
+  "capability_id": "CAP.EVIDENCE.COMPLETENESS.VERDICT",
+  "action_profile_id": "default",
+  "verifies": [
+    "FR-EVD-012"
+  ],
+  "source_bindings": [
+    {
+      "path": "src/netverify/evidence/completeness.py",
+      "sha256": "9c8e5b544518d0ffd364397ae66d03c5b2420d1f58ad5516ec537577e96a0615"
+    },
+    {
+      "path": "src/netverify/evidence/run_manifest.py",
+      "sha256": "c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
+    },
+    {
+      "path": "src/netverify/evidence/__init__.py",
+      "sha256": "323d09580b4aadcb58d253e50d660956f2794e98e207567707140ab88ec3ba94"
+    },
+    {
+      "path": "tests/test_evidence_completeness.py",
+      "sha256": "b56849b7026299c663188fe2af143c6578aed25e346515bfbf41ab0c015f6de5"
+    }
+  ],
+  "runtime_contract": [
+    "a sorted immutable evidence profile fixes each evidence, counter, clock, raw linkage and segment hash identity as required, optional or not-applicable",
+    "known observations require an exact lowercase SHA-256 and null reason while unknown and not-applicable observations require a structured reason and null hash",
+    "missing or unknown required counter, clock, raw linkage or segment hash evidence downgrades assertion PASS to terminal INCONCLUSIVE",
+    "optional unknown remains PASS with a warning and reason, profile-declared not-applicable remains excluded from the required denominator, and non-PASS terminal states are never upgraded"
+  ],
+  "security_contract": [
+    "required or optional evidence cannot switch to not-applicable at runtime to bypass a profile decision",
+    "the verdict embeds and validates the canonical profile hash, exact entry order, counts, impact and deterministic final state",
+    "Manifest commit rejects a Run whose persisted terminal state differs from its completeness verdict and immutable reopen verification repeats that comparison",
+    "the case uses temporary local SQLite only and opens no listener, external process, credential store or device connection"
+  ],
+  "release_claim": "Windows-local deterministic required/optional/not-applicable evidence completeness verdict with required counter, clock, raw-linkage and segment-hash false-PASS prevention for FR-EVD-012"
+}

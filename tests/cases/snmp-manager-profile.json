@@ -1,0 +1,47 @@
+{
+  "schema_version": "snmp-manager-profile/v1",
+  "profile_id": "PROFILE.SNMP.MANAGER.LOOPBACK.E1.V1",
+  "capability_id": "CAP.SNMP.MANAGER.UDP",
+  "action_profile_id": "default",
+  "verifies": [],
+  "source_bindings": [
+    {
+      "path": "src/netverify/snmp/codec.py",
+      "sha256": "51dff4eecfc570e3373435a72811fda3b2355577a0d41f2dd8a17aa7dea30611"
+    },
+    {
+      "path": "src/netverify/snmp/manager.py",
+      "sha256": "8e7f0e14753e841069c28aba45b5f8d9bc5daed5b334f2e7ae86b8260193ead8"
+    },
+    {
+      "path": "src/netverify/snmp/mock_agent.py",
+      "sha256": "c11532b19a71c3ba8c55d9f73470d02c5daf27cd79a6d5da1897584ecc3fff0b"
+    },
+    {
+      "path": "src/netverify/snmp/__init__.py",
+      "sha256": "353587c9e7b6527a8223a334edc9f0129eb6d5a57aaa52cb866634e69cab7af7"
+    },
+    {
+      "path": "tests/test_snmp_manager.py",
+      "sha256": "f9164feb1f7c09965565c63f4700615cd4e0400615101dce6ef1b7804a7c0836"
+    }
+  ],
+  "runtime_contract": [
+    "SNMP v1 GET, GETNEXT and lexicographic WALK over UDP",
+    "SNMP v2c GET, GETNEXT, GETBULK and lexicographic WALK over UDP",
+    "SNMP v1 GETBULK is rejected before transport",
+    "bounded definite-length BER with minimal INTEGER and OID arc validation",
+    "typed numeric, raw and display varbind values without MIB symbol fabrication",
+    "request ID, timeout, transport, malformed response, agent status and exception values remain distinct"
+  ],
+  "security_contract": [
+    "manager target and mock agent are restricted to 127.0.0.1",
+    "community bytes are excluded from repr and observation payloads",
+    "observations store request and response wire hashes and lengths, not community-bearing whole packets",
+    "E1 low-rate exchanges use BulkObservationStore"
+  ],
+  "network_scope": "127.0.0.1 only",
+  "external_network_side_effects": false,
+  "device_side_effects": false,
+  "release_claim": "local v1/v2c read-only manager base only; SNMPv3 is bound by a separate authPriv profile, while signed weak-profile policy, SET safety, independent wire fixtures and external interoperability remain pending"
+}

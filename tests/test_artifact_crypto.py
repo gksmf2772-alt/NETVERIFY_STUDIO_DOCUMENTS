@@ -12,6 +12,7 @@ from netverify.security import (
     decrypt_secret_artifact,
     encrypt_secret_artifact,
     generate_data_key,
+    validate_secret_artifact_envelope,
 )
 
 _PROVENANCE_HASH = "a" * 64
@@ -85,6 +86,48 @@ class ArtifactCryptoTests(unittest.TestCase):
         )
         with self.assertRaises(ArtifactIntegrityError):
             decrypt_secret_artifact(tampered, data_key=data_key, aad=_aad())
+
+    def test_explicit_tag_metadata_is_verified(self) -> None:
+        data_key = generate_data_key()
+        envelope = encrypt_secret_artifact(
+            b"secret",
+            data_key=data_key,
+            aad=_aad(),
+            nonce_reservation=_reservation(),
+        )
+        tag = bytearray(base64.b64decode(envelope.tag_b64))
+        self.assertEqual(len(tag), 16)
+        tag[0] ^= 0x01
+
+        with self.assertRaises(ArtifactIntegrityError):
+            decrypt_secret_artifact(
+                replace(
+                    envelope,
+                    tag_b64=base64.b64encode(tag).decode("ascii"),
+                ),
+                data_key=data_key,
+                aad=_aad(),
+            )
+
+    def test_envelope_can_be_verified_without_decryption(self) -> None:
+        envelope = encrypt_secret_artifact(
+            b"secret",
+            data_key=generate_data_key(),
+            aad=_aad(),
+            nonce_reservation=_reservation(),
+        )
+
+        nonce, ciphertext, aad_bytes = validate_secret_artifact_envelope(
+            envelope,
+            aad=_aad(),
+        )
+
+        self.assertEqual(nonce, _reservation().nonce)
+        self.assertEqual(ciphertext, base64.b64decode(envelope.ciphertext_b64))
+        self.assertEqual(
+            aad_bytes,
+            _aad().canonical_bytes(nonce_reservation_id="reservation-001"),
+        )
 
     def test_wrong_key_is_rejected(self) -> None:
         envelope = encrypt_secret_artifact(
