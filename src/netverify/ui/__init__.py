@@ -10,7 +10,7 @@ from .accessibility import (
     set_accessible,
     show_state_message,
 )
-from .app import build_window, main
+from .app import build_window, build_workbench_window, main
 from .capabilities import (
     CapabilityRow,
     CapabilitySnapshot,
@@ -51,6 +51,7 @@ from .viewer_state import (
     ViewerSourceState,
     ViewerStateError,
 )
+from .workbench_window import WorkbenchWindow
 
 __all__ = [
     "AccessibilityAudit",
@@ -86,10 +87,12 @@ __all__ = [
     "ViewerSourceState",
     "ViewerStateError",
     "ViewerTableModel",
+    "WorkbenchWindow",
     "apply_theme",
     "audit_accessibility",
     "audit_theme_contrast",
     "build_window",
+    "build_workbench_window",
     "contrast_ratio",
     "load_capability_snapshot",
     "load_design_tokens",

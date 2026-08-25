@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import time
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
@@ -512,7 +513,10 @@ class RepositoryRunStateService(RunStateService):
 
     def _read[T](self, operation: Callable[[], T]) -> T:
         try:
-            return operation()
+            synchronize = getattr(self._store, "synchronized", None)
+            context = synchronize() if callable(synchronize) else nullcontext()
+            with context:
+                return operation()
         except RepositoryError as cause:
             raise _translate_state_error(cause) from cause
 

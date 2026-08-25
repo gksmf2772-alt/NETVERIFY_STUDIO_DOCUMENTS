@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from netverify.platform_runtime import (
     PlatformRuntimeError,
@@ -17,10 +17,12 @@ from netverify.platform_runtime import (
     runtime_probe_payload,
     validate_runtime_probe,
 )
+from netverify.workbench import WorkbenchRuntime
 
 from .capabilities import load_capability_snapshot
 from .shell import MainWindow
 from .tokens import apply_theme, load_design_tokens
+from .workbench_window import WorkbenchWindow
 
 
 def build_window(
@@ -38,6 +40,21 @@ def build_window(
     return window
 
 
+def build_workbench_window(
+    runtime: WorkbenchRuntime,
+    *,
+    design_path: Path | None = None,
+    close_runtime: bool = True,
+) -> WorkbenchWindow:
+    """Build the executable product window while keeping runtime ownership explicit."""
+
+    return WorkbenchWindow(
+        runtime,
+        load_design_tokens(design_path),
+        close_runtime=close_runtime,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     requested = list(sys.argv[1:] if argv is None else argv)
     if requested == ["--runtime-smoke"]:
@@ -49,7 +66,19 @@ def main(argv: list[str] | None = None) -> int:
     tokens = load_design_tokens()
     dark = application.styleHints().colorScheme() == Qt.ColorScheme.Dark
     apply_theme(application, tokens, dark=dark)
-    window = build_window()
+    runtime: WorkbenchRuntime | None = None
+    try:
+        runtime = WorkbenchRuntime()
+        window = build_workbench_window(runtime)
+    except Exception as error:
+        if runtime is not None:
+            runtime.close()
+        QMessageBox.critical(
+            None,
+            "NetVerify Studio 시작 실패",
+            f"로컬 실행 환경을 시작하지 못했습니다.\n\n{error}",
+        )
+        return 1
     window.show()
     return application.exec()
 
@@ -76,33 +105,68 @@ def _runtime_smoke() -> int:
     tokens = load_design_tokens()
     dark = application.styleHints().colorScheme() == Qt.ColorScheme.Dark
     apply_theme(application, tokens, dark=dark)
-    window = build_window()
-    window.show()
-    application.processEvents()
-    probe = capture_runtime_probe()
-    validate_runtime_probe(probe)
-    payload = {
-        "event": "runtime_smoke",
-        "pid": os.getpid(),
-        "role": "ui",
-        "runtime_probe": runtime_probe_payload(probe),
-        "schema_version": "netverify-runtime-smoke/v1",
-        "window_visible": window.isVisible(),
-    }
-    receipt.parent.mkdir(parents=True, exist_ok=True)
-    temporary = receipt.with_name(f"{receipt.name}.partial")
-    temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, allow_nan=False, sort_keys=True),
-        encoding="utf-8",
-    )
-    os.replace(temporary, receipt)
-    deadline = time.monotonic() + 20.0
-    while not release.is_file() and time.monotonic() < deadline:
+    runtime: WorkbenchRuntime | None = None
+    window: WorkbenchWindow | None = None
+    try:
+        runtime = WorkbenchRuntime()
+        window = build_workbench_window(runtime, close_runtime=False)
+        window.show()
         application.processEvents()
-        time.sleep(0.05)
-    window.close()
+        _wait_for_workbench_ready(application, window)
+        probe = capture_runtime_probe()
+        validate_runtime_probe(probe)
+        payload = {
+            "event": "runtime_smoke",
+            "initial_tasks_complete": True,
+            "loopback_api_ready": runtime.base_url.startswith("http://127.0.0.1:"),
+            "pid": os.getpid(),
+            "role": "ui",
+            "runtime_probe": runtime_probe_payload(probe),
+            "schema_version": "netverify-runtime-smoke/v1",
+            "window_kind": type(window).__name__,
+            "window_visible": window.isVisible(),
+            "workbench_page_count": window.pages.count(),
+        }
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        temporary = receipt.with_name(f"{receipt.name}.partial")
+        temporary.write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, sort_keys=True),
+            encoding="utf-8",
+        )
+        os.replace(temporary, receipt)
+        deadline = time.monotonic() + 20.0
+        while not release.is_file() and time.monotonic() < deadline:
+            application.processEvents()
+            time.sleep(0.05)
+        return 0 if release.is_file() else 2
+    finally:
+        if window is not None:
+            if window._tasks:
+                window.hide()
+                window.deleteLater()
+            else:
+                window.close()
+            application.processEvents()
+        if runtime is not None:
+            runtime.close()
+
+
+def _wait_for_workbench_ready(
+    application: QApplication,
+    window: WorkbenchWindow,
+    *,
+    timeout_seconds: float = 20.0,
+) -> None:
+    deadline = time.monotonic() + timeout_seconds
+    while window._tasks and time.monotonic() < deadline:
+        application.processEvents()
+        time.sleep(0.01)
     application.processEvents()
-    return 0 if release.is_file() else 2
+    if window._tasks:
+        raise PlatformRuntimeError(
+            "PLATFORM_UI_SMOKE_TIMEOUT",
+            "Workbench UI did not finish its initial local API requests",
+        )
 
 
 def _manifest_path() -> Path:

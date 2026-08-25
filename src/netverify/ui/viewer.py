@@ -45,6 +45,13 @@ class ViewerTableModel(QAbstractTableModel):
         self._rows.extend(rows)
         self.endInsertRows()
 
+    def clear_rows(self) -> None:
+        if not self._rows:
+            return
+        self.beginResetModel()
+        self._rows.clear()
+        self.endResetModel()
+
     def rowCount(self, parent: QModelIndex = _ROOT_INDEX) -> int:
         return 0 if parent.isValid() else len(self._rows)
 
@@ -131,6 +138,26 @@ class LiveViewerWidget(QWidget):
 
     def set_source_state(self, state: ViewerSourceState) -> None:
         self.controller.set_source_state(state)
+        self._refresh_status()
+
+    def reset(self, *, source_state: ViewerSourceState = ViewerSourceState.STOPPED) -> None:
+        """Reset one viewer session without carrying cursors across data sources."""
+
+        self.controller = LiveViewerController(
+            max_visible_rows=self.controller.max_visible_rows,
+            max_pending_rows=self.controller.max_pending_rows,
+            catch_up_limit=self.controller.catch_up_limit,
+            max_batch_rows=self.controller.max_batch_rows,
+        )
+        self.controller.set_source_state(source_state)
+        self.model.clear_rows()
+        self._pause_button.blockSignals(True)
+        self._pause_button.setChecked(False)
+        self._pause_button.setText("표시 일시정지")
+        self._pause_button.blockSignals(False)
+        self._follow_button.hide()
+        self._state.setText("아직 수신된 항목이 없습니다")
+        self._content.setCurrentWidget(self._state)
         self._refresh_status()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
@@ -301,12 +328,18 @@ class LiveViewerWidget(QWidget):
         self._follow_button.setText(f"새 항목 {snapshot.unseen_count}개 보기")
         current_width = self.width() if width is None else width
         if current_width < self._tokens.number("breakpoint", "compact_navigation"):
-            status = (
-                f"화면: {snapshot.display_state_label} | "
-                f"대기: {snapshot.pending_display_count} | "
-                f"Dropped: {snapshot.dropped_count} | "
-                f"Sampled: {snapshot.sampled_display_count}"
-            )
+            display = "정지" if snapshot.paused_display else "Live"
+            parts = [
+                display,
+                f"수신 {snapshot.collector_received_count}",
+                f"저장 {snapshot.storage_committed_count}",
+                f"대기 {snapshot.pending_display_count}",
+            ]
+            if snapshot.dropped_count:
+                parts.append(f"유실 {snapshot.dropped_count}")
+            if snapshot.sampled_display_count:
+                parts.append(f"표본 제외 {snapshot.sampled_display_count}")
+            status = " | ".join(parts)
         else:
             status = (
                 f"화면: {snapshot.display_state_label} | "
@@ -318,6 +351,12 @@ class LiveViewerWidget(QWidget):
                 f"Sampled: {snapshot.sampled_display_count}"
             )
         self._status.setText(status)
+        self._status.setToolTip(
+            f"화면 {snapshot.display_state_label}, 수집 {snapshot.source_state.label}, "
+            f"받음 {snapshot.collector_received_count}, 저장 {snapshot.storage_committed_count}, "
+            f"표시 대기 {snapshot.pending_display_count}, 유실 {snapshot.dropped_count}, "
+            f"표본 제외 {snapshot.sampled_display_count}"
+        )
         self._status.setAccessibleDescription(
             f"source cursor {snapshot.source_cursor}, render cursor {snapshot.render_cursor}"
         )

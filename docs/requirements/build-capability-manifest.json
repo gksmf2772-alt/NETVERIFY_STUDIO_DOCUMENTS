@@ -6,13 +6,13 @@
   },
   "traceability": {
     "path": "docs/requirements/traceability.yaml",
-    "sha256": "6b2d2f8257ab15d3f764c4ddea194ebb35ff925d33dc48fed517cdc6ca1e2744"
+    "sha256": "9bbc558849b5e52d215b02dbef61344af5ddafbd2d285f09e14cf5228b03ff75"
   },
   "protocol_baseline": {
     "path": "docs/protocol-baseline.yaml",
     "sha256": "b2b47deaa2c14a7dcc4ebeb23bca1900084d77a07a7c5230acefd455a5f59ee7"
   },
-  "build_id": "ledger-sha256:6b2d2f8257ab15d3f764c4ddea194ebb35ff925d33dc48fed517cdc6ca1e2744",
+  "build_id": "ledger-sha256:9bbc558849b5e52d215b02dbef61344af5ddafbd2d285f09e14cf5228b03ff75",
   "gate_documents": [
     {
       "path": "NETVERIFY_STUDIO_PROJECT_SPEC.md",
@@ -20,7 +20,7 @@
     },
     {
       "path": "docs/FEATURE_PROGRESS.md",
-      "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+      "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
     },
     {
       "path": "docs/VERIFICATION.md",
@@ -81,7 +81,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -145,7 +145,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -167,7 +167,7 @@
         {
           "case_id": "CASE-CORE-PROJECT-MODEL-ROUNDTRIP",
           "acceptance_id": "AC-SYS-001",
-          "profile_hash": "d3a79447877dcf8f3d72664170dba7a88e6446f9d76ede2a12b31e152eeb5289",
+          "profile_hash": "0b698fa3092a860ecd19fbb7ebbe5a17f139c48afe8758b61094b40ab3ce0db0",
           "build_id": "source-sha256:46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8"
         }
       ],
@@ -189,7 +189,7 @@
         {
           "case_id": "CASE-CORE-ENDPOINT-PROFILE-ISOLATION",
           "acceptance_id": "AC-SYS-001",
-          "profile_hash": "25ff7a1532ce7c496d5dae580f7eba6a7349b231b0dbdd1f95c75a5dc9e0fc02",
+          "profile_hash": "9f811d05a9e218a72109f63b3bd5af9b6f02c81f29ac052dbc1f0cc93c6a6853",
           "build_id": "source-sha256:46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8"
         }
       ],
@@ -211,7 +211,7 @@
         {
           "case_id": "CASE-CORE-INVENTORY-IMPORT-ATOMIC",
           "acceptance_id": "AC-SYS-001",
-          "profile_hash": "021b75ad41e52a9271239e5068c46b2b50ac7b8c0951e49a6f0ae3937bcbf2b3",
+          "profile_hash": "b0b43dac900582f04a4f0ca7eb036d98e0124c5dd9bc0d0b04e8e48bdb2ddeea",
           "build_id": "source-sha256:ce27c1bd0cbefdaae9f4a67852485a22a963d4eed43944839a60970d51150a30"
         }
       ],
@@ -233,8 +233,8 @@
         {
           "case_id": "CASE-LOCAL-API-CONTROL-CONTRACT",
           "acceptance_id": "AC-API-001",
-          "profile_hash": "3b089725b8e34acd438edd74361f75973cb39dbb98f983ee8fc674aba7a5349d",
-          "build_id": "source-sha256:1efa14a6494c92d2611ab338956220aaab69c6218bb0ddc6859bd3cb76a4d866"
+          "profile_hash": "c87f10a4c558637aab952afea5b74261b2e4052e0a89db6a39a7c326bd9f44d2",
+          "build_id": "source-sha256:cf5bae7b6bb93a584b9241b15669e9032f621725e8f69de792900fb136e3a5bc"
         }
       ],
       "code_bindings": [],
@@ -255,7 +255,7 @@
         {
           "case_id": "CASE-CORE-COMMAND-CLI-PARITY",
           "acceptance_id": "AC-API-002",
-          "profile_hash": "9283997ac12283f3c97152a19b400d2dd4f7f2b14f7fd612f3cb5cf820b749aa",
+          "profile_hash": "77ad30b769fdb1cd1239af17ff18e0f1d977a0d2b44b566d927507e24ee8ba43",
           "build_id": "source-sha256:a618c15e173779707086f60553181b1d088f14484ffd68f6af922575231c7105"
         }
       ],
@@ -299,8 +299,8 @@
         {
           "case_id": "CASE-SCENARIO-RUNNER-CORE",
           "acceptance_id": "AC-SCN-001",
-          "profile_hash": "b66ddb4648751be8d2ad9e8a1772e18f9a9512cb9863d0d426f822d0c3f532ad",
-          "build_id": "source-sha256:1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+          "profile_hash": "28c0139b545657d68862c089ec63e7b92f2da325db8ff5edbb2c9e307f374516",
+          "build_id": "source-sha256:fd3d905b6b53aedca96d97ccbcbfb054419b79c00303ff5c3fe19511ede136c2"
         }
       ],
       "code_bindings": [],
@@ -321,7 +321,7 @@
         {
           "case_id": "CASE-SCENARIO-RECOVERY-PROCESS-KILL",
           "acceptance_id": "AC-SCN-002",
-          "profile_hash": "bc83af793e8fe157de441a75539056e1209b456e88d77d2efca5d6a7f003ab5d",
+          "profile_hash": "e6eb912c5b35d5fb88af7fdb1a34ad83442405a93fa20396be23c0aae6593aea",
           "build_id": "source-sha256:e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c"
         }
       ],
@@ -343,7 +343,7 @@
         {
           "case_id": "CASE-SCENARIO-SAFETY-COMPOSITION",
           "acceptance_id": "AC-SAF-001",
-          "profile_hash": "6f20bc16daf37c67e5e083c15c991f120b43f03747af2df73ff82e3b055923d2",
+          "profile_hash": "a7929b90861fa27b8a39a73558fc73e913683727a5787cb17047fc722f7b2a97",
           "build_id": "source-sha256:4e303503452e2fe910f44acf922a9269891d71c4e4d93c4612583f56c28cb292"
         }
       ],
@@ -365,7 +365,7 @@
         {
           "case_id": "CASE-SCENARIO-EXECUTION-BOUNDS",
           "acceptance_id": "AC-SCN-001",
-          "profile_hash": "8fe025094f2eb71a7193df22ce798ebe2d30628f40c29a3c0e0b94829a2c368e",
+          "profile_hash": "b9993e92e4a34fff665cf6ade4fce8e9295e5496c828d0816f0a5f6464f21351",
           "build_id": "source-sha256:0f1ce747d3c04b775c16428c4007d128f16e675461e1e5475db02f1f63240810"
         }
       ],
@@ -387,7 +387,7 @@
         {
           "case_id": "CASE-SCENARIO-EVENT-MATCHER",
           "acceptance_id": "AC-EVD-001",
-          "profile_hash": "003926f4a55d00cd8cb95c370409cbe5e920194b12badf621704fbd7b3c2517c",
+          "profile_hash": "2af00f1f81a45befbe14d0475ae15eeedc028b31375b3d0ad0e0d0023b2ea3fc",
           "build_id": "source-sha256:b97daa4810c697ba16afcd2ecfccf2b0117642e1ed517dbbb5d80ce7cc1d3633"
         }
       ],
@@ -409,7 +409,7 @@
         {
           "case_id": "CASE-SCENARIO-VERSION-SNAPSHOT",
           "acceptance_id": "AC-SYS-001",
-          "profile_hash": "e96cf93e3c64369a66c853b8ccad2039fc2d086c53ec765657b137a438033dfc",
+          "profile_hash": "c05ae20ec078e53cafcccb85a0ae98bd04ebea86e168121369d8f8347e32d040",
           "build_id": "source-sha256:d8e0897cb3c26394f1911d5d1e321108fbce0c67053cddee48c32147b7d18379"
         }
       ],
@@ -431,8 +431,8 @@
         {
           "case_id": "CASE-SCENARIO-CAPABILITY-GATE",
           "acceptance_id": "AC-SCN-001",
-          "profile_hash": "18a195bac0beb1e44807684e453fa6903e2979291e6e3d2fa04e1d90604d3101",
-          "build_id": "source-sha256:1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+          "profile_hash": "548f1b93f80f7d9aa161e4cccac23f86e7ce790bdb829fda106d1467c0d0d34a",
+          "build_id": "source-sha256:fd3d905b6b53aedca96d97ccbcbfb054419b79c00303ff5c3fe19511ede136c2"
         }
       ],
       "code_bindings": [],
@@ -453,19 +453,19 @@
         {
           "case_id": "CASE-EVIDENCE-RUN-RECORD-VERTICAL",
           "acceptance_id": "AC-EVD-001",
-          "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+          "profile_hash": "59ac5c0f6dc35e348bd438b70a6b5e57f2cc853b3c3bb1a4763824d53dcc73df",
           "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
         },
         {
           "case_id": "CASE-EVIDENCE-RUN-TERMINAL-STATES",
           "acceptance_id": "AC-SCN-002",
-          "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+          "profile_hash": "59ac5c0f6dc35e348bd438b70a6b5e57f2cc853b3c3bb1a4763824d53dcc73df",
           "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
         },
         {
           "case_id": "CASE-EVIDENCE-STEP-TERMINAL-STATES",
           "acceptance_id": "AC-SCN-001",
-          "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+          "profile_hash": "59ac5c0f6dc35e348bd438b70a6b5e57f2cc853b3c3bb1a4763824d53dcc73df",
           "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753"
         }
       ],
@@ -509,7 +509,7 @@
         {
           "case_id": "CASE-EVIDENCE-ARTIFACT-INDEX",
           "acceptance_id": "AC-EVD-001",
-          "profile_hash": "36112a5556960619dbd997b07375d519964abe9ae64c0907ea8c2fd01fd3e032",
+          "profile_hash": "c7e9b86eeb8d9113f063f31715f9eddcffd1085677b10ad40eb6ebfe4909929d",
           "build_id": "source-sha256:875290ecaca8804c80a7c021169580feccf85c7889c46b476024ebaabb82621a"
         }
       ],
@@ -531,13 +531,13 @@
         {
           "case_id": "CASE-EVIDENCE-COUNTER-PROFILE",
           "acceptance_id": "AC-EVD-001",
-          "profile_hash": "ffd976a96761dd99948cbb43b22a63e6475c271af165b17451483f033c4e82e7",
+          "profile_hash": "9a7bd693948ce40a9dd0e49629f1cfdb05d6275568e454214614942ae505be9a",
           "build_id": "source-sha256:91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3"
         },
         {
           "case_id": "CASE-PERFORMANCE-COUNTER-CHAIN",
           "acceptance_id": "AC-PERF-001",
-          "profile_hash": "ffd976a96761dd99948cbb43b22a63e6475c271af165b17451483f033c4e82e7",
+          "profile_hash": "9a7bd693948ce40a9dd0e49629f1cfdb05d6275568e454214614942ae505be9a",
           "build_id": "source-sha256:91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3"
         }
       ],
@@ -631,8 +631,8 @@
         {
           "case_id": "CASE-STORAGE-REPOSITORY-BOUNDARY",
           "acceptance_id": "AC-DAT-001",
-          "profile_hash": "f2ba95a3e6d4cbec94a74223afe858815a87857111c9852f07ff5ecc272fbb27",
-          "build_id": "source-sha256:94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+          "profile_hash": "578119bfbb3ec0958503c52c50193ed4b7681b03bf4bb39fe7e4e46b41f1b67d",
+          "build_id": "source-sha256:69fc9d574a6b2d834dbaa9e0cba489a71b9e8a034bc917301ef2bdd2e1ba8b8a"
         }
       ],
       "code_bindings": [],
@@ -707,7 +707,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -767,7 +767,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -823,7 +823,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -842,20 +842,20 @@
       "support_verdict": "implemented",
       "evidence_profile": {
         "path": "tests/cases/storage-retention-sweep-profile.json",
-        "sha256": "968f83726b03b5a4d88a8f6ce6b025f83caf6f05db5bf22fae4523e28258a600"
+        "sha256": "c65c33323dca6c24d3ec964ca50cb2cc45917744f19777c6cfd2f8d4868c4d8c"
       },
       "result_keys": [
         {
           "case_id": "CASE-STORAGE-RETENTION-RECOVERABLE-SWEEP",
           "acceptance_id": "AC-DAT-001",
-          "profile_hash": "968f83726b03b5a4d88a8f6ce6b025f83caf6f05db5bf22fae4523e28258a600",
-          "build_id": "source-sha256:d5feaf7d32a86470a37807882856b7db10858220c7bf07f8ea95e98ee77bd95b"
+          "profile_hash": "c65c33323dca6c24d3ec964ca50cb2cc45917744f19777c6cfd2f8d4868c4d8c",
+          "build_id": "source-sha256:1284d96eb8342f1851f45ab8db854fc1f239004f3025df0b8632002d41aa8f7b"
         }
       ],
       "code_bindings": [
         {
           "path": "src/netverify/storage/retention.py",
-          "sha256": "d5feaf7d32a86470a37807882856b7db10858220c7bf07f8ea95e98ee77bd95b"
+          "sha256": "1284d96eb8342f1851f45ab8db854fc1f239004f3025df0b8632002d41aa8f7b"
         },
         {
           "path": "src/netverify/storage/duckdb_query.py",
@@ -895,7 +895,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -963,7 +963,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -1068,7 +1068,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -1128,7 +1128,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -1199,7 +1199,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -1218,14 +1218,14 @@
       "support_verdict": "implemented",
       "evidence_profile": {
         "path": "tests/cases/security-interactive-vault-profile.json",
-        "sha256": "d2a91d7743076081f384f9b3afdc8054b7b389e3cdbbfa29bdcfe361228a5068"
+        "sha256": "d56a2156fafd55ead5fcd83405c813d9f4e526fa8e67fd4f8daf37d4cd6115a7"
       },
       "result_keys": [
         {
           "case_id": "CASE-SECURITY-INTERACTIVE-VAULT",
           "acceptance_id": "AC-SEC-002",
-          "profile_hash": "d2a91d7743076081f384f9b3afdc8054b7b389e3cdbbfa29bdcfe361228a5068",
-          "build_id": "source-sha256:0d4b60228c6976fb1d6868edca47a81b77cba0b7388ea066b9a2c0469a6f540f"
+          "profile_hash": "d56a2156fafd55ead5fcd83405c813d9f4e526fa8e67fd4f8daf37d4cd6115a7",
+          "build_id": "source-sha256:097bb41415d8c208a1d408462d64633c853f9a54af977a86d1c5a80ed7dcba0d"
         }
       ],
       "code_bindings": [
@@ -1235,7 +1235,7 @@
         },
         {
           "path": "src/netverify/security/interactive_vault.py",
-          "sha256": "0d4b60228c6976fb1d6868edca47a81b77cba0b7388ea066b9a2c0469a6f540f"
+          "sha256": "097bb41415d8c208a1d408462d64633c853f9a54af977a86d1c5a80ed7dcba0d"
         },
         {
           "path": "src/netverify/security/__init__.py",
@@ -1267,7 +1267,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",
@@ -1358,7 +1358,7 @@
         },
         {
           "path": "docs/FEATURE_PROGRESS.md",
-          "sha256": "3a3e6ada97a741440676d018a6aa38e5d6678a494962ef328ee0bed54d53043b"
+          "sha256": "63b663973e9fe55542a9b5f167178d96c7614c0779604c446544b1e50654161b"
         },
         {
           "path": "docs/VERIFICATION.md",

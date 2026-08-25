@@ -9,7 +9,7 @@
   "source_bindings": [
     {
       "path": "src/netverify/storage/repository.py",
-      "sha256": "94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d"
+      "sha256": "69fc9d574a6b2d834dbaa9e0cba489a71b9e8a034bc917301ef2bdd2e1ba8b8a"
     },
     {
       "path": "src/netverify/storage/__init__.py",

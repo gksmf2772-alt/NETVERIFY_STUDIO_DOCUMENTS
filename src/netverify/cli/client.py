@@ -12,6 +12,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 _MAX_RESPONSE_BYTES = 1024 * 1024
+_MAX_DOWNLOAD_BYTES = 256 * 1024 * 1024
 
 
 class CliClientError(RuntimeError):
@@ -24,6 +25,13 @@ class CliClientError(RuntimeError):
 class CliApiResponse:
     status: int
     body: dict[str, Any]
+    headers: dict[str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class CliBinaryResponse:
+    status: int
+    content: bytes
     headers: dict[str, str]
 
 
@@ -138,6 +146,52 @@ class LocalApiClient:
             raise CliClientError(
                 "CLI_TRANSPORT_ERROR",
                 "the authenticated Local API could not be reached",
+            ) from cause
+        finally:
+            connection.close()
+
+    def download(self, target: str) -> CliBinaryResponse:
+        if target != "/v1" and not target.startswith("/v1/"):
+            raise CliClientError("CLI_REQUEST_INVALID", "API target must remain under /v1")
+        headers = {
+            "Accept": "application/zip, application/octet-stream",
+            "Authorization": f"Bearer {self._token}",
+            "X-NetVerify-Process-ID": str(self._process_id),
+            "X-Request-ID": f"cli-{uuid.uuid4()}",
+        }
+        connection = http.client.HTTPConnection(
+            self._host,
+            self._port,
+            timeout=self._timeout_seconds,
+        )
+        try:
+            connection.request("GET", target, headers=headers)
+            response = connection.getresponse()
+            content = response.read(_MAX_DOWNLOAD_BYTES + 1)
+            if len(content) > _MAX_DOWNLOAD_BYTES:
+                raise CliClientError(
+                    "CLI_API_DOWNLOAD_TOO_LARGE",
+                    "Local API download exceeded 256 MiB",
+                )
+            response_headers = {
+                name.lower(): value for name, value in response.getheaders()
+            }
+            if not 200 <= response.status < 300:
+                try:
+                    problem = json.loads(content)
+                    error = problem.get("error", {}) if isinstance(problem, dict) else {}
+                    code = str(error.get("code", "CLI_API_DOWNLOAD_FAILED"))
+                    message = str(error.get("message", "Local API download failed"))
+                except (UnicodeError, json.JSONDecodeError):
+                    code, message = "CLI_API_DOWNLOAD_FAILED", "Local API download failed"
+                raise CliClientError(code, message)
+            return CliBinaryResponse(response.status, content, response_headers)
+        except CliClientError:
+            raise
+        except (OSError, TimeoutError, http.client.HTTPException) as cause:
+            raise CliClientError(
+                "CLI_TRANSPORT_ERROR",
+                "the authenticated Local API download could not be reached",
             ) from cause
         finally:
             connection.close()

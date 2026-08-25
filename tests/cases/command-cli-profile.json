@@ -13,7 +13,7 @@
     },
     {
       "path": "src/netverify/cli/client.py",
-      "sha256": "3d6ef35c0eb4529adc541872072c881c0f737ee639ab6314e6d4cb6ca86fe0f2"
+      "sha256": "f281f48839ae97db3c4fd86c09ee50840996bbbb08bc5fd97e4ad84410e6678f"
     },
     {
       "path": "src/netverify/cli/__init__.py",

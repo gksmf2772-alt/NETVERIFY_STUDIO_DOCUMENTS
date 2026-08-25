@@ -6,6 +6,7 @@ import hashlib
 import json
 import secrets
 import sqlite3
+import threading
 import time
 import uuid
 from collections.abc import Iterable, Iterator
@@ -965,6 +966,7 @@ class SqliteRepository(
                 "SQLite repository could not be opened",
             ) from cause
         self._connection.row_factory = sqlite3.Row
+        self._transaction_lock = threading.RLock()
         self._closed = False
         try:
             self._configure()
@@ -3699,16 +3701,23 @@ class SqliteRepository(
             ) from cause
 
     @contextmanager
-    def _transaction(self) -> Iterator[None]:
-        self._require_open()
-        try:
-            self._connection.execute("BEGIN IMMEDIATE")
+    def synchronized(self) -> Iterator[None]:
+        with self._transaction_lock:
+            self._require_open()
             yield
-        except Exception:
-            self._connection.execute("ROLLBACK")
-            raise
-        else:
-            self._connection.execute("COMMIT")
+
+    @contextmanager
+    def _transaction(self) -> Iterator[None]:
+        with self._transaction_lock:
+            self._require_open()
+            try:
+                self._connection.execute("BEGIN IMMEDIATE")
+                yield
+            except Exception:
+                self._connection.execute("ROLLBACK")
+                raise
+            else:
+                self._connection.execute("COMMIT")
 
     def _insert(self, statement: str, values: tuple[object, ...]) -> None:
         self._require_open()

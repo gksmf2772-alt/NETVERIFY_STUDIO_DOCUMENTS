@@ -195,7 +195,7 @@ QListWidget#Navigation::item:selected {{
     background: {color("selection_bg")};
     border-left: {focus}px solid {color("accent")};
 }}
-QPushButton, QComboBox, QLineEdit {{
+QPushButton, QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {{
     min-height: {control}px;
     border: {border}px solid {color("border_strong")};
     border-radius: {radius}px;
@@ -203,9 +203,30 @@ QPushButton, QComboBox, QLineEdit {{
     padding-right: {pad_x}px;
     background: {color("surface")};
 }}
-QPushButton:hover, QComboBox:hover, QLineEdit:hover {{ border-color: {color("accent_hover")}; }}
-QPushButton:focus, QComboBox:focus, QLineEdit:focus, QTableView:focus,
-QListWidget:focus, QTextBrowser:focus {{ border: {focus}px solid {color("focus")}; }}
+QPushButton:hover, QComboBox:hover, QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover {{
+    border-color: {color("accent_hover")};
+}}
+QPushButton:focus, QComboBox:focus, QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+QPlainTextEdit:focus, QTableView:focus, QListWidget:focus, QTextBrowser:focus {{
+    border: {focus}px solid {color("focus")};
+}}
+QPushButton:disabled {{ color: {color("text_secondary")}; background: {color("surface_subtle")}; }}
+QPlainTextEdit {{
+    border: {border}px solid {color("border_strong")};
+    background: {color("surface")};
+    padding: {pad_x}px;
+}}
+QGroupBox {{
+    border: {border}px solid {color("border_subtle")};
+    margin-top: {pad_x}px;
+    padding: {pad_x}px;
+    font-weight: 600;
+}}
+QGroupBox::title {{ subcontrol-origin: margin; left: {pad_x}px; padding: 0 {micro}px; }}
+QTabWidget::pane {{ border: {border}px solid {color("border_subtle")}; }}
+QTabBar::tab {{ min-height: {control}px; padding: 0 {pad_x}px; }}
+QTabBar::tab:selected {{ border-bottom: {focus}px solid {color("accent")}; }}
+QLabel#PageTitle {{ font-size: {tokens.type_value("page", "size")}px; font-weight: 600; }}
 QTableView {{
     border: none;
     gridline-color: {color("border_subtle")};
@@ -239,8 +260,9 @@ def _high_contrast_style_sheet(palette: QPalette, tokens: DesignTokens) -> str:
     focus = tokens.number("stroke", "focus")
     focus_color = palette.color(QPalette.ColorRole.Highlight).name()
     return f"""
-QPushButton:focus, QComboBox:focus, QLineEdit:focus, QTableView:focus,
-QListWidget:focus, QTextBrowser:focus, QLabel#StateMessage[errorSummary="true"]:focus {{
+QPushButton:focus, QComboBox:focus, QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+QPlainTextEdit:focus, QTableView:focus, QListWidget:focus, QTextBrowser:focus,
+QLabel#StateMessage[errorSummary="true"]:focus {{
     border: {focus}px solid {focus_color};
 }}
 """

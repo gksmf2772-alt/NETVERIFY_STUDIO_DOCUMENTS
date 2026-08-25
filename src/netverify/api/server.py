@@ -156,18 +156,30 @@ def _handler_for(application: LocalApiApplication) -> type[BaseHTTPRequestHandle
             self._write_json_response(response)
 
         def _write_json_response(self, response: ApiResponse) -> None:
-            encoded = json.dumps(
-                response.body,
-                ensure_ascii=False,
-                allow_nan=False,
-                sort_keys=True,
-                separators=(",", ":"),
-            ).encode()
+            binary = isinstance(response.body, bytes)
+            encoded = (
+                response.body
+                if binary
+                else json.dumps(
+                    response.body,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode()
+            )
             self.send_response(response.status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header(
+                "Content-Type",
+                response.headers.get("Content-Type", "application/octet-stream")
+                if binary
+                else "application/json; charset=utf-8",
+            )
             self.send_header("Content-Length", str(len(encoded)))
             self.send_header("Connection", "close")
             for name, value in response.headers.items():
+                if name.lower() in {"content-type", "content-length", "connection"}:
+                    continue
                 self.send_header(name, value)
             self.end_headers()
             self.wfile.write(encoded)

@@ -35,6 +35,7 @@ def run_portable_offline_smoke(bundle_root: Path, data_root: Path) -> OfflineSmo
         )
     data.mkdir(parents=True, exist_ok=True)
     environment = os.environ.copy()
+    environment["NVS_DATA_DIR"] = str(data)
     environment["NVS_DATA_ROOT"] = str(data)
     creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     servers: list[tuple[RuntimeRole, subprocess.Popen[str]]] = []
@@ -82,6 +83,16 @@ def run_portable_offline_smoke(bundle_root: Path, data_root: Path) -> OfflineSmo
             raise PlatformRuntimeError(
                 "PLATFORM_UI_SMOKE_FAILED",
                 "portable UI window did not become visible",
+            )
+        if (
+            ui_payload.get("window_kind") != "WorkbenchWindow"
+            or ui_payload.get("workbench_page_count") != 19
+            or ui_payload.get("initial_tasks_complete") is not True
+            or ui_payload.get("loopback_api_ready") is not True
+        ):
+            raise PlatformRuntimeError(
+                "PLATFORM_UI_WORKBENCH_INVALID",
+                "portable UI did not expose the ready 19-page Workbench",
             )
 
         cli_process = subprocess.Popen(

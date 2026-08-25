@@ -1,0 +1,253 @@
+{
+  "schema_version": "netverify-gui-integration-runtime/v1",
+  "page_count": 19,
+  "breakpoints": [
+    390,
+    768,
+    1280
+  ],
+  "desktop_page_captures": 19,
+  "navigation_verified": true,
+  "horizontal_scroll_findings": [],
+  "captures": [
+    {
+      "breakpoint": 1280,
+      "index": 0,
+      "label": "개요",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-01-overview-desktop-native.png",
+      "sha256": "146e0cd85116f825269cd44d8f4e402e3295c08446cf6d39296d018224112b8a",
+      "size_bytes": 104314
+    },
+    {
+      "breakpoint": 1280,
+      "index": 1,
+      "label": "장비",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-02-devices-desktop-native.png",
+      "sha256": "eae13a42d475e03dbb219bad20acdd55f69db9328610d0a829fb848d78bdff0b",
+      "size_bytes": 83722
+    },
+    {
+      "breakpoint": 1280,
+      "index": 2,
+      "label": "CLI",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-03-cli-desktop-native.png",
+      "sha256": "3fbecb3c54400e3699e97d6f8fc254392161cf2955eb878cee268ec8eec7d123",
+      "size_bytes": 55708
+    },
+    {
+      "breakpoint": 1280,
+      "index": 3,
+      "label": "SNMP",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-04-snmp-desktop-native.png",
+      "sha256": "f9806ba3f0fc353ef92657e47eda2522e6ce18cf6dff75bae36af4e4168d915e",
+      "size_bytes": 63698
+    },
+    {
+      "breakpoint": 1280,
+      "index": 4,
+      "label": "Syslog",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-05-syslog-desktop-native.png",
+      "sha256": "9761fa598df35568420e3388f3a634ff5591a3e49f7ecb7b9bf6fa5426e6b7aa",
+      "size_bytes": 92445
+    },
+    {
+      "breakpoint": 1280,
+      "index": 5,
+      "label": "파일 전송",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-06-file-transfer-desktop-native.png",
+      "sha256": "c65ee812c10c9741c605ee5edeb59864428ea3e134c4d1040eecaa634650b7ae",
+      "size_bytes": 104184
+    },
+    {
+      "breakpoint": 1280,
+      "index": 6,
+      "label": "Flow/IPFIX",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-07-flow-ipfix-desktop-native.png",
+      "sha256": "af30b4db98239c69e13fea3880b82e3dd71187cc0710d19a25cdc57c5bcbd695",
+      "size_bytes": 85075
+    },
+    {
+      "breakpoint": 1280,
+      "index": 7,
+      "label": "NTP",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-08-ntp-desktop-native.png",
+      "sha256": "a444193744fedbbdd8682a451c58a9fd39cd48ee32ed22001789432cc1daa9c1",
+      "size_bytes": 126157
+    },
+    {
+      "breakpoint": 1280,
+      "index": 8,
+      "label": "RADIUS",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-09-radius-desktop-native.png",
+      "sha256": "9083f7e9330cca0a408532ae4a1a302bc8e9f739d80afb4afb67611abbf63fcd",
+      "size_bytes": 118785
+    },
+    {
+      "breakpoint": 1280,
+      "index": 9,
+      "label": "TACACS+",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-10-tacacs-desktop-native.png",
+      "sha256": "a5210647f6e5529a17083c9f107a45c9e5dca84b21d5f7380ea05d554154411d",
+      "size_bytes": 107910
+    },
+    {
+      "breakpoint": 1280,
+      "index": 10,
+      "label": "NMS",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-11-nms-desktop-native.png",
+      "sha256": "0f1a643e32c706510a7861b2bb6ce091c5400d857bba1ff1578546fef9514845",
+      "size_bytes": 63690
+    },
+    {
+      "breakpoint": 1280,
+      "index": 11,
+      "label": "NETCONF",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-12-netconf-desktop-native.png",
+      "sha256": "406110b30fa141a3d3a162c1c97d01ce91d8a2698c1e97b2fdea8348c9c3df5b",
+      "size_bytes": 62055
+    },
+    {
+      "breakpoint": 1280,
+      "index": 12,
+      "label": "시나리오",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-13-scenario-desktop-native.png",
+      "sha256": "7bcd3a07e0df738a1d12e58c7b313124ed2096fef1f479f14e0620ad6b255e49",
+      "size_bytes": 108102
+    },
+    {
+      "breakpoint": 1280,
+      "index": 13,
+      "label": "실행 모니터",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-14-run-monitor-desktop-native.png",
+      "sha256": "7fe856cf420f8e6121745b899a03b8f4ec49802dc9d52729a20de4bee7688450",
+      "size_bytes": 57385
+    },
+    {
+      "breakpoint": 1280,
+      "index": 14,
+      "label": "결과",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-15-results-desktop-native.png",
+      "sha256": "b5efb8da6f082819b4db177bf6f08e2ce2c4025bbf0dd4b5f91bae69e588da0f",
+      "size_bytes": 44372
+    },
+    {
+      "breakpoint": 1280,
+      "index": 15,
+      "label": "저장 분석",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-16-storage-analysis-desktop-native.png",
+      "sha256": "f43d24c0d5d50a672b03eb7a1d9566356dcf0f661419e6c58e4caf37f3309e2f",
+      "size_bytes": 90473
+    },
+    {
+      "breakpoint": 1280,
+      "index": 16,
+      "label": "환경 점검",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-17-windows-preflight-desktop-native.png",
+      "sha256": "02382a19d9e239e4481aba241620d3a987110a00e8c9693618af5d7a02f6b2c6",
+      "size_bytes": 143766
+    },
+    {
+      "breakpoint": 1280,
+      "index": 17,
+      "label": "성능 판정",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-18-performance-desktop-native.png",
+      "sha256": "25913a621d33bb8d51094374cd748a3a998246d1e5dd22af4c304b6dbd04a071",
+      "size_bytes": 133764
+    },
+    {
+      "breakpoint": 1280,
+      "index": 18,
+      "label": "자격 증명",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-19-credentials-desktop-native.png",
+      "sha256": "261c56951c2f2c2c0b471766eca431a2e8ea84839ec7558c21b05c683c811bcc",
+      "size_bytes": 86390
+    },
+    {
+      "breakpoint": 768,
+      "index": 8,
+      "label": "RADIUS",
+      "navigation": "side",
+      "finding": "post-fix",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-09-radius-tablet-overflow-native.png",
+      "sha256": "cd93258eb3f52743af22d0f79dd68d3b606f67ca27d74407bf50a4c632095454",
+      "size_bytes": 83541
+    },
+    {
+      "breakpoint": 768,
+      "index": 0,
+      "label": "개요",
+      "navigation": "side",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/overview-tablet-native.png",
+      "sha256": "559c08b4ceaaa482f98f9c73821a7b3a7023a5ed7a00b7b39492587b1e350031",
+      "size_bytes": 93195
+    },
+    {
+      "breakpoint": 390,
+      "index": 7,
+      "label": "NTP",
+      "navigation": "compact",
+      "finding": "post-fix",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-08-ntp-compact-overflow-native.png",
+      "sha256": "13ed9723d515e9f585c1dd990bcc6c773e49bda852d68305c204baa51e4ea14a",
+      "size_bytes": 63975
+    },
+    {
+      "breakpoint": 390,
+      "index": 8,
+      "label": "RADIUS",
+      "navigation": "compact",
+      "finding": "post-fix",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-09-radius-compact-overflow-native.png",
+      "sha256": "18891e4cf4fc78e3acf7653fbabc2b2f396310cd493b88e588198f8a400adc9f",
+      "size_bytes": 62286
+    },
+    {
+      "breakpoint": 390,
+      "index": 9,
+      "label": "TACACS+",
+      "navigation": "compact",
+      "finding": "post-fix",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-10-tacacs-compact-overflow-native.png",
+      "sha256": "1de7f9273e7c3b2e6b050c0b994f4b649bdaae5cc3007735ef04e51635f43383",
+      "size_bytes": 54632
+    },
+    {
+      "breakpoint": 390,
+      "index": 16,
+      "label": "환경 점검",
+      "navigation": "compact",
+      "finding": "post-fix",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/page-17-windows-preflight-compact-overflow-native.png",
+      "sha256": "51666d36f376767718da8183c99a2a5f78d72665c99401c54903febdbc6bfefe",
+      "size_bytes": 77514
+    },
+    {
+      "breakpoint": 390,
+      "index": 0,
+      "label": "개요",
+      "navigation": "compact",
+      "path": "docs/verification/screenshots/2026-08-10/gui-integration-runtime/overview-compact-native.png",
+      "sha256": "5a9022d97d11adffa17ac7fb87536dfc2ac3d5b41743e5a39990f6d1f6c9f9d4",
+      "size_bytes": 70603
+    }
+  ]
+}

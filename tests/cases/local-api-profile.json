@@ -20,11 +20,11 @@
     },
     {
       "path": "src/netverify/api/app.py",
-      "sha256": "1efa14a6494c92d2611ab338956220aaab69c6218bb0ddc6859bd3cb76a4d866"
+      "sha256": "cf5bae7b6bb93a584b9241b15669e9032f621725e8f69de792900fb136e3a5bc"
     },
     {
       "path": "src/netverify/api/server.py",
-      "sha256": "6147889d05be8b6a466dc63df09930f38853fe217dabcc8b132e0007875c1868"
+      "sha256": "34dd0f2cabd0c52373f12ad96992ff5c0b3f5b3b26b7426f9c0179b312a1fa1c"
     },
     {
       "path": "src/netverify/api/runtime.py",
@@ -66,6 +66,7 @@
     "session and listener resources preserve owner, lease, readiness, state-version CAS and cursor pagination across lifecycle calls",
     "Run approve, reject and cancel routes preserve the approval binding, policy hash, expiry, state CAS and resource-aware cancellation branch",
     "Run manifest and evidence-verification routes expose the same immutable Run/Step snapshot as the live API",
+    "authenticated GET routes may return an explicit binary attachment while mutation and idempotency responses remain canonical JSON",
     "Run and Step transitions require If-Match and preserve repository compare-and-set semantics",
     "all mutations require request and idempotency keys and exact retries return the original response after process and repository restart",
     "list routes use scope-bound opaque authenticated cursors and reject limits above 200",

@@ -152,6 +152,8 @@ class _Runtime:
     outputs: dict[str, Mapping[str, object]]
     recovery_records: dict[str, RecoveryJournalRecord]
     cleanup_keys: frozenset[str]
+    cancelling: bool = False
+    cleanup_phase: bool = False
 
 
 class ScenarioRunner:
@@ -166,6 +168,8 @@ class ScenarioRunner:
         recovery: RecoveryPlanner | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         clock_ns: Callable[[], int] = time.time_ns,
+        run_started: Callable[[RunRecord], None] | None = None,
+        cancel_requested: Callable[[str], bool] | None = None,
     ) -> None:
         if not isinstance(states, RunStateService):
             raise TypeError("states must implement RunStateService")
@@ -177,12 +181,18 @@ class ScenarioRunner:
             raise TypeError("clock_ns must be callable")
         if recovery is not None and not isinstance(recovery, RecoveryPlanner):
             raise TypeError("recovery must implement RecoveryPlanner")
+        if run_started is not None and not callable(run_started):
+            raise TypeError("run_started must be callable")
+        if cancel_requested is not None and not callable(cancel_requested):
+            raise TypeError("cancel_requested must be callable")
         self._states = states
         self._evidence = evidence
         self._adapters = dict(adapters)
         self._recovery = recovery
         self._sleep = sleep
         self._clock_ns = clock_ns
+        self._run_started = run_started
+        self._cancel_requested = cancel_requested
 
     async def run(
         self,
@@ -336,6 +346,8 @@ class ScenarioRunner:
             RunState.RUNNING,
             "PREFLIGHT_PASSED",
         )
+        if self._run_started is not None:
+            self._run_started(runtime.run)
         main_states: list[StepState] = []
         run_timed_out = False
         try:
@@ -343,7 +355,7 @@ class ScenarioRunner:
                 for group in (definition.setup, definition.steps, definition.assertions):
                     group_states = await self._execute_group(runtime, group)
                     main_states.extend(group_states)
-                    if _has_blocking_failure(group_states):
+                    if runtime.cancelling or _has_blocking_failure(group_states):
                         break
         except TimeoutError:
             run_timed_out = True
@@ -355,6 +367,15 @@ class ScenarioRunner:
                 include_cleanup=False,
             )
 
+        if self._observe_cancellation(runtime):
+            self._terminalize_all(
+                runtime,
+                unsupported=unsupported_not_applicable,
+                default_state=StepState.CANCELLED,
+                default_reason="RUN_CANCELLED",
+                include_cleanup=False,
+            )
+        runtime.cleanup_phase = True
         cleanup_states = await self._execute_group(runtime, definition.cleanup, best_effort=True)
         self._terminalize_all(
             runtime,
@@ -363,6 +384,21 @@ class ScenarioRunner:
             default_reason="DEPENDENCY_NOT_RUN",
         )
         cleanup_failed = _has_blocking_failure(cleanup_states)
+        runtime.run = self._current_run(runtime.run)
+        if runtime.cancelling or RunState(runtime.run.state) is RunState.CANCELLING:
+            if RunState(runtime.run.state) is not RunState.CANCELLING:
+                runtime.run = self._transition_run(
+                    runtime.run,
+                    RunState.CANCELLING,
+                    "RUN_CANCEL_REQUESTED",
+                )
+            runtime.run = self._transition_run(
+                runtime.run,
+                RunState.ABORTED if cleanup_failed else RunState.CANCELLED,
+                "CANCELLATION_CLEANUP_FAILED" if cleanup_failed else "RUN_CANCELLED",
+                cleanup_status="FAILED" if cleanup_failed else "SUCCEEDED",
+            )
+            return self._commit_result(runtime)
         terminal_state, reason = _run_outcome(
             main_states,
             cleanup_states,
@@ -405,7 +441,12 @@ class ScenarioRunner:
     ) -> list[StepState]:
         states: list[StepState] = []
         blocked = False
-        for step in steps:
+        for index, step in enumerate(steps):
+            if not runtime.cleanup_phase and self._observe_cancellation(runtime):
+                for remaining in steps[index:]:
+                    self._cancel_tree(runtime, remaining)
+                    states.append(StepState.CANCELLED)
+                break
             if blocked and not best_effort:
                 self._skip_tree(runtime, step, "DEPENDENCY_FAILED")
                 states.append(StepState.SKIPPED)
@@ -512,6 +553,21 @@ class ScenarioRunner:
         self._record_cleanup_start(runtime, step)
         outcome: ActionOutcome | None = None
         for attempt in range(1, step.retry.max_attempts + 1):
+            if not runtime.cleanup_phase and self._observe_cancellation(runtime):
+                self._terminal_step(
+                    runtime,
+                    step.key,
+                    StepState.CANCELLED,
+                    "RUN_CANCELLED",
+                    attempts=max(0, attempt - 1),
+                )
+                self._record_cleanup_result(
+                    runtime,
+                    step,
+                    succeeded=False,
+                    reason_code="RUN_CANCELLED",
+                )
+                return StepState.CANCELLED
             request = ActionRequest(
                 run_id=runtime.run.id,
                 step_id=runtime.records[step.key].id,
@@ -556,6 +612,21 @@ class ScenarioRunner:
                 or attempt >= step.retry.max_attempts
             ):
                 break
+            if not runtime.cleanup_phase and self._observe_cancellation(runtime):
+                self._terminal_step(
+                    runtime,
+                    step.key,
+                    StepState.CANCELLED,
+                    "RUN_CANCELLED",
+                    attempts=attempt,
+                )
+                self._record_cleanup_result(
+                    runtime,
+                    step,
+                    succeeded=False,
+                    reason_code="RUN_CANCELLED",
+                )
+                return StepState.CANCELLED
             delay_ms = step.retry.backoff_ms + _deterministic_jitter(
                 runtime.command.seed,
                 step.key,
@@ -662,6 +733,7 @@ class ScenarioRunner:
         *,
         cleanup_status: str | None = None,
     ) -> RunRecord:
+        current = self._current_run(current)
         return self._states.transition_run(
             TransitionRun(
                 run_id=current.id,
@@ -673,6 +745,35 @@ class ScenarioRunner:
                 cleanup_status=cleanup_status,
             )
         ).run
+
+    def _current_run(self, fallback: RunRecord) -> RunRecord:
+        getter = getattr(self._states, "get_run", None)
+        current = getter(fallback.id) if callable(getter) else None
+        return current if current is not None else fallback
+
+    def _observe_cancellation(self, runtime: _Runtime) -> bool:
+        runtime.run = self._current_run(runtime.run)
+        if RunState(runtime.run.state) is RunState.CANCELLING:
+            runtime.cancelling = True
+            return True
+        requested = (
+            self._cancel_requested(runtime.run.id)
+            if self._cancel_requested is not None
+            else False
+        )
+        if requested:
+            runtime.cancelling = True
+            if RunState(runtime.run.state) in {
+                RunState.PREFLIGHT,
+                RunState.AWAITING_APPROVAL,
+                RunState.RUNNING,
+            }:
+                runtime.run = self._transition_run(
+                    runtime.run,
+                    RunState.CANCELLING,
+                    "RUN_CANCEL_REQUESTED",
+                )
+        return runtime.cancelling
 
     def _transition_step(
         self,
@@ -734,6 +835,11 @@ class ScenarioRunner:
         for child in (*step.children, *step.alternate_children):
             self._skip_tree(runtime, child, reason_code)
         self._terminal_step(runtime, step.key, StepState.SKIPPED, reason_code)
+
+    def _cancel_tree(self, runtime: _Runtime, step: ScenarioStep) -> None:
+        for child in (*step.children, *step.alternate_children):
+            self._cancel_tree(runtime, child)
+        self._terminal_step(runtime, step.key, StepState.CANCELLED, "RUN_CANCELLED")
 
     def _terminalize_all(
         self,

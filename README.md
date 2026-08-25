@@ -2,6 +2,49 @@
 
 NetVerify Studio는 Windows 11에서 통신장비의 표준 프로토콜 기능을 검증하고 원본·정규화 결과·환경·손실 정보를 하나의 증적 계약으로 보존하는 데스크톱 워크벤치입니다.
 
+## 데스크톱 프로그램 실행
+
+Windows PowerShell에서 저장소 루트로 이동한 뒤 실행합니다.
+
+```powershell
+.venv\Scripts\nvs-ui.exe
+```
+
+또는:
+
+```powershell
+.venv\Scripts\python.exe -m netverify.ui
+```
+
+첫 실행에서는 CLI·SNMP·NETCONF 화면의 `빠른 대상 추가`로 주소와 연결정보를 바로
+등록할 수 있습니다. 프로젝트가 없으면 `로컬 테스트` 프로젝트가 자동 생성됩니다.
+SSH와 NETCONF는 인증 전에 서버 키와 SHA-256 지문을 보여주며, 사용자가 승인한 키를
+고정 저장해 이후 연결에서 같은 키인지 검증합니다. `장비` 화면에서는 프로젝트와 고급
+대상 설정을 관리합니다. 같은 화면의 `장비 Inventory 가져오기`에서는 JSON/CSV를 선택하거나
+붙여 넣어 CREATE/UPDATE/UNCHANGED를 dry-run으로 검토한 뒤 preview hash와 project version에
+결합된 원자적 적용을 실행합니다. `CLI`에서는 SSH shell/exec 또는 Lab 승인을 거친 Telnet 명령을
+실행합니다. `SNMP`에서는 GET/GETNEXT/GETBULK/WALK과 사전 승인·readback·원상복구가
+결합된 SET을 실행합니다. `Syslog`에서는 루프백 UDP/TCP/TLS 수신기를 시작하고
+RFC 3164/5424 이벤트를 조회하거나 결정적 메시지 생성·선택 이벤트 의미 재생을 실행합니다.
+`파일 전송`에서는 루프백 FTP/명시적 FTPS/TFTP 클라이언트와 FTP/TFTP 로컬 서버를
+사용해 목록·다운로드·이어받기·검증 업로드·이름 변경·삭제 또는 RRQ/WRQ를 실행합니다.
+`Flow/IPFIX`에서는 루프백 NetFlow v5/v9·IPFIX UDP 수집기를 시작하고 결정적 fixture를
+전송해 sequence, template·격리 이벤트, 정규화 레코드와 원본 wire 증적을 확인합니다.
+`NTP`에서는 bounded 가상 시계 responder를 시작하고 NTPv4 다중 샘플 질의로 median
+offset·delay·root distance, 고정소수점 시각, raw wire와 responder ledger를 확인합니다.
+`RADIUS`에서는 DPAPI 공유 비밀로 로컬 AAA 서버와 RFC 5176 ACK/NAK 피어를 시작하고,
+PAP/CHAP Access, Accounting start/interim/stop, CoA/Disconnect를 실행해 ledger와 보호
+증적을 확인합니다.
+`TACACS+`에서는 DPAPI 공유 비밀로 bounded 로컬 AAA 서버를 시작하고 ASCII/PAP 인증,
+명령 인가와 Accounting start/watchdog/stop 세션을 실행해 서버 ledger와 보호 증적을
+확인합니다.
+`NMS`에서는 등록 장비 Inventory를 검색하고, 최근 프로토콜 검증 영수증으로 bounded 상태
+snapshot을 만들며, 저장된 Syslog 원본을 알람으로 정규화하고 상태·알람·실행 이벤트를
+같은 Timeline에서 조회합니다. Topology와 알람 할당 기능은 V1에 노출하지 않습니다.
+`NETCONF`에서는 `get`/`get-config` 읽기 또는 Lab 승인을 거친 candidate
+confirmed-commit 쓰기를 실행합니다.
+자격증명은 Windows DPAPI CurrentUser로, 실행 증적은 AES-256-GCM으로 로컬 암호화합니다.
+
 현재 저장소는 **로컬 기능 구현 단계**입니다. 출시 승인·전체 acceptance 연결은 아직
 진행 중이지만, 아래 기반 기능과 protocol/storage/NMS 기능군을 로컬에서 실행할 수 있습니다.
 

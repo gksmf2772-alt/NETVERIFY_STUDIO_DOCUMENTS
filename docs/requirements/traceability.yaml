@@ -4891,8 +4891,8 @@
         "FR-SEC-002"
       ],
       "executable": true,
-      "profile_hash": "d2a91d7743076081f384f9b3afdc8054b7b389e3cdbbfa29bdcfe361228a5068",
-      "build_id": "source-sha256:0d4b60228c6976fb1d6868edca47a81b77cba0b7388ea066b9a2c0469a6f540f",
+      "profile_hash": "d56a2156fafd55ead5fcd83405c813d9f4e526fa8e67fd4f8daf37d4cd6115a7",
+      "build_id": "source-sha256:097bb41415d8c208a1d408462d64633c853f9a54af977a86d1c5a80ed7dcba0d",
       "fixture_hash": "6e4d6df68dd27b3e44b03b7746f34e4d6108054476eafa86f0cd1ba8b836e724",
       "precondition": "A Windows interactive process owns an absolute temporary vault root; a second effective-SID mutation is available and optional local-account credentials enable the exact LogonUserW case.",
       "stimulus": "Create, reopen, resolve, rotate and tombstone password, private-key, community and token credentials; resolve a NETCONF reference; mutate SID, purpose, version, kind, public metadata, DPAPI blob and audit durability; when configured, impersonate a second local account.",
@@ -5096,8 +5096,8 @@
         "FR-SCN-007"
       ],
       "executable": true,
-      "profile_hash": "b66ddb4648751be8d2ad9e8a1772e18f9a9512cb9863d0d426f822d0c3f532ad",
-      "build_id": "source-sha256:1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a",
+      "profile_hash": "28c0139b545657d68862c089ec63e7b92f2da325db8ff5edbb2c9e307f374516",
+      "build_id": "source-sha256:fd3d905b6b53aedca96d97ccbcbfb054419b79c00303ff5c3fe19511ede136c2",
       "fixture_hash": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e",
       "precondition": "A compiled bounded Scenario, temporary SQLite Run/Step store, evidence service and fake allowlisted action adapters are present. Adapters have no network, device or credential side effect.",
       "stimulus": "Run setup, nested sequence/parallel/event.await, branch, for_each, assertions and cleanup; inject one allowlisted transient event.await error, repeat the same seed for deterministic jitter, inject step timeout, main failure and cleanup failure, and attempt non-idempotent retry without the required bindings.",
@@ -5115,7 +5115,7 @@
         "FR-SCN-004"
       ],
       "executable": true,
-      "profile_hash": "6f20bc16daf37c67e5e083c15c991f120b43f03747af2df73ff82e3b055923d2",
+      "profile_hash": "a7929b90861fa27b8a39a73558fc73e913683727a5787cb17047fc722f7b2a97",
       "build_id": "source-sha256:4e303503452e2fe910f44acf922a9269891d71c4e4d93c4612583f56c28cb292",
       "fixture_hash": "2a895b241d6015e00fb12f215847da1038946ae47168847126c0f144a3b87185",
       "precondition": "A typed action catalog assigns independent SafetyClass sets to every leaf action, an immutable canonical Scenario version is stored, and a current approval binds scenario, parameter, inventory, policy and fixture hashes.",
@@ -5134,7 +5134,7 @@
         "FR-SCN-010"
       ],
       "executable": true,
-      "profile_hash": "8fe025094f2eb71a7193df22ce798ebe2d30628f40c29a3c0e0b94829a2c368e",
+      "profile_hash": "b9993e92e4a34fff665cf6ade4fce8e9295e5496c828d0816f0a5f6464f21351",
       "build_id": "source-sha256:0f1ce747d3c04b775c16428c4007d128f16e675461e1e5475db02f1f63240810",
       "fixture_hash": "ab7d7f51a4e5e4ae17d4dc62ed15d9da2d9bd83a40241c9e4344f539b27ac316",
       "precondition": "The committed Scenario schema, semantic compiler, deterministic bounded-regex engine, fake action adapters and temporary Run store are present. No external regex package, network, process, credential or device is used.",
@@ -5152,7 +5152,7 @@
         "FR-SCN-009"
       ],
       "executable": true,
-      "profile_hash": "003926f4a55d00cd8cb95c370409cbe5e920194b12badf621704fbd7b3c2517c",
+      "profile_hash": "2af00f1f81a45befbe14d0475ae15eeedc028b31375b3d0ad0e0d0023b2ea3fc",
       "build_id": "source-sha256:b97daa4810c697ba16afcd2ecfccf2b0117642e1ed517dbbb5d80ce7cc1d3633",
       "fixture_hash": "032a36e735062732773c2fe8c9e41af82089962302faeac5275a977bb90de357",
       "precondition": "A temporary SQLite Run/Step, fixed local event snapshot, collector health verdict and durable EventMatcher adapter are present. No socket, external collector, process, credential or device is used.",
@@ -5170,7 +5170,7 @@
         "FR-SCN-011"
       ],
       "executable": true,
-      "profile_hash": "e96cf93e3c64369a66c853b8ccad2039fc2d086c53ec765657b137a438033dfc",
+      "profile_hash": "c05ae20ec078e53cafcccb85a0ae98bd04ebea86e168121369d8f8347e32d040",
       "build_id": "source-sha256:d8e0897cb3c26394f1911d5d1e321108fbce0c67053cddee48c32147b7d18379",
       "fixture_hash": "ff0886a05f1294aa9b9f4d2c6a089d4d103e3f5e2285ea5e0e03383ac46dc617",
       "precondition": "One project, two canonical revisions of the same Scenario identity, a temporary SQLite store and a gated fake action adapter are present. No socket, process, credential or device is used.",
@@ -5188,7 +5188,7 @@
         "FR-SCN-008"
       ],
       "executable": true,
-      "profile_hash": "bc83af793e8fe157de441a75539056e1209b456e88d77d2efca5d6a7f003ab5d",
+      "profile_hash": "e6eb912c5b35d5fb88af7fdb1a34ad83442405a93fa20396be23c0aae6593aea",
       "build_id": "source-sha256:e2ab18c576015b1ee79037fd506341d7b26c7c9732fd867c4a5cd55ac956eb4c",
       "fixture_hash": "9766e3645e6b61a72fdea4d205f4dc7cdc127a2fc0456cd749a07904364ea04e",
       "precondition": "A Windows kill-on-close root Job contains one local Engine fixture and its descendant; temporary SQLite holds hash-bound recovery plans and Runs in each nonterminal state. Local completed segment and artifact fixtures have exact expected SHA-256 values.",
@@ -5206,8 +5206,8 @@
         "FR-SCN-012"
       ],
       "executable": true,
-      "profile_hash": "18a195bac0beb1e44807684e453fa6903e2979291e6e3d2fa04e1d90604d3101",
-      "build_id": "source-sha256:1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a",
+      "profile_hash": "548f1b93f80f7d9aa161e4cccac23f86e7ce790bdb829fda106d1467c0d0d34a",
+      "build_id": "source-sha256:fd3d905b6b53aedca96d97ccbcbfb054419b79c00303ff5c3fe19511ede136c2",
       "fixture_hash": "3aef41fdf7cc4dbc746e9626f8c2d7800840d086db70125d4ce7d2687cd4f55e",
       "precondition": "A compiled Scenario binds each leaf to an explicit implemented, absent or unsupported capability verdict and an abort or not_applicable schema policy.",
       "stimulus": "Run one absent capability under abort policy and one unsupported capability under not_applicable policy; also exercise valid and invalid durable Step transitions with required reason and owner fields.",
@@ -5224,8 +5224,8 @@
         "FR-DAT-001"
       ],
       "executable": true,
-      "profile_hash": "f2ba95a3e6d4cbec94a74223afe858815a87857111c9852f07ff5ecc272fbb27",
-      "build_id": "source-sha256:94c3f742444e6e3de070fa87d9d0364a0c94edb107431776f91456be0fd8153d",
+      "profile_hash": "578119bfbb3ec0958503c52c50193ed4b7681b03bf4bb39fe7e4e46b41f1b67d",
+      "build_id": "source-sha256:69fc9d574a6b2d834dbaa9e0cba489a71b9e8a034bc917301ef2bdd2e1ba8b8a",
       "fixture_hash": "81c5341484281ff6fd5899d0b407be62f14e2df68da68ef6e44f45ad8ee1eace",
       "precondition": "An absolute path inside a temporary local directory and the bound E1 SQLite repository profile are present. No UI, worker, network, device, external database, credential, Parquet file, or DuckDB process is used.",
       "stimulus": "Create UUIDv7 project, device and endpoint metadata through the Repository contract; append canonical low-rate observations through BulkObservationStore; close and reopen the database; page and filter records; inject missing references, duplicate identities, non-canonical JSON, invalid limits, oversized batches and post-close access.",
@@ -5304,8 +5304,8 @@
         "FR-DAT-010"
       ],
       "executable": true,
-      "profile_hash": "968f83726b03b5a4d88a8f6ce6b025f83caf6f05db5bf22fae4523e28258a600",
-      "build_id": "source-sha256:d5feaf7d32a86470a37807882856b7db10858220c7bf07f8ea95e98ee77bd95b",
+      "profile_hash": "c65c33323dca6c24d3ec964ca50cb2cc45917744f19777c6cfd2f8d4868c4d8c",
+      "build_id": "source-sha256:1284d96eb8342f1851f45ab8db854fc1f239004f3025df0b8632002d41aa8f7b",
       "fixture_hash": "7b3bc3213082ac016995fb0cebf992911072e5a8bf7c78dd559ec55d7e93c149",
       "precondition": "A temporary local workspace contains actual COMMITTED PyArrow Parquet segments, SQLite segment/artifact indexes, configurable age and byte policies, run guards and references, the shared writer lock, and DuckDB query-lease state. No external network, device, credential or user workspace is used.",
       "stimulus": "Apply age and quota sweeps across eligible, LOCKED, OPEN, LEGAL_HOLD and referenced segments; hold an actual DuckDB query lease while sweeping; terminate a Windows Job after each candidate-mark, lease-drain, tombstone, file-delete and audit boundary; then terminate a real query worker and restart recovery.",
@@ -5665,8 +5665,8 @@
         "FR-API-004"
       ],
       "executable": true,
-      "profile_hash": "3b089725b8e34acd438edd74361f75973cb39dbb98f983ee8fc674aba7a5349d",
-      "build_id": "source-sha256:1efa14a6494c92d2611ab338956220aaab69c6218bb0ddc6859bd3cb76a4d866",
+      "profile_hash": "c87f10a4c558637aab952afea5b74261b2e4052e0a89db6a39a7c326bd9f44d2",
+      "build_id": "source-sha256:cf5bae7b6bb93a584b9241b15669e9032f621725e8f69de792900fb136e3a5bc",
       "fixture_hash": "c20aef6735c815adafe8e9022fd2495af59e33f1b5eed422c4ab7387cc34528c",
       "precondition": "An IPv4 loopback Local API has durable SQLite state, a process-bound bootstrap token or mutually authenticated Service certificate, an Ed25519-signed client ACL and deterministic inventory, Run, session and listener fixtures.",
       "stimulus": "Exercise interactive and Service authentication failures, bounded cursor and WebSocket recovery, JSON and CSV inventory dry-run/commit, Run approve/reject/cancel, and session/listener create/start/stop/close; replay every mutation and stale each CAS, approval binding and preview hash independently.",
@@ -5719,7 +5719,7 @@
         "FR-EVD-007"
       ],
       "executable": true,
-      "profile_hash": "36112a5556960619dbd997b07375d519964abe9ae64c0907ea8c2fd01fd3e032",
+      "profile_hash": "c7e9b86eeb8d9113f063f31715f9eddcffd1085677b10ad40eb6ebfe4909929d",
       "build_id": "source-sha256:875290ecaca8804c80a7c021169580feccf85c7889c46b476024ebaabb82621a",
       "fixture_hash": "b0664eefab34b73bc5f2d98cc77c0290072c5d1c9ff3354521f2b88b5257ddc3",
       "precondition": "A schema v8 temporary SQLite workspace, one Run, plaintext-redacted and AES-256-GCM ciphertext fixtures, a fixed artifact root and a segment/row catalog are present.",
@@ -5755,7 +5755,7 @@
         "FR-EVD-005"
       ],
       "executable": true,
-      "profile_hash": "ffd976a96761dd99948cbb43b22a63e6475c271af165b17451483f033c4e82e7",
+      "profile_hash": "9a7bd693948ce40a9dd0e49629f1cfdb05d6275568e454214614942ae505be9a",
       "build_id": "source-sha256:91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3",
       "fixture_hash": "a0d96874af48734c9960186d520d77a751211b74cbeb319d3361cb4625fa5d31",
       "precondition": "A schema v9 temporary SQLite workspace, terminal Run and fixed counter evidence profile contain required, optional and not-applicable transport and semantic stages in one measurement window.",
@@ -5773,7 +5773,7 @@
         "FR-EVD-005"
       ],
       "executable": true,
-      "profile_hash": "ffd976a96761dd99948cbb43b22a63e6475c271af165b17451483f033c4e82e7",
+      "profile_hash": "9a7bd693948ce40a9dd0e49629f1cfdb05d6275568e454214614942ae505be9a",
       "build_id": "source-sha256:91383ab3aa77f89b286488ba2e0aa634f0ab69f8e2c13c039984d72cd55a47c3",
       "fixture_hash": "a0d96874af48734c9960186d520d77a751211b74cbeb319d3361cb4625fa5d31",
       "precondition": "Known transport datagram and semantic message samples share one host, measurement window, sequence, canonical filter, interval and monotonic epoch, and the profile supplies an explicit 2-to-1 cardinality transform binding both chains and units.",
@@ -5830,7 +5830,7 @@
         "FR-COM-002"
       ],
       "executable": true,
-      "profile_hash": "d3a79447877dcf8f3d72664170dba7a88e6446f9d76ede2a12b31e152eeb5289",
+      "profile_hash": "0b698fa3092a860ecd19fbb7ebbe5a17f139c48afe8758b61094b40ab3ce0db0",
       "build_id": "source-sha256:46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8",
       "fixture_hash": "b42c0b5022309b399a24280129065cfaf1070620ec193767f90b2a163a4c73d5",
       "precondition": "A clean local schema v9 SQLite repository, process-bound bootstrap credential, authenticated IPv4 loopback Local API and deterministic UUIDv7 factory are present.",
@@ -5848,7 +5848,7 @@
         "FR-COM-003"
       ],
       "executable": true,
-      "profile_hash": "25ff7a1532ce7c496d5dae580f7eba6a7349b231b0dbdd1f95c75a5dc9e0fc02",
+      "profile_hash": "9f811d05a9e218a72109f63b3bd5af9b6f02c81f29ac052dbc1f0cc93c6a6853",
       "build_id": "source-sha256:46966a06a6d955b4a23a442808f54e6ecd9c1c47f245a7485d22c21c98a936a8",
       "fixture_hash": "05eac674dfe225c5c9c056b0ac01fffa34dbac77c9cf6aa78490439fa920806f",
       "precondition": "A clean local Project and Device, schema v9 SQLite repository, authenticated Local API handler and one fully populated baseline Endpoint profile are present.",
@@ -5866,7 +5866,7 @@
         "FR-COM-004"
       ],
       "executable": true,
-      "profile_hash": "021b75ad41e52a9271239e5068c46b2b50ac7b8c0951e49a6f0ae3937bcbf2b3",
+      "profile_hash": "b0b43dac900582f04a4f0ca7eb036d98e0124c5dd9bc0d0b04e8e48bdb2ddeea",
       "build_id": "source-sha256:ce27c1bd0cbefdaae9f4a67852485a22a963d4eed43944839a60970d51150a30",
       "fixture_hash": "429d65685a766fd59474518faccdabe6fb05fce3d4d2a0a57ebe819cb438880e",
       "precondition": "Clean local schema v9 SQLite projects exist for successful import, existing-identity collision and injected mid-transaction failure, with deterministic UUIDv7 and clock factories.",
@@ -5884,7 +5884,7 @@
         "FR-EVD-001"
       ],
       "executable": true,
-      "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+      "profile_hash": "59ac5c0f6dc35e348bd438b70a6b5e57f2cc853b3c3bb1a4763824d53dcc73df",
       "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753",
       "fixture_hash": "065856854991263a266c4da1710338a1deb30158360dd96e76c386c50391fc98",
       "precondition": "A clean schema v9 SQLite workspace contains one Scenario version and Project; deterministic Run/Step services, a complete typed environment snapshot and required evidence completeness profile are available.",
@@ -5902,7 +5902,7 @@
         "FR-EVD-010"
       ],
       "executable": true,
-      "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+      "profile_hash": "59ac5c0f6dc35e348bd438b70a6b5e57f2cc853b3c3bb1a4763824d53dcc73df",
       "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753",
       "fixture_hash": "065856854991263a266c4da1710338a1deb30158360dd96e76c386c50391fc98",
       "precondition": "A persisted Scenario version and clean deterministic Run service are available in local schema v9 SQLite.",
@@ -5920,7 +5920,7 @@
         "FR-EVD-011"
       ],
       "executable": true,
-      "profile_hash": "5568103ce2a03c2fc5f9f5780bfa236ad7ed7b05d60576444b8b7760f57e1df8",
+      "profile_hash": "59ac5c0f6dc35e348bd438b70a6b5e57f2cc853b3c3bb1a4763824d53dcc73df",
       "build_id": "source-sha256:c98b36d95cf9bad362c4209c05b6c09ba0e8d56827f8df3b9d3b48da5d49e753",
       "fixture_hash": "065856854991263a266c4da1710338a1deb30158360dd96e76c386c50391fc98",
       "precondition": "A persisted Scenario version and clean deterministic Step/Run services are available in local schema v9 SQLite.",
@@ -5938,7 +5938,7 @@
         "FR-API-005"
       ],
       "executable": true,
-      "profile_hash": "9283997ac12283f3c97152a19b400d2dd4f7f2b14f7fd612f3cb5cf820b749aa",
+      "profile_hash": "77ad30b769fdb1cd1239af17ff18e0f1d977a0d2b44b566d927507e24ee8ba43",
       "build_id": "source-sha256:a618c15e173779707086f60553181b1d088f14484ffd68f6af922575231c7105",
       "fixture_hash": "0baa228c1479955727cc4ba42b51c3f8ce7f6697adb61b1583fbe6df2de2f58c",
       "precondition": "A Windows-local subprocess receives a process bootstrap token only through an inherited standard-input pipe and an exact IPv4 loopback Local API spy records every request; one bounded UTF-8 Scenario fixture is present.",

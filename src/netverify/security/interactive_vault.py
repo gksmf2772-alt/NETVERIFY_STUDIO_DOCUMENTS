@@ -37,15 +37,24 @@ class InteractiveVaultError(RuntimeError):
 
 
 class CredentialKind(str, Enum):
+    CLI_PASSWORD = "CLI_PASSWORD"
+    FILE_TRANSFER_PASSWORD = "FILE_TRANSFER_PASSWORD"
     NETCONF_PASSWORD = "NETCONF_PASSWORD"
     NETCONF_PRIVATE_KEY = "NETCONF_PRIVATE_KEY"
     SNMP_COMMUNITY = "SNMP_COMMUNITY"
+    SNMP_USM = "SNMP_USM"
+    RADIUS_SHARED_SECRET = "RADIUS_SHARED_SECRET"
+    TACACS_SHARED_SECRET = "TACACS_SHARED_SECRET"
     API_TOKEN = "API_TOKEN"
 
 
 class VaultAccessPurpose(str, Enum):
+    CLI_AUTH = "CLI_AUTH"
+    FILE_TRANSFER_AUTH = "FILE_TRANSFER_AUTH"
     NETCONF_AUTH = "NETCONF_AUTH"
     SNMP_AUTH = "SNMP_AUTH"
+    RADIUS_AUTH = "RADIUS_AUTH"
+    TACACS_AUTH = "TACACS_AUTH"
     API_AUTH = "API_AUTH"
     SECRET_VIEW = "SECRET_VIEW"
 
@@ -54,6 +63,16 @@ _FIELD_CONTRACTS: dict[
     CredentialKind,
     tuple[frozenset[str], tuple[frozenset[str], ...], frozenset[VaultAccessPurpose]],
 ] = {
+    CredentialKind.CLI_PASSWORD: (
+        frozenset({"username"}),
+        (frozenset({"password"}),),
+        frozenset({VaultAccessPurpose.CLI_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
+    CredentialKind.FILE_TRANSFER_PASSWORD: (
+        frozenset({"username"}),
+        (frozenset({"password"}),),
+        frozenset({VaultAccessPurpose.FILE_TRANSFER_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
     CredentialKind.NETCONF_PASSWORD: (
         frozenset({"username"}),
         (frozenset({"password"}),),
@@ -68,6 +87,21 @@ _FIELD_CONTRACTS: dict[
         frozenset(),
         (frozenset({"community"}),),
         frozenset({VaultAccessPurpose.SNMP_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
+    CredentialKind.SNMP_USM: (
+        frozenset({"user_name", "security_level", "auth_protocol", "privacy_protocol"}),
+        (frozenset({"auth_passphrase", "privacy_passphrase"}),),
+        frozenset({VaultAccessPurpose.SNMP_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
+    CredentialKind.RADIUS_SHARED_SECRET: (
+        frozenset(),
+        (frozenset({"shared_secret"}),),
+        frozenset({VaultAccessPurpose.RADIUS_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
+    CredentialKind.TACACS_SHARED_SECRET: (
+        frozenset(),
+        (frozenset({"shared_secret"}),),
+        frozenset({VaultAccessPurpose.TACACS_AUTH, VaultAccessPurpose.SECRET_VIEW}),
     ),
     CredentialKind.API_TOKEN: (
         frozenset(),

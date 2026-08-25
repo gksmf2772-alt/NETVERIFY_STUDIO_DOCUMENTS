@@ -22,7 +22,7 @@
     },
     {
       "path": "src/netverify/scenario/runner.py",
-      "sha256": "1473f15d7e8ce6916aaf1f242b93a818545f89ff831349755ed35e7b23200c3a"
+      "sha256": "fd3d905b6b53aedca96d97ccbcbfb054419b79c00303ff5c3fe19511ede136c2"
     },
     {
       "path": "src/netverify/evidence/run_manifest.py",

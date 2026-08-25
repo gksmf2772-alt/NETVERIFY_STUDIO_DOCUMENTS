@@ -9,7 +9,7 @@
   "source_bindings": [
     {
       "path": "src/netverify/storage/retention.py",
-      "sha256": "d5feaf7d32a86470a37807882856b7db10858220c7bf07f8ea95e98ee77bd95b"
+      "sha256": "1284d96eb8342f1851f45ab8db854fc1f239004f3025df0b8632002d41aa8f7b"
     },
     {
       "path": "src/netverify/storage/duckdb_query.py",

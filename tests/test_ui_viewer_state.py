@@ -138,7 +138,7 @@ class LiveViewerWidgetTest(unittest.TestCase):
 
         self.assertIs(viewer._content.currentWidget(), viewer._table)
         self.assertEqual(viewer.model.rowCount(), 2)
-        self.assertIn("화면: 표시 일시정지", viewer._status.text())
+        self.assertIn("정지 | 수신 7 | 저장 7 | 대기 5", viewer._status.text())
         self.assertEqual(viewer._source_label.text(), "수집: Live")
         self.assertEqual(viewer.snapshot.storage_committed_count, 7)
         viewer.set_source_state(ViewerSourceState.STOPPED)
@@ -147,7 +147,7 @@ class LiveViewerWidgetTest(unittest.TestCase):
         viewer.resume_display()
         self.application.processEvents()
         self.assertEqual(viewer.model.rowCount(), 4)
-        self.assertIn("Sampled: 3", viewer._status.text())
+        self.assertIn("표본 제외 3", viewer._status.text())
         viewer.stop_follow()
         viewer.set_source_state(ViewerSourceState.STALE)
         viewer.ingest(

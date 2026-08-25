@@ -97,6 +97,31 @@ class RetentionSweepReport:
 
 
 @dataclass(frozen=True, slots=True)
+class RetentionSweepCandidate:
+    segment_id: str
+    run_id: str
+    relative_path: str
+    content_sha256: str
+    byte_count: int
+    committed_at_ns: int
+    reason: str
+    source: str
+    state: str
+
+
+@dataclass(frozen=True, slots=True)
+class RetentionSweepPreview:
+    policy: RetentionPolicy
+    previewed_at_ns: int
+    candidates: tuple[RetentionSweepCandidate, ...]
+    protected_segment_ids: tuple[str, ...]
+    retained_bytes: int
+    projected_retained_bytes: int
+    quota_satisfied: bool
+    preview_sha256: str
+
+
+@dataclass(frozen=True, slots=True)
 class RetentionDiskPreflight:
     expected_output_bytes: int
     required_free_bytes: int
@@ -518,6 +543,7 @@ class RetentionManager:
         now_ns: int | None = None,
         lease_drain_timeout_ms: int = 5_000,
         fault_hook: Callable[[str], None] | None = None,
+        expected_preview_sha256: str | None = None,
     ) -> RetentionSweepReport:
         if not isinstance(policy, RetentionPolicy):
             raise TypeError("policy must be RetentionPolicy")
@@ -531,6 +557,14 @@ class RetentionManager:
         writer_lease = StorageWriterLease(self._root / ".storage-writer.lock")
         with writer_lease:
             self._assert_not_paused()
+            if expected_preview_sha256 is not None:
+                _nonempty(expected_preview_sha256, "expected_preview_sha256")
+                preview = self._preview_locked(policy, timestamp)
+                if preview.preview_sha256 != expected_preview_sha256:
+                    raise SegmentedIngestError(
+                        "RETENTION_PREVIEW_CHANGED",
+                        "retention candidates changed after approval; run preflight again",
+                    )
             resumed = self._recover_unfinished(
                 timestamp,
                 lease_drain_timeout_ms=lease_drain_timeout_ms,
@@ -567,6 +601,113 @@ class RetentionManager:
                 retained_bytes=retained,
                 quota_satisfied=retained <= policy.byte_quota,
             )
+
+    def preview(
+        self,
+        policy: RetentionPolicy,
+        *,
+        now_ns: int | None = None,
+    ) -> RetentionSweepPreview:
+        """Return the exact destructive set without changing catalog or files."""
+
+        if not isinstance(policy, RetentionPolicy):
+            raise TypeError("policy must be RetentionPolicy")
+        timestamp = _timestamp(now_ns)
+        writer_lease = StorageWriterLease(self._root / ".storage-writer.lock")
+        with writer_lease:
+            self._assert_not_paused()
+            return self._preview_locked(policy, timestamp)
+
+    def _preview_locked(
+        self,
+        policy: RetentionPolicy,
+        now_ns: int,
+    ) -> RetentionSweepPreview:
+        with self._store._connect() as connection:
+            pending_rows = connection.execute(
+                """
+                SELECT segment_id AS id, run_id, relative_path, content_sha256,
+                       byte_count, committed_at_ns, reason, state
+                FROM retention_item
+                WHERE state IN ('MARKED','TOMBSTONED','FILES_DELETED')
+                ORDER BY committed_at_ns, segment_id
+                """
+            ).fetchall()
+            selected, protected, retained = self._select_candidates(
+                connection,
+                policy,
+                now_ns,
+                excluded_segment_ids={str(row["id"]) for row in pending_rows},
+            )
+            committed_ids = {
+                str(row["id"])
+                for row in connection.execute(
+                    "SELECT id FROM segment_index WHERE state = 'COMMITTED'"
+                ).fetchall()
+            }
+        candidates = tuple(
+            RetentionSweepCandidate(
+                segment_id=str(row["id"]),
+                run_id=str(row["run_id"]),
+                relative_path=str(row["relative_path"]),
+                content_sha256=str(row["content_sha256"]),
+                byte_count=int(row["byte_count"]),
+                committed_at_ns=int(row["committed_at_ns"]),
+                reason=str(row["reason"]),
+                source="PENDING_RECOVERY",
+                state=str(row["state"]),
+            )
+            for row in pending_rows
+        ) + tuple(
+            RetentionSweepCandidate(
+                segment_id=item.segment_id,
+                run_id=item.run_id,
+                relative_path=item.relative_path,
+                content_sha256=item.content_sha256,
+                byte_count=item.byte_count,
+                committed_at_ns=item.committed_at_ns,
+                reason=item.reason,
+                source="POLICY",
+                state="COMMITTED",
+            )
+            for item in selected
+        )
+        projected = retained - sum(
+            item.byte_count for item in candidates if item.segment_id in committed_ids
+        )
+        document = {
+            "schema_version": "netverify-retention-preview/v1",
+            "policy": {"days": policy.days, "byte_quota": policy.byte_quota},
+            "previewed_at_ns": now_ns,
+            "candidates": [
+                {
+                    "segment_id": item.segment_id,
+                    "run_id": item.run_id,
+                    "relative_path": item.relative_path,
+                    "content_sha256": item.content_sha256,
+                    "byte_count": item.byte_count,
+                    "committed_at_ns": item.committed_at_ns,
+                    "reason": item.reason,
+                    "source": item.source,
+                    "state": item.state,
+                }
+                for item in candidates
+            ],
+            "protected_segment_ids": list(protected),
+            "retained_bytes": retained,
+            "projected_retained_bytes": projected,
+            "quota_satisfied": projected <= policy.byte_quota,
+        }
+        return RetentionSweepPreview(
+            policy=policy,
+            previewed_at_ns=now_ns,
+            candidates=candidates,
+            protected_segment_ids=protected,
+            retained_bytes=retained,
+            projected_retained_bytes=projected,
+            quota_satisfied=projected <= policy.byte_quota,
+            preview_sha256=_hash_document(document),
+        )
 
     def _assert_not_paused(self) -> None:
         with self._store._connect() as connection:
@@ -607,47 +748,9 @@ class RetentionManager:
         policy: RetentionPolicy,
         now_ns: int,
     ) -> tuple[str, tuple[_Candidate, ...], tuple[str, ...]]:
-        cutoff = max(0, now_ns - policy.days * 86_400_000_000_000)
         with self._store._transaction() as connection:
-            rows = connection.execute(
-                """
-                SELECT s.id, s.run_id, s.relative_path, s.content_sha256,
-                       s.byte_count, s.committed_at_ns,
-                       EXISTS(
-                           SELECT 1 FROM retention_run_guard g WHERE g.run_id = s.run_id
-                       ) AS guarded,
-                       EXISTS(
-                           SELECT 1 FROM retention_reference r WHERE r.segment_id = s.id
-                       ) AS referenced
-                FROM segment_index s
-                WHERE s.state = 'COMMITTED'
-                ORDER BY s.committed_at_ns, s.id
-                """
-            ).fetchall()
-            protected = tuple(str(row["id"]) for row in rows if row["guarded"] or row["referenced"])
-            eligible = [row for row in rows if not row["guarded"] and not row["referenced"]]
-            age_ids = {str(row["id"]) for row in eligible if int(row["committed_at_ns"]) <= cutoff}
-            selected_ids = set(age_ids)
-            total_bytes = sum(int(row["byte_count"] or 0) for row in rows)
-            remaining_bytes = total_bytes - sum(
-                int(row["byte_count"] or 0) for row in eligible if str(row["id"]) in selected_ids
-            )
-            for row in eligible:
-                identifier = str(row["id"])
-                if remaining_bytes <= policy.byte_quota:
-                    break
-                if identifier in selected_ids:
-                    continue
-                selected_ids.add(identifier)
-                remaining_bytes -= int(row["byte_count"] or 0)
-            candidates = tuple(
-                _candidate_from_row(
-                    row,
-                    age=identifier in age_ids,
-                    quota=identifier in selected_ids and identifier not in age_ids,
-                )
-                for row in eligible
-                if (identifier := str(row["id"])) in selected_ids
+            candidates, protected, _ = self._select_candidates(
+                connection, policy, now_ns
             )
             if not candidates:
                 return "", (), protected
@@ -685,6 +788,73 @@ class RetentionManager:
                 ),
             )
         return sweep_id, candidates, protected
+
+    def _select_candidates(
+        self,
+        connection: sqlite3.Connection,
+        policy: RetentionPolicy,
+        now_ns: int,
+        *,
+        excluded_segment_ids: set[str] | None = None,
+    ) -> tuple[tuple[_Candidate, ...], tuple[str, ...], int]:
+        excluded = excluded_segment_ids or set()
+        cutoff = max(0, now_ns - policy.days * 86_400_000_000_000)
+        rows = connection.execute(
+            """
+            SELECT s.id, s.run_id, s.relative_path, s.content_sha256,
+                   s.byte_count, s.committed_at_ns,
+                   EXISTS(
+                       SELECT 1 FROM retention_run_guard g WHERE g.run_id = s.run_id
+                   ) AS guarded,
+                   EXISTS(
+                       SELECT 1 FROM retention_reference r WHERE r.segment_id = s.id
+                   ) AS referenced
+            FROM segment_index s
+            WHERE s.state = 'COMMITTED'
+            ORDER BY s.committed_at_ns, s.id
+            """
+        ).fetchall()
+        protected = tuple(
+            str(row["id"])
+            for row in rows
+            if str(row["id"]) not in excluded and (row["guarded"] or row["referenced"])
+        )
+        eligible = [
+            row
+            for row in rows
+            if str(row["id"]) not in excluded and not row["guarded"] and not row["referenced"]
+        ]
+        age_ids = {
+            str(row["id"])
+            for row in eligible
+            if int(row["committed_at_ns"]) <= cutoff
+        }
+        selected_ids = set(age_ids)
+        total_bytes = sum(int(row["byte_count"] or 0) for row in rows)
+        removed_ids = selected_ids | excluded
+        remaining_bytes = total_bytes - sum(
+            int(row["byte_count"] or 0)
+            for row in rows
+            if str(row["id"]) in removed_ids
+        )
+        for row in eligible:
+            identifier = str(row["id"])
+            if remaining_bytes <= policy.byte_quota:
+                break
+            if identifier in selected_ids:
+                continue
+            selected_ids.add(identifier)
+            remaining_bytes -= int(row["byte_count"] or 0)
+        candidates = tuple(
+            _candidate_from_row(
+                row,
+                age=identifier in age_ids,
+                quota=identifier in selected_ids and identifier not in age_ids,
+            )
+            for row in eligible
+            if (identifier := str(row["id"])) in selected_ids
+        )
+        return candidates, protected, total_bytes
 
     def _finish_sweep(
         self,

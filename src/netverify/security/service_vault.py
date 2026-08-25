@@ -42,6 +42,11 @@ _FIELD_CONTRACTS: dict[
     CredentialKind,
     tuple[frozenset[str], tuple[frozenset[str], ...], frozenset[VaultAccessPurpose]],
 ] = {
+    CredentialKind.FILE_TRANSFER_PASSWORD: (
+        frozenset({"username"}),
+        (frozenset({"password"}),),
+        frozenset({VaultAccessPurpose.FILE_TRANSFER_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
     CredentialKind.NETCONF_PASSWORD: (
         frozenset({"username"}),
         (frozenset({"password"}),),
@@ -56,6 +61,21 @@ _FIELD_CONTRACTS: dict[
         frozenset(),
         (frozenset({"community"}),),
         frozenset({VaultAccessPurpose.SNMP_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
+    CredentialKind.SNMP_USM: (
+        frozenset({"user_name", "security_level", "auth_protocol", "privacy_protocol"}),
+        (frozenset({"auth_passphrase", "privacy_passphrase"}),),
+        frozenset({VaultAccessPurpose.SNMP_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
+    CredentialKind.RADIUS_SHARED_SECRET: (
+        frozenset(),
+        (frozenset({"shared_secret"}),),
+        frozenset({VaultAccessPurpose.RADIUS_AUTH, VaultAccessPurpose.SECRET_VIEW}),
+    ),
+    CredentialKind.TACACS_SHARED_SECRET: (
+        frozenset(),
+        (frozenset({"shared_secret"}),),
+        frozenset({VaultAccessPurpose.TACACS_AUTH, VaultAccessPurpose.SECRET_VIEW}),
     ),
     CredentialKind.API_TOKEN: (
         frozenset(),

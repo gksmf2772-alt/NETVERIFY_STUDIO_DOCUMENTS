@@ -1,5 +1,31 @@
 # Project State
 
+## 2026-08-10 Workbench product entry-point completion
+
+- Branch: `feature/bootstrap-netconf-write`.
+- The normal `nvs-ui` / `python -m netverify.ui` entry point and `--runtime-smoke` now create the same real `WorkbenchWindow`; the legacy capability-list window remains available only as a non-product builder for its existing tests.
+- Portable smoke now passes its external data directory through both `NVS_DATA_ROOT` and `NVS_DATA_DIR`, then requires a visible, locally API-ready 19-page Workbench receipt.
+- Frozen Workbench startup resolves the staged manifest at `data/build-capability-manifest.json` beside `NetVerifyStudio.exe`.
+- Focused verification: 2 entry-point tests passed; entry-point, GUI coverage, and CLI jump together passed 5 tests; all 11 Workbench modules passed 37 tests; target `py_compile` and `git diff --check` passed.
+- No visual tokens, layout, navigation, dependencies, release gate, or unsupported capability exposure changed. The full Ultra regression and Windows restricted-token worker checks remain intentionally deferred by the user.
+
+## 2026-08-10 전체 로컬 사용자 기능 GUI 통합 감사
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 사용자 조작형 로컬 capability를 19개 Workbench 화면으로 모두 연결했음을 runtime service, Local API, page와 action control 기준으로 대조했다.
+- 실행 계약: `tests/test_workbench_gui_coverage.py`가 side/compact navigation, 19개 page, 대표 실행 control과 POST-V1 금지 navigation을 검사한다. 실제 좌측 navigation 클릭과 390px selector 전환, API background task 완료, context 동기화, visible horizontal scroll 부재도 검증한다. 결과 화면의 기존 보호 증적 버튼에는 시각 변화 없이 안정적인 object attribute를 부여했다.
+- 검증: 직접 관련 Workbench GUI·서비스 34개에 새 실제 navigation 계약 1개를 추가했다. 이번 집중 재검증은 GUI 계약 2개와 CLI jump 1개, `DESIGN.md` compliance, `git diff --check`가 통과했다.
+- 근거: `docs/GUI_INTEGRATION_AUDIT.md`, `.superloopy/evidence/frontend/2026-08-10-gui-integration-audit/`, `docs/verification/screenshots/2026-08-10/gui-integration-runtime/`의 19개 desktop page 캡처, 390/768 shell·수정 화면, SHA-256 runtime receipt.
+- 범위 경계: 내부 safety/runtime capability는 별도 사용자 화면이 필요하지 않다. unsupported·POST-V1 기능은 안전 노출 정책상 계속 숨긴다. 전체 저장소 suite, 장시간, 실제 장비·독립 oracle, NVDA/DPI matrix는 최종 Ultra 검증에 남겨두며 현재 변경은 아직 커밋하지 않았다.
+- 완료 게이트: Superloopy가 과거 전체 suite를 재실행했을 때 697개 중 26 failure, 3 error, 1 skip이었다. 이 중 26건의 source/profile/traceability/manifest hash drift는 프로필 16개, 실행 사례 21개와 공식 생성 manifest를 동기화해 직접 관련 60개 테스트 및 `tools.traceability check`, `tools.capability_manifest check` 통과로 복구했다. 남은 3건은 GUI와 무관한 Windows worker privilege 제한 토큰 실행 환경 오류이며, 사용자 지시에 따라 장시간 전체 suite 재실행은 최종 Ultra 검증에 남겼다. 직접 관련 Workbench GUI·서비스 34개는 통과 상태를 유지한다.
+
+## 2026-08-10 대화형 자격 증명 금고 GUI 통합
+
+- 브랜치/상태: `feature/bootstrap-netconf-write`; CurrentUser DPAPI 자격 증명의 생성, 동일 ID CAS 교체, 확인 기반 tombstone 폐기, 접근 감사 조회를 Workbench와 인증 Local API에 통합했다. 전체 GUI 통합 목표는 계속 진행 중이며 아직 커밋하지 않았다.
+- 비밀 경계: GUI와 API는 공개 메타데이터·비밀 필드 이름·버전만 제공하며 평문은 반환하거나 표시하지 않는다. `SECRET_VIEW`와 현재 소비 경로가 없는 `API_TOKEN`은 제품 UI에서 제외했다.
+- 실제 검증: DPAPI 생성 → version 2 교체 → 새 비밀 resolve → 허용/거부 감사 → 폐기 → 폐기 후 resolve 실패를 확인했다. 기존 `kind` 생략 생성은 NETCONF 암호 기본값으로 호환된다.
+- 검증: 자격 증명·금고·Workbench runtime 27개 테스트와 1280/768/390 Qt 캡처가 통과했다. 자료는 `docs/verification/screenshots/2026-08-10/credential-vault-gui/`와 `.superloopy/evidence/frontend/2026-08-10-credential-vault-gui/`에 있다.
+
 ## 1. 프로젝트 개요
 
 - 목적: Windows 11에서 벤더 비종속 표준 프로토콜 기반 통신장비 기능을 재현 가능하게 검증하고 증적을 보존한다.
@@ -12,7 +38,7 @@
 - 작업명: Core protocol baseline/build capability support gate, Core traceability/build capability manifest, API-backed command CLI, Safe Scenario YAML DSL·core runner·evidence manifest/API 대조, SNMP Trap/Inform, Local API, Syslog, SNMP manager, Run/Step·Project/Device service, SQLite repository, NETCONF 로컬 기능군
 - 작업 브랜치: `feature/bootstrap-netconf-write`
 - 시작일: 2026-07-30
-- 현재 상태: worker parser/collector/protocol/CPU의 bounded serialized exchange, Windows Job 격리와 heartbeat/generation/resource supervision, typed secret redaction, AES-256-GCM durable evidence protection과 effective-SID/DPAPI CurrentUser interactive credential vault, O-02 protocol baseline, safe Scenario, SQLite schema v9, 인증 Local API/CLI, FR/CAP/AC 원장과 주요 Evidence 기능을 로컬 구현했다. 저장소·Windows preflight·장비 CLI·SNMP·Flow·NTP·TACACS·RADIUS·NMS·성능 판정·portable runtime과 UI 다섯 capability 및 POST-V1 NETCONF 두 Watchdog path를 로컬 구현했다. `CAP.FLOW.VENDOR.AGGREGATION`은 Nokia 7750 SR OS cflowd NetFlow v8까지, `CAP.NMS.TOPOLOGY`는 bounded discovery evidence snapshot/diff까지 로컬 구현했으며 두 POST-V1 capability는 V1에 계속 비노출이다. 2026-08-06 로컬 최종 검증에서 전체 회귀·Ruff·의존성·fixture·traceability·최신 portable build/offline smoke를 통과했다.
+- 현재 상태: worker parser/collector/protocol/CPU의 bounded serialized exchange, Windows Job 격리와 heartbeat/generation/resource supervision, typed secret redaction, AES-256-GCM durable evidence protection과 effective-SID/DPAPI CurrentUser interactive credential vault, O-02 protocol baseline, safe Scenario, SQLite schema v9, 인증 Local API/CLI, FR/CAP/AC 원장과 주요 Evidence 기능을 로컬 구현했다. 저장소·Windows preflight·장비 CLI·SNMP·Flow·NTP·TACACS·RADIUS·NMS·성능 판정·portable runtime과 UI 다섯 capability 및 POST-V1 NETCONF 두 Watchdog path를 로컬 구현했다. 실제 데스크톱 작업대에는 NETCONF, SSH/Telnet, SNMP, Syslog, FTP/FTPS/TFTP, NetFlow v5/v9·IPFIX, NTPv4, RADIUS와 TACACS+ AAA 로컬 실행·통합 결과·보호 증적 조회 및 NMS Inventory/Status/Alarm/Timeline을 연결했다. `CAP.FLOW.VENDOR.AGGREGATION`은 Nokia 7750 SR OS cflowd NetFlow v8까지, `CAP.NMS.TOPOLOGY`는 bounded discovery evidence snapshot/diff까지 로컬 구현했으며 두 POST-V1 capability는 V1에 계속 비노출이다. 2026-08-06 로컬 최종 검증에서 전체 회귀·Ruff·의존성·fixture·traceability·최신 portable build/offline smoke를 통과했다.
 - 전체 기능 진행도: acceptance executable edge 99/270(36.7%), release-ready capability 0/95(0.0%), action-profile manifest 일관성 95/95. 로컬 전체 테스트 663개는 통과했지만 실제 장비·독립 oracle·O-02 승인과 171개 release executable edge가 남아 있으므로 release-ready 수치는 승격하지 않는다. 상세 근거는 `docs/FEATURE_PROGRESS.md`에 유지한다.
 - 관련 파일:
   - `NETVERIFY_STUDIO_PROJECT_SPEC.md`
@@ -419,6 +445,12 @@
 | 2026-08-05 | vendor-private Flow aggregation 공통 framework 구현 | `src/netverify/flow/vendor_aggregation.py`, Flow public API, `tests/test_flow_vendor_aggregation.py` | format별 신규 FR/AC와 spec/fixture/interop hash·Ed25519 승인 강제, 미승인 numeric/raw 보존, IPFIX PEN/v9 allowlist adapter, bounded typed decode와 deterministic aggregation/provenance 구현; 실제 vendor decoder/O-03 전에는 capability unsupported 유지 |
 | 2026-08-05 | Nokia 7750 SR OS cflowd NetFlow v8 format 구현 | `src/netverify/flow/nokia_cflowd_v8.py`, `vendor_aggregation.py`, Flow public API, `tests/test_flow_nokia_cflowd_v8.py` | Nokia가 지원하는 v8 AS matrix·protocol/port·source prefix·destination prefix·source/destination prefix fixed format의 bounded decoder와 raw/hash provenance, SR-1/비지원 ID/raw-v5 경계, scheme별 signed pack factory·aggregation adapter 구현; 실제 장비 interop/O-03 전에는 capability unsupported 유지 |
 | 2026-08-05 | POST-V1 NMS discovery/topology 구현 | `src/netverify/nms/topology.py`, NMS public API, `tests/test_nms_topology.py` | inventory-bound LLDP/CDP/static evidence와 IEEE LLDP-MIB SNMP walk row를 node/link로 정규화하고 identity/port conflict, reciprocal/one-sided/stale 상태, raw provenance, hard bound, deterministic snapshot과 semantic diff 구현; active scan·assignment·V1 UI/API 노출 없음 |
+| 2026-08-06 | 실제 사용 가능한 SSH/Telnet GUI 수직 slice | `security/interactive_vault.py`, `workbench/cli_service.py`, `workbench/api.py`, `workbench/runtime.py`, `ui/workbench_window.py`, `test_workbench_runtime.py` | CLI 전용 DPAPI 비밀번호, SSH shell/exec, exact-IP Telnet 단기 서명 정책·Lab 동의, 정규화 출력, 통합 기록과 보호 증적을 데스크톱 작업대에 연결 |
+| 2026-08-06 | 실제 사용 가능한 SNMP v1/v2c GUI 수직 slice | `workbench/snmp_service.py`, `workbench/api.py`, `workbench/runtime.py`, `ui/workbench_window.py`, `test_workbench_runtime.py` | 루프백 Lab 대상·DPAPI community, GET/GETNEXT/GETBULK/WALK, 승인 hash·1회 SET·readback·exact rollback, 통합 기록과 보호 증적을 데스크톱 작업대에 연결 |
+| 2026-08-06 | 실제 사용 가능한 Syslog GUI 수직 slice | `workbench/syslog_service.py`, `workbench/api.py`, `workbench/runtime.py`, `ui/workbench_window.py`, `ui/tokens.py`, `test_workbench_runtime.py` | 프로젝트별 루프백 UDP/TCP/TLS 수신기 lifecycle, RFC 3164/5424 이벤트 표·상세, bounded deterministic 생성·선택 이벤트 semantic replay, 통합 기록과 보호 증적을 데스크톱 작업대에 연결 |
+| 2026-08-06 | 실제 사용 가능한 NetFlow v5/v9·IPFIX GUI 수직 slice | `workbench/flow_service.py`, `workbench/api.py`, `workbench/runtime.py`, `ui/workbench_window.py`, `test_workbench_runtime.py` | 프로젝트별 루프백 UDP collector lifecycle, 결정적 fixture 생성·bounded replay, sequence/template/quarantine·정규화/raw wire 관측, 통합 기록과 보호 증적을 데스크톱 작업대에 연결 |
+| 2026-08-06 | 실제 사용 가능한 NTPv4 GUI 수직 slice | `workbench/ntp_service.py`, `workbench/api.py`, `workbench/runtime.py`, `ui/workbench_window.py`, `test_workbench_runtime.py` | 프로젝트별 bounded virtual-clock responder lifecycle, 다중 샘플 query, median offset/delay/root distance, 고정소수점/raw wire·responder ledger, 통합 기록과 보호 증적을 데스크톱 작업대에 연결 |
+| 2026-08-06 | 실제 사용 가능한 RADIUS GUI 수직 slice | `security/interactive_vault.py`, `security/service_vault.py`, `workbench/radius_service.py`, `workbench/api.py`, `workbench/runtime.py`, `ui/workbench_window.py`, `test_workbench_runtime.py` | DPAPI 공유 비밀, bounded AAA 서버, PAP/CHAP Access·Accounting NAS 생성기, RFC 5176 ACK/NAK 피어와 CoA/Disconnect, AAA/CoA ledger, 통합 기록과 보호 증적을 데스크톱 작업대에 연결 |
 
 ## 6. 검증 이력
 
@@ -605,11 +637,24 @@
 | 2026-08-06 | 정적·형식·의존성 최종 검증 | Ruff 0.12.7 check/format, compileall, `uv lock --check --offline`, `uv pip check` | 통과 | Ruff 오류 0, Python 파일 327개 formatted, lock 21 package 해석, 설치 20 package 호환 |
 | 2026-08-06 | 명세·fixture·추적성 최종 검증 | spec count, NETCONF fixture, protocol baseline, traceability, capability manifest | 통과 | 257 FR, 95 capability, 59 AC, NETCONF artifact 12/O-02 role 10, action-profile 95/95. release edge 171개와 O-02 승인 2건은 의도된 외부 검증 대기 상태 |
 | 2026-08-06 | 최신 portable build·offline smoke | `tools/build_portable.py`의 PyInstaller one-dir/finalize 후 공식 deterministic ZIP 생성 및 `tools/smoke_portable.py` | 통과 | ZIP 1,065파일, ZIP SHA-256 `a4d813bc2f040e043bea0a79ad170b5254a58c6e0132e1e5398a071d3c94bc24`, manifest SHA-256 `483ab314974baf4eba1c447e9d02c0a35af13ac149ade6410251870121d4808e`; UI/CLI/Engine/Storage/Worker 별도 PID, health·loopback Syslog OK, 외부/Linux 요청과 program-directory write 0건 |
+| 2026-08-06 | SSH/Telnet GUI 수직 slice 최소 검증 | `.venv\Scripts\python.exe -m unittest tests.test_cli_ssh_session tests.test_cli_telnet tests.test_workbench_runtime`; 대상 `py_compile`; UI 초기화 smoke; Windows native 1280/768/390 캡처; `git diff --check` | 통과 | 실제 localhost SSH/Telnet 클라이언트와 workbench runtime/API 5개를 통과했고, 그중 1개는 별도 process SSH/Telnet mock에 API부터 실제 client까지 연결해 보호 증적까지 재조회했다. 5개 화면 navigation·CLI page 초기화와 compact split 전환도 확인. 실제 장비 interop와 전체 회귀는 최종 Ultra 검증으로 유보 |
+| 2026-08-06 | SNMP GUI 수직 slice 최소 검증 | `.venv\Scripts\python.exe -m unittest tests.test_snmp_manager tests.test_snmp_set tests.test_workbench_runtime`; Ruff 0.12.7; UI 초기화 smoke; Windows native 1280/768/390 캡처 | 통과 | 관련 27개 테스트에서 실제 UDP loopback agent GET과 승인된 SET/readback/증적 재열기를 통과했다. 조회·SET 사전 확인 화면과 compact split을 확인했으며 실제 장비·독립 oracle·전체 회귀는 최종 Ultra 검증으로 유보 |
+| 2026-08-06 | Syslog GUI 수직 slice 최소 검증 | `.venv\Scripts\python.exe -m unittest tests.test_syslog_udp tests.test_syslog_tcp tests.test_syslog_tls tests.test_syslog_generator tests.test_syslog_edge tests.test_workbench_runtime.WorkbenchSyslogLoopbackTests`; 대상 `py_compile`; Windows native 1280/768/390 캡처 | 통과 | 관련 39개 테스트에서 UDP/TCP/TLS·framing·parser·generator 경계를 보존했고, 실제 Local API UDP 생성 3건→수신/SQLite 정규화→선택 event semantic replay→AES-256-GCM 증적 조회→listener stop 수직 흐름을 통과했다. exact-wire 승인 UI·외부 sender/PKI·전체 회귀는 최종 Ultra 검증으로 유보 |
+| 2026-08-06 | FTP/명시적 FTPS/TFTP GUI 수직 slice 최소 검증 | `.venv\Scripts\python.exe -m unittest tests.test_ftp_client tests.test_ftp_server tests.test_ftps_client tests.test_tftp_client tests.test_tftp_server tests.test_interactive_vault tests.test_workbench_runtime.WorkbenchRuntimeTests.test_file_transfer_api_runs_ftp_and_tftp_loopback_workflows`; `tests.test_workbench_runtime`; Ruff 0.12.7; UI smoke; Windows native 1280/768/390 캡처 | 통과 | 프로토콜·vault 12개와 Workbench 전체 6개가 통과했다. 실제 API에서 FTP 검증 업로드/목록과 TFTP WRQ 재다운로드 검증/RRQ, 증적 복호화, 서버 종료까지 확인했다. 외부 서버·독립 oracle·전체 회귀는 최종 Ultra 검증으로 유보 |
+| 2026-08-06 | NetFlow v5/v9·IPFIX GUI 수직 slice 최소 검증 | `.venv\Scripts\python.exe -m unittest tests.test_workbench_runtime.WorkbenchRuntimeTests.test_flow_api_collects_v5_v9_and_ipfix_observations tests.test_flow_v5 tests.test_flow_v9 tests.test_flow_ipfix tests.test_flow_generator`; Ruff 0.12.7; UI smoke; Windows native 1280/768/390 캡처 | 통과 | 관련 5개 통합 테스트에서 실제 UDP 루프백 v5/v9/IPFIX 생성→수집→SQLite 관측→보호 증적 조회→collector 종료를 확인했다. 세 프로토콜 20개 관측을 표시한 수집기·생성기·compact 화면을 검수했으며 외부 exporter·독립 oracle·전체 회귀는 최종 Ultra 검증으로 유보 |
+| 2026-08-06 | NTPv4 GUI 수직 slice 최소 검증 | `.venv\Scripts\python.exe -m unittest tests.test_ntp_client tests.test_ntp_responder tests.test_workbench_runtime`; Ruff 0.12.7; UI smoke; Windows native 1280/768/390 캡처 | 통과 | 관련 10개 테스트에서 실제 UDP 루프백 responder의 3개 query sample, 약 250ms offset, raw 48-byte request/response, ledger·보호 증적 조회와 정상 종료를 확인했다. 외부 서버·독립 oracle·전체 회귀는 최종 Ultra 검증으로 유보 |
+| 2026-08-06 | RADIUS GUI 수직 slice 최소 검증 | `.venv\Scripts\python.exe -m unittest tests.test_radius_server tests.test_radius_generator tests.test_radius_coa tests.test_workbench_runtime`; Ruff 0.12.7; UI 초기화 smoke; Windows native 1280/768/390 캡처 | 통과 | 관련 12개 테스트에서 실제 인증 Local API의 Access-Accept·exact duplicate, Accounting-Response, CoA-ACK·duplicate ACK, DPAPI 공유 비밀, AAA/CoA ledger, AES-256-GCM 증적 재조회와 secret/password canary 비노출을 확인했다. 외부 NAS/server·독립 oracle·O-02 strict 승인·전체 회귀는 최종 Ultra 검증으로 유보 |
 
 ## 7. UI 검증 자료
 
 | 날짜 | 화면 | 변경 전 캡처 | 변경 후 캡처 | 비고 |
 |---|---|---|---|---|
+| 2026-08-06 | SSH/Telnet 명령 세션 | 해당 없음(신규 사용자 흐름) | `docs/verification/screenshots/2026-08-06/cli-workbench/desktop-native.png`, `tablet-native.png`, `compact-native.png` | Windows native Qt renderer, 1280/768/390에서 명령·대상 선택·정규화 출력·compact navigation과 split 전환 확인 |
+| 2026-08-06 | SNMP 조회·안전한 SET | 해당 없음(신규 사용자 흐름) | `docs/verification/screenshots/2026-08-06/snmp-workbench/desktop-native.png`, `tablet-native.png`, `compact-native.png`, `desktop-set-preflight-native.png` | Windows native Qt renderer, 1280/768/390 조회·VarBind·compact split과 데스크톱 SET 사전 승인/readback/rollback 문구·실행 버튼 확인 |
+| 2026-08-06 | Syslog 수신·생성·이벤트 조회 | 해당 없음(신규 사용자 흐름) | `docs/verification/screenshots/2026-08-06/syslog-workbench/desktop-native.png`, `tablet-native.png`, `compact-native.png`, `desktop-semantic-replay-native.png` | Windows native Qt renderer, 1280/768/390 수신기 lifecycle·8건 이벤트 표·원문/정규화 상세·compact split과 데스크톱 의미 재생 설정 확인 |
+| 2026-08-06 | NetFlow v5/v9·IPFIX 수집·생성·관측 | 해당 없음(신규 사용자 흐름) | `docs/verification/screenshots/2026-08-06/flow-workbench/desktop-native.png`, `tablet-native.png`, `compact-native.png`, `generator-desktop-native.png` | Windows native Qt renderer, 실제 UDP 루프백 수집기 3개·관측 20건·sequence/template/quarantine 표·정규화/raw 증적과 compact split 확인 |
+| 2026-08-06 | NTPv4 responder·다중 샘플 질의 | 해당 없음(신규 사용자 흐름) | `docs/verification/screenshots/2026-08-06/ntp-workbench/desktop-native.png`, `tablet-native.png`, `compact-native.png`, `responder-ledger-desktop-native.png` | Windows native Qt renderer, 실제 250ms virtual offset responder·3/3 유효 sample·median 측정값·raw wire·ledger와 compact split 확인 |
+| 2026-08-06 | RADIUS AAA·NAS·CoA/Disconnect | 해당 없음(신규 사용자 흐름) | `docs/verification/screenshots/2026-08-06/radius-workbench/desktop-native.png`, `tablet-native.png`, `compact-native.png`, `aaa-ledger-desktop-native.png`, `coa-ledger-desktop-native.png` | Windows native Qt renderer, 실제 Access·Accounting·CoA UDP 왕복 3건, AAA duplicate/accounting ledger, CoA ACK/duplicate ledger와 compact split 확인 |
 | 2026-08-05 | live viewer 상태 | 해당 없음(신규 component) | `docs/verification/screenshots/2026-08-05/ui-viewer-state/viewer-state-390.png`, `viewer-state-768.png`, `viewer-state-1280.png` | Windows native Qt renderer, 표시 일시정지/Stale/Dropped/Sampled 분리, compact 열 숨김, 가로 overflow 없음 확인 |
 | 2026-08-05 | bounded bulk data table | 해당 없음(신규 component) | `docs/verification/screenshots/2026-08-05/ui-data-table/data-table-390.png`, `data-table-768.png`, `data-table-1280.png` | Windows native Qt renderer, 1천만 전체 건수·cache/live/sampled 상태, compact 핵심 열과 page action 유지, overlap 없음 확인 |
 | 2026-08-05 | V1 safe exposure | 기존 shell은 별도 이전 캡처 참조 | `docs/verification/screenshots/2026-08-05/ui-safe-exposure/safe-exposure-390.png`, `safe-exposure-768.png`, `safe-exposure-1280.png` | 금지 항목을 주입한 fixture에서도 NMS 네 행과 handler가 있는 허용 명령만 표시, compact `명령` overflow와 가로 overflow 없음 확인 |
@@ -707,6 +752,15 @@
 - [x] 장비 CLI version/hash exact algorithm allowlist·weak downgrade 차단·bounded prompt/failure 분류
 - [x] 장비 CLI 승인형 exact one-hop SSH jump·target identity 분리·direct fallback/2-hop 거부
 - [x] 장비 CLI signed legacy gate·incremental Telnet NVT/IAC·secret-free auth·reconnect
+- [x] 장비 CLI SSH/Telnet 대상 등록·명령 실행·통합 결과·보호 증적 GUI 수직 slice
+- [x] Syslog UDP/TCP/TLS 루프백 수신기·RFC 3164/5424 이벤트·생성/의미 재생·통합 결과·보호 증적 GUI 수직 slice
+- [x] FTP/명시적 FTPS/TFTP 클라이언트·FTP/TFTP 루프백 서버·전송 기록·보호 증적 GUI 수직 slice
+- [x] NetFlow v5/v9·IPFIX 루프백 수집기·결정적 생성/재생·관측·보호 증적 GUI 수직 slice
+- [x] NTPv4 bounded virtual-clock responder·다중 샘플 질의·raw wire·보호 증적 GUI 수직 slice
+- [x] RADIUS DPAPI 공유 비밀·AAA 서버·NAS Access/Accounting·CoA/Disconnect·ledger·보호 증적 GUI 수직 slice
+- [x] TACACS+ DPAPI 공유 비밀·stateful AAA 서버·Authentication/Authorization/Accounting·ledger·보호 증적 GUI 수직 slice
+- [x] NMS Inventory·pinned Status·Syslog Alarm·clock-aware Timeline GUI 수직 slice(Topology/assignment 비노출)
+- [x] JSON/CSV Inventory dry-run·변경 상세·hash/version 결합 원자적 commit GUI 수직 slice
 - [x] 별도 process scripted SSH/Telnet mock banner·auth·prompt·response·delay·close와 V1 UI 비노출
 - [x] Durable nonce reservation repository와 재사용 방지
 - [x] 권한·목적·만료·감사에 결합된 secure viewer/export 서비스 경계
@@ -737,8 +791,8 @@
 ## 9. 다음 세션 인계 메모
 
 - 현재 브랜치: `feature/bootstrap-netconf-write`
-- 마지막으로 완료한 작업: 전체 663개 회귀, Ruff/format/compile, dependency lock, NETCONF fixture/protocol baseline, traceability/manifest와 최신 portable one-dir/ZIP offline smoke까지 로컬 최종 검증했다. Nokia 7750 SR-1 표기 변형과 Windows UDP replay 전송·종료 경계를 수정하고 evidence profile/hash를 최신 소스에 다시 결합했다.
-- 다음에 해야 할 작업: 실제 장비/독립 oracle·O-02 승인, 171개 release executable edge, 장시간 부하와 실제 NVDA/DPI matrix를 실행하고 근거가 충족된 capability만 release verdict로 승격한다. Nokia 7750은 정확한 chassis/SR OS capture와 독립 interop receipt·O-03 서명이 별도로 필요하다. Git push 전에는 이 로컬 저장소에 원격 URL을 설정하고 유효한 인증을 준비해야 한다.
+- 마지막으로 완료한 작업: 데스크톱 runtime에 `InventoryImportService`를 조립하고 장비 화면에 JSON/CSV 파일 선택·붙여넣기, 저장 없는 dry-run, CREATE/UPDATE/UNCHANGED와 before/after 상세, preview hash·project version 재검증, 원자적 commit을 연결했다. 실제 인증 Local API commit과 장비 재조회, Windows native preview/완료 화면을 통과했다.
+- 다음에 해야 할 작업: GUI 감사에서 가장 큰 V1 누락으로 확인된 Scenario 작성·Safety 승인·Run/Step 실행·상태/결과 흐름을 기존 안전 DSL과 RunStateService에 연결한다. Syslog exact-wire replay는 encrypted source approval UX가 마련될 때까지 비노출한다. 실제 장비/독립 oracle·O-02 승인, 171개 release executable edge, 장시간 부하와 실제 NVDA/DPI matrix는 최종 검증 단계에 유지한다. Nokia 7750은 정확한 chassis/SR OS capture와 독립 interop receipt·O-03 서명이 별도로 필요하다.
 - 주의해야 할 점:
   - 시스템 기본 Python은 3.10.11이며 프로젝트 검증은 `.venv\Scripts\python.exe`의 Python 3.12.13을 사용한다.
   - RADIUS strict draft -10 profile은 O-02 exact snapshot/content hash/applicable clauses 서명 receipt 없이는 생성할 수 없으며 현재 상태는 `unsupported_without_o02_approval`이다.
@@ -853,4 +907,760 @@
 
 ### Preview
 
-- 아직 없음
+- `.venv\Scripts\nvs-ui.exe`
+- `.venv\Scripts\python.exe -m netverify.ui`
+
+## 2026-08-06 실제 사용 가능 NETCONF 수직 slice
+
+- 현재 브랜치: `feature/bootstrap-netconf-write`
+- 완료 범위: 로컬 프로젝트·Device·NETCONF endpoint 등록, Windows DPAPI CurrentUser 비밀번호
+  자격증명 저장, 인증 루프백 API, `get`/`get-config`, subtree filter, candidate
+  confirmed-commit 사전 확인·Lab 승인·쓰기, 실행 기록·AES-256-GCM 증적 복호화 UI.
+- 보안 결정: NETCONF over SSH 830, canonical SHA-256 host-key pin, strict algorithm policy,
+  서버 capability·before snapshot·config·inventory·policy·timeout이 결속된 승인 hash만 실행.
+- 변경 파일: `src/netverify/workbench/`, `src/netverify/ui/workbench_window.py`, `ui/app.py`,
+  `ui/tokens.py`, `tests/test_workbench_runtime.py`, README와 진행 문서.
+- 최소 검증: 새 runtime 통합 1개, 기존 UI 17개, Local API 9개, NETCONF write executor
+  16개 통과; `compileall`, `git diff --check` 통과.
+- UI 검증: Windows native Qt에서 390/768/1280 한글·compact navigation·NETCONF 대상 표시를
+  `docs/verification/screenshots/2026-08-06/netconf-workbench/`에 저장.
+- 남은 이슈: 물리/가상 DUT에서 실제 읽기·쓰기를 아직 수행하지 않았다. SNMP, Syslog와
+  FTP/FTPS/TFTP, Flow/IPFIX와 NTP는 아래 후속 작업에서 GUI에 연결했으며 RADIUS,
+  TACACS+, NMS는 핵심 로컬 모듈과 테스트가 존재하지만 실제 사용 흐름은 아직 미연결이다.
+- 다음 권장 작업: 사용자가 제공하는 Lab NETCONF 장비로 읽기·candidate
+  confirmed-commit 수직 검증 후, 다음 프로토콜 수직 slice를 연결한다.
+
+## 2026-08-06 실제 사용 가능 SSH/Telnet CLI 수직 slice
+
+- 완료 범위: 프로젝트·Device·SSH/Telnet endpoint 등록, DPAPI CurrentUser CLI 비밀번호,
+  SSH shell/exec, Telnet 명령, 정규화 출력, NETCONF와 통합된 실행 기록, AES-256-GCM
+  보호 증적 복호화 UI.
+- 보안 결정: SSH canonical SHA-256 host-key pin과 strict algorithm policy를 유지한다.
+  Telnet은 exact IP 한 개·port·endpoint에 5분간 결합된 Ed25519 단기 정책을 실행마다
+  생성하며 GUI의 명시적 Lab opt-in 없이는 연결하지 않는다.
+- 최소 검증: 기존 실제 localhost SSH session/Telnet 테스트 2개, workbench runtime/API
+  3개(별도 process SSH/Telnet 실제 연결 포함), UI 초기화 smoke, 대상 `py_compile`,
+  `git diff --check` 통과.
+- UI 검증: Windows native Qt 1280/768/390 캡처를
+  `docs/verification/screenshots/2026-08-06/cli-workbench/`에 저장했다.
+- 남은 이슈: 실제 Nokia 7750 등 물리/가상 장비의 prompt·paging·권한 상승 상호운용은
+  아직 수행하지 않았으며 CLI capability release-ready 판정은 승격하지 않았다.
+- 다음 권장 작업: SNMP 대상/자격 증명/GET·WALK·안전 SET·Trap/Inform 결과를 같은
+  작업대에 연결한다.
+
+## 2026-08-06 실제 사용 가능 SNMP v1/v2c 수직 slice
+
+- 완료 범위: 프로젝트·Device·127.0.0.1 SNMP endpoint 등록, DPAPI CurrentUser community,
+  GET/GETNEXT/GETBULK/WALK, 단일 VarBind SET 사전 확인·승인·실행, 통합 실행 기록과
+  AES-256-GCM 보호 증적 복호화 UI.
+- 보안 결정: 기존 E1 경계인 `127.0.0.1` 제한을 유지한다. SET은 exact plan hash에
+  결합된 5분 승인, Ed25519 서명 legacy policy, primary SET 1회, GET readback과 승인된
+  exact before-state rollback을 거치며 GUI의 명시적 Lab 동의 없이는 실행하지 않는다.
+- 최소 검증: SNMP manager/SET/workbench 관련 27개 테스트, 실제 UDP loopback agent의
+  API GET·SET·readback·보호 증적 재열기, Ruff check/format, UI 초기화 smoke를 통과했다.
+- UI 검증: Windows native Qt 1280/768/390 조회 화면과 데스크톱 SET 사전 확인 캡처를
+  `docs/verification/screenshots/2026-08-06/snmp-workbench/`에 저장했다.
+- 남은 이슈: 현재 사용자 흐름은 기존 안전 계약대로 v1/v2c 루프백 Lab만 지원한다.
+  SNMPv3 자격 증명 UI, Trap/Inform 수신·송신 GUI, 실제 장비·독립 oracle 상호운용은
+  아직 연결하지 않았으며 capability release-ready 판정은 승격하지 않았다.
+- 다음 권장 작업: Syslog 수신기/생성기와 실행 결과·보호 증적을 같은 작업대에 연결한다.
+
+## 2026-08-06 실제 사용 가능 Syslog 수직 slice
+
+- 완료 범위: 프로젝트별 `127.0.0.1` UDP/TCP/TLS 수신기 시작·조회·중지, RFC 6587
+  framing 선택, RFC 3164/5424 이벤트 표와 raw/정규화 상세, seed 기반 bounded 생성,
+  선택 이벤트 semantic replay, 통합 실행 기록과 AES-256-GCM 보호 증적 복호화 UI.
+- 보안 결정: listener와 generator 목적지는 IPv4 loopback만 허용한다. 생성은 명시적
+  Lab 동의, 최대 1,000건·1,000 msg/s·30초 제한을 적용한다. TLS는 기존 상호 인증,
+  SAN/EKU/유효기간/cipher 검증을 그대로 사용한다.
+- 최소 검증: Syslog UDP/TCP/TLS/parser/generator와 workbench loopback 관련 39개 테스트,
+  대상 `py_compile`, 실제 Local API 생성→수신→SQLite 정규화→semantic replay→증적 조회→
+  listener 종료를 통과했다.
+- UI 검증: Windows native Qt 1280/768/390 수신기·8건 이벤트 화면과 데스크톱 semantic
+  replay 설정 캡처를 `docs/verification/screenshots/2026-08-06/syslog-workbench/`에 저장했다.
+- 남은 이슈: exact-wire replay는 encrypted source approval workflow가 없어 UI에 노출하지
+  않았다. 외부 sender, 조직 PKI, 성능/soak, 독립 oracle은 마지막 Ultra 검증 범위다.
+- 다음 권장 작업: FTP/explicit FTPS/TFTP 클라이언트·로컬 서버 기능을 같은 작업대에 연결한다.
+
+## 2026-08-06 실제 사용 가능 FTP/명시적 FTPS/TFTP 수직 slice
+
+- 완료 범위: 프로젝트별 파일 전송 화면, DPAPI CurrentUser 파일 전송 비밀번호,
+  FTP 목록·다운로드·REST 이어받기·재다운로드 SHA-256 검증 업로드·rename/delete,
+  명시적 FTPS AUTH TLS/PROT P와 CA/SAN/유효기간/EKU/cipher/pin 증적, TFTP RRQ/WRQ,
+  FTP/TFTP 루프백 서버 시작·조회·중지, 통합 실행 기록과 AES-256-GCM 증적 조회 UI.
+- 보안 결정: 현재 GUI 대상과 로컬 서버는 IP 리터럴 `127.0.0.1`로 제한하며 명시적
+  Lab 동의가 필요하다. FTP 서버 평문 승인 lease는 최대 1시간이고 FTPS implicit 990과
+  `PROT C`는 기존 경계대로 노출하지 않는다. 비밀번호와 개인키 비밀번호는 영수증·로그에
+  기록하지 않는다.
+- 최소 검증: FTP/FTPS/TFTP 기존 프로토콜 테스트와 DPAPI vault, 실제 인증 Local API의
+  FTP 서버→검증 업로드→목록 및 TFTP 서버→WRQ 검증→RRQ→보호 증적 조회 12개 테스트,
+  Ruff check/format, GUI 초기화 smoke를 통과했다.
+- UI 검증: 실제 FTP 루프백 서버와 업로드 기록을 표시한 Windows native Qt 1280/768/390
+  캡처를 `docs/verification/screenshots/2026-08-06/file-transfer-workbench/`에 저장했다.
+- 남은 이슈: 명시적 FTPS 서버는 기존 backend에 없어 클라이언트만 제공한다. 외부 대상
+  firewall/inventory 승인, implicit FTPS, 성능/soak와 독립 oracle은 마지막 Ultra 검증 범위다.
+- 다음 권장 작업: Flow/IPFIX 수집·관측 조회 기능을 같은 작업대에 연결한다.
+
+## 2026-08-06 실제 사용 가능 NetFlow v5/v9·IPFIX 수직 slice
+
+- 완료 범위: 프로젝트별 `127.0.0.1` UDP collector 시작·조회·중지, NetFlow v5/v9와
+  IPFIX 결정적 fixture 생성·bounded fixed-rate replay, sequence/template/quarantine 표,
+  정규화 레코드·raw SHA-256/hex 상세, 통합 실행 기록과 AES-256-GCM 증적 조회 UI.
+- 안전 결정: collector와 replay 목적지는 IPv4 loopback만 사용하며 시작·전송에 명시적
+  Lab 동의가 필요하다. v5에는 options/redefinition을, IPFIX/UDP에는 모호한 template
+  redefinition을 노출하지 않는다. Nokia cflowd v8은 POST-V1 내부 기능으로 계속 비노출한다.
+- 최소 검증: Flow v5/v9/IPFIX/generator와 실제 Workbench API의 세 UDP collector 수직
+  흐름 5개 테스트, Ruff check/format, GUI 초기화 smoke를 통과했다.
+- UI 검증: 실제 collector 3개와 20개 관측을 표시한 Windows native Qt 1280/768/390
+  수집기 화면 및 데스크톱 생성기 화면을
+  `docs/verification/screenshots/2026-08-06/flow-workbench/`에 저장했다.
+- 남은 이슈: 외부 exporter·독립 oracle·PCAPNG replay GUI·성능/soak와 전체 acceptance는
+  마지막 Ultra 검증 범위이며 Flow capability release-ready 판정은 승격하지 않았다.
+- 다음 권장 작업: NTPv4 client와 bounded virtual-clock responder를 같은 작업대에 연결한다.
+
+## 2026-08-06 실제 사용 가능 NTPv4 수직 slice
+
+- 완료 범위: 프로젝트별 `127.0.0.1` bounded virtual-clock responder 시작·조회·중지,
+  offset/drift/jitter/delay/drop/malformed/stratum/leap/KoD profile, NTPv4 다중 샘플
+  질의, median offset/delay/root distance, 고정소수점 시각·raw hash/hex, responder
+  ledger, 통합 실행 기록과 AES-256-GCM 증적 조회 UI.
+- 안전 결정: responder와 query 대상은 IPv4 loopback만 허용한다. responder 시작에는
+  명시적 Lab 동의가 필요하고, UDP/123은 Windows preflight 없이 열지 않는다. 호스트
+  시계 discipline과 Windows Time 설정 변경은 금지하며 NTS는 기존 계약대로 미지원이다.
+- 최소 검증: NTP client/responder와 전체 Workbench runtime 관련 10개 테스트, Ruff
+  check/format, GUI 초기화 smoke를 통과했다.
+- UI 검증: 실제 250ms virtual offset responder와 3/3 유효 sample·ledger를 표시한
+  Windows native Qt 1280/768/390 query 화면 및 데스크톱 responder/ledger 화면을
+  `docs/verification/screenshots/2026-08-06/ntp-workbench/`에 저장했다.
+- 남은 이슈: 외부 서버·독립 oracle·UDP/123 Windows preflight·NTS·성능/soak와 전체
+  acceptance는 마지막 Ultra 검증 범위이며 NTP capability release-ready 판정은 승격하지 않았다.
+- 다음 권장 작업: RADIUS server·NAS generator·CoA/Disconnect 기능을 같은 작업대에 연결한다.
+
+## 2026-08-06 실제 사용 가능 RADIUS 수직 slice
+
+- 완료 범위: 프로젝트별 DPAPI 공유 비밀, `127.0.0.1` bounded AAA 서버 시작·조회·중지,
+  PAP/CHAP Access와 Accounting start/interim/stop NAS 생성기, RFC 5176 ACK/NAK 피어,
+  CoA/Disconnect·duplicate/replay, AAA/CoA ledger, 통합 실행 기록과 AES-256-GCM 증적 조회 UI.
+- 안전 결정: listener와 sender는 IPv4 loopback만 허용하고 서버·NAS·CoA 피어·originator는
+  각각 명시적 Lab 동의를 요구한다. 공유 비밀은 DPAPI CurrentUser vault에 저장하고 사용자
+  암호와 selector 원문은 receipt/evidence에 포함하지 않는다. well-known 포트 1812/1813/3799는
+  Windows preflight 없는 로컬 작업대에서 열지 않는다.
+- 최소 검증: RADIUS server/generator/CoA와 Workbench runtime 관련 12개 테스트에서 실제
+  인증 Local API의 Access-Accept·duplicate, Accounting-Response, CoA-ACK·duplicate ACK,
+  보호 증적 재조회와 secret/password canary 비노출을 확인했고 Ruff·GUI 초기화 smoke도
+  통과했다.
+- UI 검증: 실제 UDP 왕복 3개 실행 기록과 AAA/CoA ledger를 표시한 Windows native Qt
+  1280/768/390 화면을 `docs/verification/screenshots/2026-08-06/radius-workbench/`에 저장했다.
+- 남은 이슈: 외부 NAS/server·독립 oracle·O-02 strict draft -10 승인·성능/soak와 전체
+  acceptance는 마지막 Ultra 검증 범위이며 RADIUS capability release-ready 판정은 승격하지 않았다.
+- 다음 권장 작업: TACACS+ AAA server와 deterministic generator를 같은 작업대에 연결한다.
+
+## 2026-08-06 실제 사용 가능 TACACS+ 수직 slice
+
+- 완료 범위: 프로젝트별 DPAPI 공유 비밀, `127.0.0.1` bounded stateful AAA 서버
+  시작·조회·중지, ASCII/PAP Authentication, 명령과 인자 기반 Authorization,
+  Accounting start/watchdog/stop deterministic generator, single-connection과 지연/drop/연결 종료
+  fault controls, 서버 ledger, 통합 실행 기록과 AES-256-GCM 보호 증적 조회 UI.
+- 안전 결정: listener와 generator는 IPv4 loopback만 허용하고 서버 시작과 세션 전송에 각각
+  명시적 Lab 동의를 요구한다. 공유 비밀은 DPAPI CurrentUser vault에 저장하며 사용자 암호와
+  OTP는 receipt/evidence에 포함하지 않는다. TCP/49는 Windows preflight 없는 로컬 작업대에서
+  열지 않는다. CHAP 등 미지원 인증 유형은 GUI에 노출하지 않는다.
+- 최소 검증: TACACS+ server/generator와 Workbench runtime 관련 12개 테스트에서 실제 TCP
+  루프백 ASCII Authentication `pass`, Authorization `pass_add`, Accounting `success`, 서버
+  ledger 6건, 보호 증적 재조회와 secret/password/OTP canary 비노출을 확인했고 Ruff와
+  `py_compile`을 통과했다.
+- UI 검증: 실제 TCP 왕복 3개 실행 기록과 서버 ledger를 표시한 Windows native Qt
+  1280/768/390 화면을 `docs/verification/screenshots/2026-08-06/tacacs-workbench/`에 저장했다.
+- 남은 이슈: 외부 NAS/server·독립 oracle·O-02 승인·성능/soak와 전체 acceptance는 마지막
+  Ultra 검증 범위이며 TACACS+ capability release-ready 판정은 승격하지 않았다.
+- 다음 권장 작업: V1 NMS Inventory/Status/Alarm/Timeline 기능을 같은 작업대에 연결한다.
+
+## 2026-08-06 실제 사용 가능 NMS 수직 slice
+
+- 완료 범위: 실제 Project/Device 기반 Inventory 검색·상세 필드·source hash·opaque cursor,
+  최근 SNMP/NETCONF/SSH 검증 영수증 기반 source/normalization pin과 bounded lease Status,
+  저장된 Syslog 원본 기반 Alarm dedup/count/raw linkage·state/severity/stale 필터,
+  same-epoch monotonic 및 cross-epoch UTC uncertainty를 보존하는 Timeline과 raw/run drill-down UI.
+- 안전 결정: V1은 24x7 polling을 시작하지 않고 한정된 상태 snapshot만 만든다. 의미가 매핑되지
+  않은 source fallback은 만들지 않으며 Topology·alarm assignment·acknowledge action은 화면과
+  Workbench action route에 노출하지 않는다. 상태·알람·Timeline 파생 store는 현재 세션 로컬이다.
+- 최소 검증: NMS 도메인과 Workbench runtime 관련 14개 테스트에서 실제 UDP SNMP 영수증의
+  Inventory/Status 반영, 실제 UDP Syslog 원본의 dedup Alarm·raw hash, Timeline event를 인증
+  Local API로 확인했다. 변경 파일 `py_compile`과 Windows native GUI 캡처를 통과했다. Ruff는
+  제품 오류가 아니라 외부 uv cache 승인 사용량 제한으로 이번 slice 재실행이 차단됐다.
+- UI 검증: 실제 로컬 데이터가 표시된 Inventory/Status/Alarm/Timeline 1280 화면과
+  Inventory 900 화면, Alarm compact 화면을
+  `docs/verification/screenshots/2026-08-06/nms-workbench/`에 저장했다.
+- 남은 이슈: Trap/NETCONF notification source adapter, 파생 store 영속화, 실제 장비·독립
+  oracle·장시간/동시성·전체 acceptance는 마지막 Ultra 검증 범위이며 NMS capability
+  release-ready 판정은 승격하지 않았다.
+- 다음 권장 작업: 전체 백엔드 기능의 GUI 노출 누락 감사 결과에서 다음 V1 수직 slice를 선택한다.
+
+## 2026-08-06 실제 사용 가능 Inventory import 수직 slice
+
+- 완료 범위: 장비 화면에서 프로젝트·JSON/CSV 형식 선택, 최대 2 MiB UTF-8 파일 선택 또는
+  직접 붙여넣기, 저장 없는 dry-run, CREATE/UPDATE/UNCHANGED 표와 선택 작업의 before/after
+  상세, preview hash와 base project version에 결합된 원자적 commit.
+- 안전 결정: 파일 선택만으로는 Inventory를 변경하지 않는다. commit은 현재 dry-run의 import ID,
+  preview hash, body/If-Match project version이 모두 일치할 때만 실행되며 입력·프로젝트·형식이
+  바뀌면 적용 버튼과 미리보기를 즉시 무효화한다.
+- 최소 검증: 실제 Workbench runtime 인증 API로 CSV dry-run 시 저장 장비 0개를 확인한 뒤
+  commit하고 project version 1과 장비 필드·태그를 재조회했다. 변경 파일 `py_compile`과 실제
+  GUI JSON preview→commit 수직 흐름을 통과했다.
+- UI 검증: 실제 CREATE 작업과 before/after JSON, 적용 완료 상태를 표시한 Windows native Qt
+  화면을 `docs/verification/screenshots/2026-08-06/inventory-import-workbench/`에 저장했다.
+- 남은 이슈: 대용량·동시 project mutation·CSV/JSON 오류 전체 matrix와 전체 acceptance는 마지막
+  Ultra 검증 범위이며 capability release-ready 판정은 승격하지 않았다.
+- 다음 권장 작업: Scenario 작성·Safety 승인·Run/Step 실행 GUI 수직 slice.
+
+## 2026-08-07 Scenario 작성·Safety·Run/Step GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: Scenario GUI 수직 slice 완료, 전체 GUI 통합 목표는 계속 진행 중
+- 변경 파일: `src/netverify/workbench/scenario_service.py`, `workbench/api.py`,
+  `workbench/runtime.py`, `workbench/__init__.py`, `src/netverify/ui/workbench_window.py`,
+  `tests/test_workbench_runtime.py` 및 직접 관련 진행/검증 문서.
+- 완료 기능: safe YAML 검증, 단계 트리, immutable version, hash-bound preflight/approval,
+  32개 core·CLI·SNMP·NETCONF·Syslog·File·Flow·NTP·RADIUS·TACACS+ action 실행, 즉시 Run ID를
+  반환하는 비동기 시작, 정확한 Run/Step 상태와 reason, manifest 조회, 자동 갱신과 협력적 취소 UI.
+- 검증: `.venv\Scripts\python.exe -m unittest`로 관련 17개 테스트 통과, 대상 모듈
+  `py_compile`, `git diff --check`, 실제 인증 API 기반 native Qt 1280/768/390 캡처 통과.
+- UI 증거: `docs/verification/screenshots/2026-08-07/scenario-workbench/` 및
+  `.superloopy/evidence/frontend/2026-08-07-scenario-workbench/`.
+- 후속 완료: Syslog/File/Flow/NTP/RADIUS/TACACS+의 resource start/execute/cleanup stop을
+  포함해 Scenario Action 32개를 등록했고 Action별 입력 계약을 GUI에 표시한다. 실제 Flow
+  start→generate→stop 수직 실행도 통과했다.
+- 추가 완료: Run Monitor가 RUNNING→CANCELLING→CANCELLED를 1초 간격으로 추적하며 남은 본 실행
+  Step을 CANCELLED로 종료하고 cleanup PASSED, `cleanup_status=SUCCEEDED`, manifest commit까지
+  확인한다. SQLite background/API write 직렬화와 runtime job 종료 대기도 연결했다.
+- 검증 갱신: 신규 start/cancel 수직 테스트와 기존 Scenario API·Flow Action·Runner 회귀 12개,
+  관련 `py_compile`, 실제 GUI 1280/768/390 실행·취소 흐름을 통과했다.
+- 추가 완료: terminal Run의 manifest 검증, `/v1/exports` job, 별도 ZIP binary download,
+  default secret-excluding bundle, SHA-256·크기 검증과 원자적 사용자 파일 저장을 Run Monitor에
+  연결했다. nonterminal Run은 버튼과 API 양쪽에서 차단한다.
+- 검증 갱신: 실제 PASSED/CANCELLED bundle을 독립 verifier로 재검증했고 저장 receipt가 표시된
+  native Qt 1280/768/390 화면을 캡처했다.
+- 다음 작업: 전체 백엔드 capability와 현재 GUI 노출을 대조해 남은 실제 사용 경로 누락을 감사한다.
+- 주의: 전체 회귀·실제 장비·독립 oracle·장시간/성능 matrix는 사용자 요청대로 마지막 Ultra
+  검증에서 일괄 수행한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 SNMP Trap/Inform GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: SNMP notification 로컬 GUI 수직 slice 완료, 전체 GUI 통합 목표는 계속 진행 중.
+- 완료 기능: 기존 SNMP endpoint의 DPAPI Community를 재사용하는 시간 제한 루프백 수신기
+  시작·조회·중지, Ed25519 서명 receiver/originator 정책, v1/v2c Trap과 v2c Inform 생성,
+  Inform ACK/RTT/timeout, 전송·수신·중복·오류 관측 표와 선택 상세, 통합 SNMP 영수증 및
+  AES-256-GCM 보호 증적.
+- 안전 결정: listener와 sender는 `127.0.0.1`만 허용하고 시작·전송 모두 명시적 Lab 동의를
+  요구한다. receiver lease는 10~3600초, 전송은 최대 100개·100/s·30초, Inform 재시도는
+  최대 3회로 제한한다. Workbench notification GUI는 현재 v1/v2c만 노출한다.
+- 최소 검증: 실제 인증 Local API로 수신기 시작 → v2c Inform 전송 → Response-PDU ACK →
+  전송/수신 SQLite 관측 조회 → 수신기 중지를 수행한 신규 테스트 1개가 통과했다. 대상 모듈
+  `py_compile`, `git diff --check`, 디자인 토큰 검사도 통과했다.
+- UI 검증: 실제 ACK 완료·관측 2건·보호 증적을 표시한 native Qt 1280/768/390 화면을
+  `docs/verification/screenshots/2026-08-07/snmp-notification-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-snmp-notification-gui/`에 저장했다.
+- 남은 이슈: SNMPv3 자격증명/USM GUI, 외부 장비·독립 oracle, notification을 NMS Alarm
+  source adapter에 연결하는 작업, 전체 성능·장시간·acceptance는 마지막 Ultra 검증 범위다.
+- 다음 작업: capability–Workbench API–GUI 노출 감사를 이어서 다음 미노출 실행 기능을
+  하나 선택해 수직으로 완료한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 Flow PCAPNG offline replay GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: PCAPNG offline replay 사용자 수직 slice 완료, 전체 GUI 통합 목표는 계속 진행 중.
+- 완료 기능: 프로젝트와 로컬 PCAPNG 파일 선택, 기존 `PcapNgOfflineReplay` 독립 decoder 실행,
+  interface·PCAP SHA-256·result key·Packet disposition·프로토콜별 record 집계, Packet 판정과
+  정규화 레코드의 페이지 조회·선택 상세, Flow 통합 영수증과 AES-256-GCM 보호 증적.
+- 전체 결과 접근: 엔진의 64 MiB·100,000 Packet·1,000,000 normalized record 한도를 유지하며
+  Workbench 세션에 최근 분석 2건을 보관한다. GUI는 200건 단위 이전/다음 탐색을 제공하고
+  API는 페이지당 최대 500건을 반환하므로 결과를 임의 절단하지 않는다.
+- 안전 결정: 분석기에는 network send 경로가 없고 결과의 `transmitted_packet_count`가 항상
+  0임을 요약·영수증·GUI에 표시한다. 프로젝트 변경 시 다른 프로젝트의 세션 분석 결과를
+  화면에서 제거한다.
+- 최소 검증: mixed-capable PCAPNG 엔진 테스트와 실제 인증 Workbench API 분석 테스트 2개가
+  통과했다. 신규 API 테스트는 2 Packet·3 record 전체 페이지 조회, 보호 증적 result key,
+  전송 0건을 확인했다. 대상 모듈 `py_compile`, `git diff --check`, 디자인 토큰 검사도 통과했다.
+- UI 검증: 7 Packet·210 NetFlow v5 record 파일로 첫 200건, 마지막 10건, Packet 판정 7건을
+  실제 GUI에서 조회했다. native Qt 1280/768/390 화면은
+  `docs/verification/screenshots/2026-08-07/flow-pcapng-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-flow-pcapng-gui/`에 저장했다.
+- 남은 이슈: 분석 원문과 전체 result의 재시작 후 복원, 외부 PCAPNG corpus·독립 decoder
+  provenance·전체 malformed matrix·성능/soak는 마지막 Ultra 검증 범위다.
+- 다음 작업: NETCONF RFC 5277 stream discovery·subscription·notification lifecycle을 실제
+  장기 세션 GUI로 연결한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 NETCONF RFC 5277 알림 GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: RFC 5277 notification 사용자 수직 slice 완료, 전체 GUI 통합 목표는 계속 진행 중.
+- 완료 기능: 기존 NETCONF target의 실제 SSH session에서 notification capability를 재검증하고,
+  RFC 5277 stream discovery 후 none/subtree/XPath 필터와 선택 replay 시간으로 장기 구독을 시작한다.
+  구독 phase·알림 수·오류를 자동 갱신하며 선택 구독을 명시적으로 종료한다.
+- 증적: event/replayComplete/notificationComplete의 eventTime, QName, phase, payload SHA-256을
+  목록에 표시한다. exact raw XML은 건별 AES-256-GCM 보호 증적으로 저장하고 사용자가 선택해
+  복호화할 때만 응답 inspector에 표시한다.
+- 수명주기/한도: 전용 asyncio loop가 최대 활성 구독 4개를 소유하고 이력 20개, 구독당 최근
+  알림 200개를 유지한다. runtime 종료 시 drain task와 NETCONF session을 모두 닫는다.
+- 직접 관련 수정: 기존 Workbench read/write가 `NetconfSession.peer_hello` property를 함수처럼
+  호출하던 실제 실행 오류도 함께 바로잡았다.
+- 최소 검증: in-process stateful NETCONF mock 장비로 stream 검색 → create-subscription 승인 →
+  실제 notification 수신 → 보호 원문 복호화 → close-session을 통과했고, RFC 5277 코어 포함
+  25개 테스트와 대상 `py_compile`, 디자인 토큰 검사를 통과했다.
+- UI 검증: native Qt 1280/768/390 화면을
+  `docs/verification/screenshots/2026-08-07/netconf-notification-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-netconf-notification-gui/`에 저장했다.
+- 남은 이슈: 실제 Nokia 7750 등 장비·독립 oracle, SSH 단절 자동 재연결, replay marker 외부
+  상호운용, 장시간/동시성/전체 acceptance는 마지막 Ultra 검증 범위다.
+- 다음 작업: capability–Workbench API–GUI 노출 감사를 계속해 다음 미노출 사용자 기능을
+  하나 선택한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 RFC 8525 YANG Library GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: YANG Library 사용자 수직 slice 완료, 전체 GUI 통합 목표는 계속 진행 중.
+- 누락 감사: V1 MUST `FR-NCF-006`은 bounded parser와 session 통합은 있었지만 Workbench
+  서비스/API/GUI 경로가 없어 사용자가 실행할 수 없었다. 현재 NETCONF 읽기·쓰기·RFC 5277은
+  이미 사용자 경로가 있으므로 YANG Library를 다음 누락으로 선정했다.
+- 완료 기능: 선택한 실제 NETCONF target에서 RFC 6241 subtree `get`으로 RFC 8525
+  `yang-library`를 조회하고, module-set/module/revision/conformance/namespace/location,
+  submodule/feature/deviation, schema/datastore/content-id를 정규화해 표시한다.
+- 사용성: 모듈 이름·namespace·module-set 필터, 전체/필터 모듈 수, content-id와 inventory
+  SHA-256, 모듈 상세, schema/datastore/unknown XML 메타데이터 표를 제공한다.
+- 증적: inventory/raw reply/raw library SHA-256과 unknown fragment SHA-256을 유지하며 exact
+  request/reply XML과 정규화 inventory는 기존 AES-256-GCM NETCONF 영수증 증적에 저장한다.
+- 최소 검증: 실제 golden wire fixture를 correlated NETCONF session으로 반환한 인증 Local API
+  수직 테스트와 기존 RFC 8525 parser/session 테스트 총 16개가 통과했다. 대상 `py_compile`,
+  `git diff --check`, 디자인 토큰 검사도 통과했다.
+- UI 검증: 실제 fixture inventory를 표시한 native Qt 1280/768/390 화면을
+  `docs/verification/screenshots/2026-08-07/netconf-yang-library-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-netconf-yang-library-gui/`에 저장했다.
+- 남은 이슈: RFC 7895 구형 fallback, 실제 Nokia 7750 등 장비·독립 oracle, 대형 vendor
+  inventory/성능 matrix와 전체 acceptance는 마지막 Ultra 검증 범위다.
+- 다음 작업: 누락 감사에서 확인된 SNMPv3 USM 자격증명·manager 사용자 경로를 GUI로 연결한다.
+  현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 SNMPv3 USM manager GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: USM 등록부터 실제 authPriv read·안전 SET·보호 증적까지 완료했으며 전체 GUI
+  통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/security/interactive_vault.py`, `service_vault.py`,
+  `src/netverify/workbench/snmp_service.py`, `workbench/api.py`,
+  `src/netverify/ui/workbench_window.py`, `tests/test_workbench_runtime.py`와 직접 관련 증거 문서.
+- 결정 사항: v3 GUI는 코어가 검증한 `authPriv + HMAC-SHA-256-192 + AES-128-CFB`만 제공한다.
+  USM user는 public metadata, 두 passphrase는 DPAPI CurrentUser Vault secret으로 분리한다.
+  endpoint에는 context와 알고리즘 식별자만 저장하며 대상은 `127.0.0.1`로 제한한다.
+- 실제 기능 검증: Local API로 SNMP_USM credential과 v3 endpoint를 만든 뒤 실제 UDP
+  `SnmpV3MockAgent`에 GET을 보내 값 1을 확인하고 hash-bound preflight와 승인된 SET으로 값
+  2를 확인했다. 결과에는 v3/authPriv, engine hash, boots/time이 있고 passphrase canary는 없다.
+- 검증 이력: 신규 v3 Workbench 1개, 기존 v1/v2c Workbench 1개, vault·SNMPv3·SET 28개,
+  대상 `py_compile`, `git diff --check` 통과. Ruff module은 현재 venv에 없어 실행하지 않았다.
+  전체 suite/성능/외부 장비 검증은 사용자 요청대로 마지막 Ultra에 유지한다.
+- UI 검증: v3 선택 시 Community 대신 USM 사용자·인증 암호·암호화 암호·context를 표시한다.
+  작업대는 v3 authPriv 수준을 표시하고 read/SET을 유지하며 v1/v2c 전용 Trap/Inform을
+  비활성화한다. native Qt 캡처는
+  `docs/verification/screenshots/2026-08-07/snmp-v3-usm-gui/`에 있다.
+- 다음 작업: capability–Workbench API–GUI 감사를 계속해 SNMP TCP transport와 로컬
+  v1/v2c/v3 agent·MIB import 사용자 경로의 실제 누락 범위를 대조한다. 현재 변경은 아직
+  커밋하지 않았다.
+
+## 2026-08-07 SNMP-over-TCP Manager GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: RFC 3430 TCP 대상 등록부터 v1/v2c/v3 read·v3 안전 SET·보호 증적까지 완료했다.
+  전체 백엔드 기능 GUI 통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/workbench/snmp_service.py`,
+  `src/netverify/ui/workbench_window.py`, `tests/test_workbench_runtime.py`와 직접 관련 증거 문서.
+- 결정 사항: endpoint의 `transport`가 UDP/TCP 선택의 authoritative source다. TCP는 기존
+  `TcpSnmpTransport`를 사용하고 UDP 기본값·자격증명·안전 SET 승인 계약은 변경하지 않는다.
+  target 목록과 protocol evidence에 transport를 명시해 UI 표시와 실제 wire 경로를 대조한다.
+- 실제 기능 검증: loopback asyncio TCP peer가 v2c BER request를 받아 값 22를 반환했다.
+  실제 `SnmpV3MockAgent` wire processor를 TCP adapter 뒤에 배치해 discovery, authPriv GET 값
+  33, hash-bound 안전 SET 후 값 34를 확인했다. 각 요청은 별도 TCP connection이며 v3 엔진,
+  인증, 암호화와 영속 privacy salt 검증은 그대로 적용됐다.
+- 안전/회귀: TCP endpoint의 Trap/Inform 시작은 API에서 거부하고 GUI 탭도 비활성화한다.
+  기존 UDP v1/v2c/v3 manager와 notification 경로는 유지한다. secret canary는 TCP read/SET
+  응답에 포함되지 않았다.
+- 검증 이력: 관련 14개 테스트와 대상 `py_compile`, `git diff --check` 통과. Ruff module은
+  현재 venv에 없어 실행하지 않았고 전체 suite와 외부 interop는 마지막 Ultra에 유지한다.
+- UI 검증: 대상 등록에 전송 선택을 추가하고 manager 대상/보안 표시에 `V2C/TCP` 또는
+  `V3 authPriv / TCP / SHA-256 / AES-128`을 표시한다. native Qt 캡처는
+  `docs/verification/screenshots/2026-08-07/snmp-tcp-manager-gui/`에 있다.
+- 다음 작업: 로컬 v1/v2c/v3 SNMP agent 시작·상태·중지와 승인형 MIB import를 사용 가능한
+  GUI 수직 기능으로 연결한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 로컬 SNMP Lab Agent GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 로컬 SNMP Agent lifecycle GUI 수직 기능 완료. 전체 백엔드 기능 GUI 통합 목표는 계속
+  진행 중이다.
+- 변경 파일: `src/netverify/workbench/snmp_service.py`, `src/netverify/workbench/api.py`,
+  `src/netverify/ui/workbench_window.py`, `tests/test_workbench_runtime.py` 및 직접 관련 검증 자료.
+- 결정 사항: Agent는 등록된 IPv4 loopback UDP endpoint의 정확한 host/port에만 bind한다. 실행 중
+  Agent는 최대 4개, fixture는 64 KiB/500 entry, 이력은 20개, lease는 10~3600초로 제한한다.
+  v1/v2c는 서명 정책과 reset/persist/fault fixture를, v3는 기존 authPriv USM credential과 영속
+  engine state/VACM/replay 차단을 사용한다. 비밀값은 vault에서 실행 수명 동안만 해제하고 중지 시
+  지운다.
+- 실제 기능 검증: Local API와 동일한 GUI backend로 v2c 및 v3 Agent를 실제 UDP socket에 시작하고
+  기존 Manager GET, hash-bound preflight, 단일 SET/readback, 상태 통계 조회, 중지를 수행했다.
+  두 경로 모두 통과했고 Community/auth/privacy passphrase canary는 응답에 없었다.
+- GUI 검증: GUI 시작·목록 갱신·상세 선택·중지 경로를 자동 실행했고 1280/768/390 native Qt 캡처를
+  `docs/verification/screenshots/2026-08-07/snmp-local-agent-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-snmp-local-agent-gui/`에 저장했다.
+- 검증 명령: `.venv\\Scripts\\python.exe -m unittest
+  tests.test_workbench_runtime.WorkbenchSnmpLoopbackTests.test_runtime_manages_local_v2c_and_v3_agents -v`,
+  관련 `py_compile`, `git diff --check`, `.venv\\Scripts\\python.exe
+  .codex-tmp\\capture_snmp_agent_gui.py` 통과.
+- 남은 작업: 승인된 MIB import 결과를 Agent fixture로 선택·적용하는 GUI 경로와 전체 기능 GUI 노출
+  감사를 이어간다. 전체 suite, 실제 장비, 독립 oracle, 성능/장시간 검증은 사용자 지시대로 마지막
+  Ultra 검증에서 한 번에 수행한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 승인형 SNMP MIB import Agent GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 승인형 MIB import부터 v1/v2c/v3 Agent 적용까지 완료. 전체 백엔드 기능 GUI 통합 목표는
+  계속 진행 중이다.
+- 변경 파일: `src/netverify/workbench/snmp_service.py`, `src/netverify/workbench/api.py`,
+  `src/netverify/ui/workbench_window.py`, `tests/test_workbench_runtime.py` 및 직접 관련 검증 자료.
+- 결정 사항: import는 현재 로컬 Workbench 세션과 프로젝트에 한정한다. Manifest, source, instances는
+  각각 최대 4 MiB, instance는 10,000개, 프로젝트 import 결과는 20개로 제한한다. Local API
+  preflight가 exact input hash와 endpoint를 결합하고, unexpired binding 및 명시적 사용자 확인 후
+  Workbench Ed25519 signer가 코어 승인을 생성한다.
+- 입력/출력: GUI는 직접 편집과 UTF-8 파일 불러오기를 모두 지원한다. 목록/Agent 응답에는 MIB source
+  원문을 노출하지 않고 module, revision, source label, license, instance/writable 수, normalized
+  instance와 manifest/source/fixture/import SHA-256을 표시한다.
+- Agent 적용: JSON fixture와 MIB import는 상호 배타적이다. v1/v2c는 코어 import result를 직접
+  사용해 entry/writable 일치와 provenance를 검증한다. v3는 동일 entry와 writable view를 VACM에
+  적용하고 Agent lifecycle 증적에 import provenance를 포함한다.
+- 실제 검증: 승인 후 instance 값을 7에서 9로 변경한 요청은
+  `SNMP_MIB_IMPORT_APPROVAL_MISMATCH`로 차단됐다. 원본 import는 scalar와 table instance를 생성했고,
+  실제 UDP v2c 및 authPriv v3 Agent가 imported scalar GET과 7→8 안전 SET/readback을 통과했다.
+  v1/v2c core evidence와 v3 Workbench evidence에서 module과 import hash를 확인했다.
+- GUI 검증: 사전 확인, checkbox 승인, import, 결과 자동 선택, MIB 기반 v3 Agent 시작, 실제 GET,
+  요청/응답 갱신과 중지를 실행했다. 1280/768/390 캡처는
+  `docs/verification/screenshots/2026-08-07/snmp-mib-import-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-snmp-mib-import-gui/`에 저장했다.
+- 검증 명령: `.venv\\Scripts\\python.exe -m unittest
+  tests.test_workbench_runtime.WorkbenchSnmpLoopbackTests.test_runtime_manages_local_v2c_and_v3_agents -v`,
+  관련 `py_compile`, `git diff --check`, `.venv\\Scripts\\python.exe
+  .codex-tmp\\capture_snmp_mib_import_gui.py` 통과.
+- 남은 작업: capability와 Workbench/GUI 노출 감사를 갱신해 다음 미노출 기능을 선정한다. 전체 suite,
+  외부 MIB corpus, 실제 장비, 독립 oracle, 성능/장시간 검증은 마지막 Ultra에 유지한다. 현재 변경은
+  아직 커밋하지 않았다.
+
+## 2026-08-07 SSH 1홉 Jump GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 실제 SSH Jump 사전 승인·실행·증적 GUI 수직 기능 완료. 전체 백엔드 기능 GUI 통합 목표는
+  계속 진행 중이다.
+- 변경 파일: `src/netverify/workbench/cli_service.py`, `src/netverify/workbench/api.py`,
+  `src/netverify/ui/workbench_window.py`, `tests/test_workbench_cli_jump.py` 및 직접 관련 검증 자료.
+- 결정 사항: 별도 Jump 등록 모델을 추가하지 않고 같은 프로젝트의 기존 SSH endpoint를 재사용한다.
+  API가 5분짜리 exact-route approval을 발급하고 실행 시 현재 endpoint 내용으로 승인 hash를 다시
+  검증한다. 정확히 1홉, 직접 연결 폴백 금지, Jump/대상 별도 자격증명과 pinned host key를 유지한다.
+- 실제 기능 검증: localhost Jump/Target AsyncSSH 서버에서 GUI API가 사전 확인된 경로만 전달해
+  `show route` 결과를 반환했다. Jump forwarding 요청은 정확히 최종 host/port 1건이었으며 protected
+  evidence의 `jump_evidence`와 transcript에 두 홉 provenance, approval ID, jump event count 0이 남았다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_cli_jump
+  tests.test_workbench_runtime.WorkbenchCliLoopbackTests`, `.venv\Scripts\python.exe
+  .codex-tmp\capture_cli_ssh_jump_gui.py` 통과. GUI 캡처는
+  `docs/verification/screenshots/2026-08-07/cli-ssh-jump-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-cli-ssh-jump-gui/`에 저장했다.
+- 남은 작업: 다음 독립 GUI 누락 후보인 저장 결과 DuckDB 조회·내보내기 경로를 검토한다. 전체 suite,
+  외부 장비/독립 oracle, 성능/장시간 검증은 사용자 지시대로 마지막 Ultra에서 한 번에 수행한다.
+  현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 Parquet/DuckDB 저장 분석 GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: canonical JSONL import, Parquet commit, read-only DuckDB filter/page, JSON/CSV export GUI
+  수직 기능 완료. 전체 백엔드 기능 GUI 통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/workbench/analytics_service.py`, `workbench/runtime.py`,
+  `workbench/api.py`, `workbench/__init__.py`, `src/netverify/ui/workbench_window.py`,
+  `tests/test_workbench_analytics.py` 및 직접 관련 검증 자료.
+- 결정 사항: runtime은 API worker thread마다 Segment Catalog를 열고 닫아 SQLite thread affinity를
+  지킨다. import만 single-writer lease를 획득하고 query는 exact committed catalog snapshot과
+  read-only temporary DuckDB connection을 사용한다. caller SQL surface는 추가하지 않았다.
+- 실제 기능 검증: GUI에서 3개 canonical FLOW observation을 1개 ZSTD Parquet segment로 적재하고,
+  exact project/Run/Device/protocol filter와 page size 2로 2+1 keyset page를 조회했다. segment hash,
+  snapshot/query hash, scan bounds와 lease provenance를 inspector에서 확인하고 첫 page JSON을 저장했다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_analytics
+  tests.test_duckdb_query.DuckDbObservationQueryTests.test_multiple_committed_segments_join_snapshot_and_keyset_paginate
+  tests.test_workbench_runtime.WorkbenchCliLoopbackTests`, `.venv\Scripts\python.exe
+  .codex-tmp\capture_analytics_gui.py` 통과. GUI 캡처와 `VISUAL_QA.md`는 각각
+  `docs/verification/screenshots/2026-08-07/analytics-duckdb-gui/`,
+  `.superloopy/evidence/frontend/2026-08-07-analytics-duckdb-gui/`에 저장했다.
+- 남은 작업: 기존 프로토콜 observation의 자동 segment 생산자 연결 여부를 다음 감사에서 판단하고,
+  retention/closed backup/portability 사용자 GUI 경로를 계속 통합한다. 전체 suite, 외부 reader,
+  대용량/장시간 성능은 사용자 지시대로 마지막 Ultra에서 수행한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 SQLite observation 증분 동기화 GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 실제 Syslog/Flow SQLite observation을 Parquet/DuckDB 분석 저장소에 증분 동기화하는 GUI
+  수직 기능 완료. 전체 백엔드 기능 GUI 통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/workbench/analytics_service.py`, `workbench/runtime.py`,
+  `workbench/api.py`, `src/netverify/ui/workbench_window.py`, `tests/test_workbench_analytics.py` 및 직접
+  관련 검증 자료.
+- 결정 사항: collector write path와 main repository schema는 변경하지 않는다. 동기화 서비스가 기존
+  `BulkObservationStore`의 UUIDv7 page를 읽고 project/protocol cursor를 별도 canonical JSON state로
+  원자 저장한다. 첫 observation ID 기반 segment ID가 commit/cursor crash window의 replay를 안전하게
+  resume한다. GUI sync-status는 요청 세대가 같은 응답만 반영한다.
+- 실제 기능 검증: loopback UDP Syslog와 NetFlow v5 generator가 각각 1건을 SQLite에 저장한 뒤 Local
+  API와 GUI 동기화가 2행/2 segment를 commit했다. read-only DuckDB 조회는 SYSLOG와 FLOW를 모두
+  반환했고, runtime reopen 뒤 cursor가 복원되어 반복 sync는 0행이었다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_analytics`,
+  `.venv\Scripts\python.exe .codex-tmp\capture_analytics_sync_gui.py` 통과. GUI 캡처와
+  `VISUAL_QA.md`는 각각 `docs/verification/screenshots/2026-08-07/analytics-sync-gui/`,
+  `.superloopy/evidence/frontend/2026-08-07-analytics-sync-gui/`에 저장했다.
+- 남은 작업: 다음 독립 저장 기능인 retention sweep, closed backup, workspace portability의 사용자 GUI
+  경로를 순서대로 검토한다. background 자동 sync와 다른 protocol canonical producer, 전체 suite,
+  대용량/장시간 검증은 마지막 Ultra 또는 별도 기능으로 유지한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 승인형 Retention sweep 관리 GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 비파괴 retention preview, 5분 승인 바인딩, 명시적 GUI 동의와 감사 검증 실행까지
+  완료했다. 전체 백엔드 기능 GUI 통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/storage/retention.py`,
+  `src/netverify/workbench/analytics_service.py`, `workbench/api.py`,
+  `src/netverify/ui/workbench_window.py`, `tests/test_workbench_analytics.py` 및 직접 관련 검증 자료.
+- 결정 사항: retention 범위는 선택 프로젝트가 아니라 이 PC의 전체 analytics workspace다.
+  preview에는 새 정책 후보뿐 아니라 process 중단 뒤 복구 대기 중인 MARKED/TOMBSTONED/FILES_DELETED
+  대상도 포함한다. 실행은 동일 계산 시각의 core preview hash가 일치할 때만 기존 recover/sweep를
+  수행하며, preview 이후 후보·guard·reference 변경은 `RETENTION_PREVIEW_CHANGED`로 차단한다.
+- 검증 이력: `.venv\Scripts\python.exe -m unittest tests.test_workbench_analytics` 2개,
+  `.venv\Scripts\python.exe -m unittest tests.test_retention_sweep` 6개, 대상 `py_compile`,
+  `git diff --check`, `.venv\Scripts\python.exe .codex-tmp\capture_retention_gui.py` 통과.
+- UI 검증: 1280 분석 진입 화면과 920/720/360 retention dialog에서 후보, 보호 수, 예상 용량,
+  승인 만료, 비활성/활성 실행 경계를 확인했다. 자료는
+  `docs/verification/screenshots/2026-08-07/retention-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-retention-gui/`에 있다.
+- 남은 작업: closed backup과 workspace portability의 GUI 노출을 다음 독립 기능 후보로 감사한다.
+  전체 suite, 실제 대용량 저장소, process-kill matrix와 성능/장시간 검증은 마지막 Ultra에서
+  수행한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 Closed backup GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 분석 작업 직렬화, background job 생성·polling, 닫힌 ZIP 검증과 네트워크 공유 복사
+  결과 표시까지 완료했다. 전체 백엔드 기능 GUI 통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/workbench/analytics_service.py`, `workbench/api.py`,
+  `src/netverify/ui/workbench_window.py`, `tests/test_workbench_analytics.py` 및 직접 관련 검증 자료.
+- 결정 사항: Workbench analytics service가 import, sync, query, retention, backup을 하나의
+  operation lock으로 직렬화한다. backup worker가 이 lock을 보유한 동안에만 analytics engine
+  quiesce가 성립하므로 코어의 `engine_shutdown_confirmed` 조건을 충족한다. API는 장시간 HTTP
+  요청 대신 QUEUED/RUNNING/SUCCEEDED/FAILED job을 반환하며 GUI는 완료까지 종료를 차단한다.
+- 실제 기능 검증: 실제 Parquet segment가 있는 임시 workspace에서 background job을 시작하고
+  verified manifest ZIP을 목적지에 복사했다. 목적지 byte hash와 report SHA-256, 감사 체인 head,
+  file count를 확인했고 완료 뒤 기존 DuckDB query가 같은 observation을 반환했다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_analytics` 3개,
+  `.venv\Scripts\python.exe -m unittest tests.test_closed_backup` 7개,
+  대상 `py_compile`, `git diff --check`,
+  `.venv\Scripts\python.exe .codex-tmp\capture_closed_backup_gui.py` 통과.
+- UI 검증: 1280/768/390 분석 진입 화면과 840/768/390 backup dialog의 ready 및 completed 상태를
+  `docs/verification/screenshots/2026-08-07/closed-backup-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-closed-backup-gui/`에 저장했다.
+- 남은 작업: workspace export/import dry-run과 충돌 정책을 GUI로 연결한다. 실제 UNC 장애 복구,
+  process-kill matrix, 대용량/장시간 및 전체 suite 검증은 마지막 Ultra에서 수행한다. 현재 변경은
+  아직 커밋하지 않았다.
+
+## 2026-08-07 Workspace portability GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 닫힌 전체 Workspace export, background import dry-run, 5분 승인 binding, clean
+  destination import와 GUI 결과 표시까지 완료했다. 저장 생명주기 GUI 3개는 완료했지만 전체 기능
+  GUI 통합 목표는 capability 감사를 다시 거쳐야 한다.
+- 변경 파일: `src/netverify/workbench/analytics_service.py`, `workbench/api.py`,
+  `workbench/runtime.py`, `src/netverify/ui/workbench_window.py`,
+  `tests/test_workbench_analytics.py` 및 직접 관련 검증 자료.
+- 결정 사항: 일반 import job은 인증 Local API를 사용한다. 현재 runtime export는 API와 모든
+  protocol writer를 먼저 닫아야 하므로 Workbench lifecycle 예외로 `runtime.close()` 뒤
+  `export_closed_workspace()`를 Qt worker에서 실행한다. export 성공·실패 후에는 현재 GUI 기능을
+  다시 활성화하지 않고 프로그램 재시작을 요구한다.
+- 승인/충돌: import preflight 결과는 exact package path, destination, package SHA-256/size,
+  expiry와 결합된다. 실행 worker가 dry-run을 다시 수행하고 binding을 비교한 뒤 core import의
+  extraction 전·후 destination clean check를 그대로 사용한다.
+- 실제 기능 검증: source runtime 프로젝트를 포함한 패키지를 내보내고 별도 runtime에서
+  dry-run을 수행했을 때 destination이 생성되지 않았다. 미승인 요청은 거부됐고 승인 import 후
+  `netverify.sqlite3`의 원래 Project ID와 이름이 보존됐다. GUI export는 runtime 종료 뒤 실제
+  `.nvspkg`와 package/manifest hash를 표시했다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_analytics
+  tests.test_workspace_portability` 5개, 대상 `py_compile`, `git diff --check`, 디자인 토큰 검사,
+  `.venv\Scripts\python.exe .codex-tmp\capture_portability_gui.py` 통과.
+- UI 검증: 1280/768/390 entry와 900/768/390 dry-run dialog, import/export 완료 화면을
+  `docs/verification/screenshots/2026-08-07/portability-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-portability-gui/`에 저장했다.
+- 남은 작업: capability manifest, Workbench API route와 GUI action의 전체 대조를 수행해 실제
+  미노출 기능을 선정한다. 다른 Windows 사용자/PC의 승인된 key export/import는 별도 미구현
+  계약이며 마지막 Ultra 검증 전 범위를 확정해야 한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-07 Syslog Live Viewer Workbench 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 기존 Live Viewer가 구 capability 목록 화면에는 있었지만 실제 Workbench 실행 경로에는
+  없던 누락을 수정했다. Syslog 수집 화면에서 표시 일시정지, 수집/저장 지속, bounded 재개와 상세
+  이벤트 조회를 모두 사용할 수 있다. 전체 기능 GUI 통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/ui/viewer.py`, `src/netverify/ui/workbench_window.py`,
+  `tests/test_workbench_syslog_viewer.py`, `tests/test_ui_viewer_state.py` 및 직접 관련 검증 자료.
+- 결정 사항: UI는 SQLite를 직접 읽지 않고 인증 Local API의 `/v1/syslog/events` cursor와
+  `/v1/syslog/listeners` 통계만 사용한다. 표시 pause는 polling이나 collector를 중지하지 않는다.
+  프로젝트 epoch가 다른 성공/실패 응답은 현재 viewer 상태를 바꾸지 않는다.
+- 실제 기능 검증: loopback UDP listener에서 표시 정지 중 생성한 이벤트가 API와 SQLite에 저장되고
+  viewer의 source cursor/수신/저장/pending만 진행하는 동안 table/render cursor가 멈추는 것을
+  확인했다. 표시 재개 후 bounded catch-up과 수신기 중지 상태 전환을 확인했다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_syslog_viewer
+  tests.test_ui_viewer_state` 5개, 대상 `py_compile`,
+  `.venv\Scripts\python.exe .codex-tmp\capture_syslog_live_viewer.py`, 디자인 토큰 compliance와
+  `git diff --check` 통과.
+- UI 검증: paused/resumed 상태의 1280/768/390 실제 Qt 화면을
+  `docs/verification/screenshots/2026-08-07/syslog-live-viewer-gui/`와
+  `.superloopy/evidence/frontend/2026-08-07-syslog-live-viewer-gui/`에 저장했다.
+- 남은 작업: capability manifest와 Workbench action 대조를 계속해 다음 실제 미노출 사용자 기능을
+  선정한다. 전체 suite, 고부하/장시간, NVDA와 전체 DPI/theme 조합은 마지막 Ultra 검증으로
+  유지한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-10 Windows 환경 사전점검 GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 기존 read-only Windows preflight 코어를 Workbench service, 인증 Local API와 새
+  `환경 점검` 페이지에 연결했다. endpoint 계획 작성·갱신·삭제, 전체 검사, 세 readiness 축과 issue
+  확인이 가능하다. 전체 기능 GUI 통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/workbench/windows_preflight_service.py`, `workbench/api.py`,
+  `workbench/runtime.py`, `workbench/__init__.py`, `src/netverify/ui/workbench_window.py`,
+  `tests/test_workbench_windows_preflight.py` 및 직접 관련 검증 자료.
+- 결정 사항: 독립 진단 API는 core `WindowsPreflightLease`를 외부로 전달하지 않는다. report를 만든 뒤
+  `finally`에서 diagnostic socket을 닫고 `diagnostic_socket_released=true`, `host_mutated=false`, 빈
+  service/firewall action 목록을 반환한다. 실제 listener 시작은 각 protocol이 자체 preflight를 다시
+  수행한다.
+- 노출 정책: loopback과 exact LAB NIC만 노출한다. LAB NIC는 외부 listener 안전등급과 사용자 확인을
+  API에서 다시 강제한다. 검증된 서명 정책을 발급·검증하는 제품 경로가 없는 Wildcard는 현재
+  비노출하며 raw `signature_verified` 값을 GUI에서 신뢰하지 않는다.
+- 실제 기능 검증: 실제 Windows inspector로 free loopback TCP endpoint를 READY 처리하고 응답 직후
+  동일 포트를 재bind했다. 별도 listening socket은 owner issue와 NOT READY가 됐다. LAB NIC 미동의
+  요청은 host inspection 전에 거부됐다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_windows_preflight
+  tests.test_windows_preflight tests.test_workbench_runtime` 22개, 대상 `py_compile`,
+  `.venv\Scripts\python.exe .codex-tmp\capture_windows_preflight_gui.py`, 디자인 compliance와
+  `git diff --check` 통과.
+- UI 검증: READY 1280/768/390과 실제 점유 포트 NOT READY 화면을
+  `docs/verification/screenshots/2026-08-10/windows-preflight-gui/`와
+  `.superloopy/evidence/frontend/2026-08-10-windows-preflight-gui/`에 저장했다.
+- 남은 작업: capability 대 Workbench action 감사를 계속해 다음 실제 미노출 사용자 기능을 선정한다.
+  실제 elevated firewall/GPO와 remote DUT, Wildcard 서명 정책 인프라, 전체 성능/접근성 matrix는
+  마지막 Ultra 또는 별도 승인 범위로 유지한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-10 성능 증거 판정 GUI 통합
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 코어에만 있던 고정 V1 성능 프로필과 evidence oracle을 Workbench service, 인증 Local API,
+  `성능 판정` 페이지에 연결했다. 프로필 선택부터 template, JSON 입력, 판정, 결과 상세와 저장까지
+  사용할 수 있다. 전체 기능 GUI 통합 목표는 계속 진행 중이다.
+- 변경 파일: `src/netverify/workbench/performance_service.py`, `workbench/api.py`,
+  `workbench/runtime.py`, `workbench/__init__.py`, `src/netverify/ui/workbench_window.py`,
+  `tests/test_workbench_performance.py` 및 직접 관련 검증 자료.
+- 결정 사항: GUI는 실제 부하 실행으로 오해할 만한 simulated PASS를 제공하지 않는다. 사용자가 제공한
+  독립 측정 plan·observation을 canonical profile로 재구성하고 counter profile hash, manifest hash,
+  phase coverage, topology host, counter unit/chain, 목표·손실·자원 기준을 기존 oracle로 판정한다.
+- 실제 기능 검증: 인증 API와 실제 Qt 페이지에서 프로필 17개를 불러오고 FLOW-DATAGRAM sustained와
+  burst 증거를 판정했다. PASS, 안정 목표 미달 UNSUPPORTED, required counter unknown INCONCLUSIVE가
+  서로 다른 verdict와 원인으로 유지됐다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_performance
+  tests.test_performance_benchmark tests.test_workbench_runtime` 26개, 대상 `py_compile`,
+  `.venv\Scripts\python.exe .codex-tmp\capture_performance_gui.py`, 디자인 compliance와
+  `git diff --check` 통과.
+- UI 검증: PASS 1280/768/390과 UNSUPPORTED 1280 실제 Qt 화면을
+  `docs/verification/screenshots/2026-08-10/performance-evidence-gui/`와
+  `.superloopy/evidence/frontend/2026-08-10-performance-evidence-gui/`에 저장했다.
+- 남은 작업: 실제 benchmark execution adapter와 실험실 장비 실행은 이번 판정 GUI와 구분한다.
+  capability 대 Workbench action 감사를 계속해 다음 미노출 사용자 기능을 선정한다. 전체 suite와
+  장시간 성능 matrix는 마지막 Ultra에서 수행하며 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-11 빠른 대상 추가 사용성 개선
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: CLI, SNMP, NETCONF 작업 화면에서 장비 관리 페이지로 이동하지 않고 바로 IP 또는 DNS
+  주소와 연결정보를 입력할 수 있다. 프로젝트가 하나도 없으면 `로컬 테스트` 프로젝트를 자동으로
+  생성하고, 장비와 Endpoint 저장 후 새 대상을 현재 프로토콜 화면에서 자동 선택한다.
+- 포함 범위: NETCONF over SSH, SSH CLI, Telnet CLI, SNMP v1/v2c/v3 빠른 등록, 기존 프로젝트 선택,
+  장비 이름 자동 생성, 기존 host key와 루프백 SNMP 안전 경계 유지.
+- 보존한 동작: 기존 프로젝트 생성, Inventory import, 고급 장비 등록 화면과 API/저장 모델은 변경하지
+  않았다. 새 의존성도 추가하지 않았다.
+- 변경 파일: `src/netverify/ui/workbench_window.py`, `tests/test_workbench_quick_target.py`,
+  `docs/PROJECT_STATE.md` 및 직접 관련 UI 검증 자료.
+- 기능 검증: 프로젝트가 없는 실제 Workbench runtime에서 NETCONF 빠른 등록을 실행해 프로젝트 1개,
+  장비 1개, Endpoint 1개가 생성되고 NETCONF 대상 combo에 자동 선택되는 것을 확인했다. 프로토콜
+  전환 시 SNMP 루프백/Community와 Telnet 주소/인증 필드 및 기본 포트가 올바르게 전환되는 것도
+  확인했다.
+- 검증 명령: `.venv\Scripts\python.exe -m unittest tests.test_workbench_gui_coverage
+  tests.test_workbench_quick_target` 5개, 대상 `py_compile`, 디자인 토큰 compliance와 390/768/1280
+  실제 Qt 캡처를 수행했다.
+- UI 검증: 작업 화면과 빠른 등록 dialog를
+  `docs/verification/screenshots/2026-08-11/quick-target/`에 저장했고, 판정 기록은
+  `.superloopy/evidence/frontend/2026-08-11-quick-target/VISUAL_QA.md`에 있다.
+- 남은 검증: 전체 suite, 실제 원격 장비 연결, 고대비/DPI/NVDA 조합은 사용자가 요청한 마지막 Ultra
+  검증으로 유지한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-18 SSH 최초 서버 키 확인 흐름
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 요청: 빠른 대상 추가에서 사용자가 SSH host key 지문을 직접 입력하지 않고, 최초 연결 때 서버가
+  제시한 지문을 확인한 뒤 저장하도록 변경한다.
+- 포함 범위: SSH CLI 및 NETCONF 빠른 등록, 인증 전 host-key 관찰, 주소·포트·키 종류·SHA-256
+  지문 확인 모달, 승인 후 pinned 지문 저장, 거부 시 생성 작업 없음.
+- 제외 범위: 고급 장비 등록 화면의 수동 pin 입력, 기존 SSH 실행 정책, Endpoint 저장 모델,
+  새 의존성, 실제 장비의 키 교체 승인 절차.
+- 보안 결정: `observe_cli_host_key`를 재사용해 password/public-key/kbd-interactive 인증을 모두 끈
+  상태에서 서버 키만 관찰한다. 사용자가 확인한 뒤에도 저장 형식은 기존 `pinned-sha256`을 유지하므로
+  다음 접속에서 키가 다르면 기존 로직이 fail-closed로 차단한다.
+- 변경 파일: `src/netverify/ui/workbench_window.py`, `src/netverify/workbench/api.py`,
+  `src/netverify/workbench/cli_service.py`, `tests/test_workbench_quick_target.py`, 본 문서와 UI 검증 자료.
+- 자동 검증:
+  - `.venv\Scripts\python.exe -m unittest tests.test_workbench_quick_target -v`: 4개 통과.
+  - `.venv\Scripts\python.exe -m unittest tests.test_cli_ssh_trust tests.test_cli_ssh_session
+    tests.test_cli_ssh_hardening tests.test_workbench_runtime -v`: 22개 통과.
+  - 수정 파일 4개의 `py_compile`: 통과.
+  - Ruff 0.12.7 검사에서 이번 추가 코드의 줄 길이 3건을 수정했다. 동일한 미커밋 Workbench
+    파일에 기존 줄 길이·lambda·포맷 문제 34건이 남아 있으며, 관련 없는 일괄 포맷은 적용하지 않았다.
+- 기능 검증: 승인 시 NETCONF와 SSH 대상이 정상 생성·선택되고, 거부 시 프로젝트와 CLI 대상이 하나도
+  생성되지 않는 것을 실제 Workbench Local API 경로로 확인했다. 기존 SSH loopback, pre-auth key
+  rejection, weak algorithm, CLI/Telnet/SNMP Workbench 회귀도 통과했다.
+- UI 검증: Windows 네이티브 Qt 렌더러의 390/768/1280 빠른 등록 화면과 서버 신뢰 확인 모달을
+  `docs/verification/screenshots/2026-08-18/ssh-host-key-confirmation/`에 저장했다. 한글, 지문,
+  비밀번호 마스킹, 기본 취소 버튼과 가로 잘림이 없음을 확인했다. 판정은
+  `.superloopy/evidence/frontend/2026-08-18-ssh-host-key-confirmation/VISUAL_QA.md`에 기록했다.
+- 남은 리스크: 실제 사용 장비와의 상호운용은 수행하지 않았다. 최초 지문 자체의 진위를 보장하려면
+  운영자는 장비 콘솔 또는 별도 관리 채널의 지문과 확인 모달 값을 비교해야 한다.
+- 다음 세션 인계: 빠른 대상 추가만 승인형 최초 신뢰 흐름을 사용한다. 고급 등록 화면은 기존 수동 pin을
+  유지한다. host/port/protocol 변경 시 승인 cache를 반드시 폐기하며, 키 관찰 전에 인증정보를
+  전달하는 경로를 만들지 않는다.
+
+## 2026-08-25 모든 SSH 기반 등록의 최초 서버 키 저장
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 빠른 대상 추가뿐 아니라 `장비` 화면의 고급 NETCONF 및 SSH CLI 등록도 최초 저장 시
+  인증정보를 보내기 전에 서버 키를 관찰하고, 사용자가 승인한 SHA-256 지문을 Endpoint의
+  `pinned-sha256` 정책으로 저장한다.
+- UI 변경: 고급 NETCONF와 SSH CLI 등록의 수동 host-key 입력란을 제거했다. 보안 안내는 저장 시
+  키 확인, 승인 후 고정 검증, 이후 키 변경 시 접속 차단 흐름을 설명한다. Telnet과 SNMP 흐름은
+  변경하지 않았다.
+- 안전 경계: 대상 host·port·protocol이 바뀌면 승인 cache를 즉시 폐기한다. 키 확인 중 대상이
+  변경되면 저장을 중단한다. 사용자가 키를 거부하면 credential, device, endpoint를 만들지 않는다.
+- 변경 파일: `src/netverify/ui/workbench_window.py`, `tests/test_workbench_quick_target.py`, `README.md`,
+  `docs/PROJECT_STATE.md` 및 직접 관련 UI 검증 자료.
+- 집중 검증: 고급 NETCONF와 SSH 승인 시 각각 관찰한 지문이 저장되고 대상 목록에 나타나는지,
+  SSH 거부 시 대상이 생성되지 않는지, 기존 빠른 등록 승인·거부와 SNMP/Telnet 전환이 보존되는지
+  실제 Workbench Local API 경로로 확인했다.
+- 자동 검증:
+  - `.venv\\Scripts\\python.exe -m unittest tests.test_workbench_quick_target
+    tests.test_cli_ssh_trust tests.test_cli_ssh_session tests.test_cli_ssh_hardening
+    tests.test_workbench_runtime tests.test_workbench_gui_coverage`: 30개 통과(97.676초).
+  - 관련 UI, 테스트, API, SSH 서비스 모듈 `py_compile`: 통과.
+  - 기존 `DESIGN.md` 기준 디자인 compliance와 문서 공백 검사: 통과.
+- UI 검증: 고급 NETCONF/SSH 등록 화면을 390/768/1280 폭으로 캡처해
+  `docs/verification/screenshots/2026-08-25/ssh-first-contact/`에 저장했다. 판정 기록은
+  `.superloopy/evidence/frontend/2026-08-25-ssh-first-contact/VISUAL_QA.md`에 있다.
+- 남은 검증: 실제 장비 지문은 장비 콘솔이나 별도 관리 채널과 사용자가 비교해야 한다. 전체 suite와
+  실장비 상호운용은 마지막 Ultra 검증 범위로 유지한다. 현재 변경은 아직 커밋하지 않았다.

@@ -13,7 +13,7 @@
     },
     {
       "path": "src/netverify/security/interactive_vault.py",
-      "sha256": "0d4b60228c6976fb1d6868edca47a81b77cba0b7388ea066b9a2c0469a6f540f"
+      "sha256": "097bb41415d8c208a1d408462d64633c853f9a54af977a86d1c5a80ed7dcba0d"
     },
     {
       "path": "src/netverify/security/__init__.py",

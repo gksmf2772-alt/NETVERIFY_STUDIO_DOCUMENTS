@@ -92,7 +92,7 @@ _MUTATION_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 @dataclass(frozen=True, slots=True)
 class ApiResponse:
     status: int
-    body: Mapping[str, object]
+    body: Mapping[str, object] | bytes
     headers: Mapping[str, str] = field(default_factory=dict)
 
 
@@ -517,7 +517,7 @@ class LocalApiApplication:
             replayed = False
 
         if is_mutation:
-            error = response.body.get("error")
+            error = response.body.get("error") if isinstance(response.body, Mapping) else None
             error_code = error.get("code") if isinstance(error, Mapping) else None
             entry = ApiAuditEntry(
                 request_id=request_id,
