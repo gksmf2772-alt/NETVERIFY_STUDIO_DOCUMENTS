@@ -9,6 +9,7 @@ import ipaddress
 import json
 import os
 import uuid
+import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
@@ -18,6 +19,7 @@ from urllib.parse import quote
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtGui import QCloseEvent, QFont, QResizeEvent
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -56,6 +58,73 @@ from netverify.workbench import WorkbenchRuntime
 from .tokens import DesignTokens
 from .viewer import LiveViewerWidget
 from .viewer_state import ViewerRow, ViewerSourceState
+
+
+_DEVICE_ID_ROLE = int(Qt.ItemDataRole.UserRole) + 1
+
+
+_SNMP_READ_EXAMPLES: dict[str, tuple[str, str, str]] = {
+    "system-summary": (
+        "GET",
+        "1.3.6.1.2.1.1.1.0\n"
+        "1.3.6.1.2.1.1.3.0\n"
+        "1.3.6.1.2.1.1.5.0\n"
+        "1.3.6.1.2.1.2.1.0",
+        "장비 설명, 가동 시간, 장비 이름과 인터페이스 수를 한 번에 조회합니다.",
+    ),
+    "system-description": (
+        "GET",
+        "1.3.6.1.2.1.1.1.0",
+        "sysDescr에서 제조사, 모델 및 운영체제 설명을 조회합니다.",
+    ),
+    "system-uptime": (
+        "GET",
+        "1.3.6.1.2.1.1.3.0",
+        "sysUpTime에서 SNMP 관리 기능이 동작한 시간을 조회합니다.",
+    ),
+    "system-name": (
+        "GET",
+        "1.3.6.1.2.1.1.5.0",
+        "sysName에서 장비의 관리 이름을 조회합니다.",
+    ),
+    "interface-names": (
+        "WALK",
+        "1.3.6.1.2.1.31.1.1.1.1",
+        "ifName 테이블을 순회하여 인터페이스 이름 목록을 조회합니다.",
+    ),
+    "interface-admin-status": (
+        "WALK",
+        "1.3.6.1.2.1.2.2.1.7",
+        "ifAdminStatus 테이블에서 인터페이스 설정 상태를 조회합니다.",
+    ),
+    "interface-oper-status": (
+        "WALK",
+        "1.3.6.1.2.1.2.2.1.8",
+        "ifOperStatus 테이블에서 인터페이스 실제 동작 상태를 조회합니다.",
+    ),
+    "interface-aliases": (
+        "WALK",
+        "1.3.6.1.2.1.31.1.1.1.18",
+        "ifAlias 테이블에서 인터페이스 설명을 조회합니다.",
+    ),
+    "interface-in-octets": (
+        "WALK",
+        "1.3.6.1.2.1.31.1.1.1.6",
+        "ifHCInOctets의 64비트 수신 바이트 카운터를 조회합니다.",
+    ),
+}
+
+_SNMP_OID_LABELS: dict[str, str] = {
+    "1.3.6.1.2.1.1.1.0": "sysDescr",
+    "1.3.6.1.2.1.1.3.0": "sysUpTime",
+    "1.3.6.1.2.1.1.5.0": "sysName",
+    "1.3.6.1.2.1.2.1.0": "ifNumber",
+    "1.3.6.1.2.1.31.1.1.1.1": "ifName",
+    "1.3.6.1.2.1.2.2.1.7": "ifAdminStatus",
+    "1.3.6.1.2.1.2.2.1.8": "ifOperStatus",
+    "1.3.6.1.2.1.31.1.1.1.18": "ifAlias",
+    "1.3.6.1.2.1.31.1.1.1.6": "ifHCInOctets",
+}
 
 
 class _TaskSignals(QObject):
@@ -104,6 +173,8 @@ class WorkbenchWindow(QMainWindow):
         self.close_runtime = close_runtime
         self.thread_pool = QThreadPool(self)
         self.projects: list[dict[str, Any]] = []
+        self.project_devices: dict[str, list[dict[str, Any]]] = {}
+        self._project_device_loads: set[str] = set()
         self.targets: list[dict[str, Any]] = []
         self.netconf_streams: list[dict[str, Any]] = []
         self.netconf_subscriptions: list[dict[str, Any]] = []
@@ -186,6 +257,8 @@ class WorkbenchWindow(QMainWindow):
         self.inventory_import_preview: dict[str, Any] | None = None
         self.inventory_import_operations: list[dict[str, Any]] = []
         self.quick_target_dialog: QDialog | None = None
+        self._applying_netconf_example = False
+        self._quick_target_initial_device_id: str | None = None
         self._pending_quick_target: dict[str, str] | None = None
         self._quick_target_approved_host_key: str | None = None
         self._quick_target_approved_endpoint: tuple[str, str, int] | None = None
@@ -793,7 +866,7 @@ class WorkbenchWindow(QMainWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
-        layout.addWidget(_page_title("SNMP 루프백 Lab 작업"))
+        layout.addWidget(_page_title("SNMP 조회 및 Lab 작업"))
         selector = QHBoxLayout()
         selector.addWidget(QLabel("프로젝트"))
         self.snmp_project = QComboBox()
@@ -828,11 +901,35 @@ class WorkbenchWindow(QMainWindow):
         self.snmp_max_repetitions.setValue(10)
         read_form.addRow("작업", self.snmp_read_operation)
         read_form.addRow("Bulk 반복", self.snmp_max_repetitions)
+        self.snmp_read_example = QComboBox()
+        self.snmp_read_example.addItem("직접 입력", "custom")
+        self.snmp_read_example.addItem("장비 기본 정보 묶음", "system-summary")
+        self.snmp_read_example.addItem("장비 설명 (sysDescr)", "system-description")
+        self.snmp_read_example.addItem("가동 시간 (sysUpTime)", "system-uptime")
+        self.snmp_read_example.addItem("장비 이름 (sysName)", "system-name")
+        self.snmp_read_example.addItem("인터페이스 이름 목록", "interface-names")
+        self.snmp_read_example.addItem("인터페이스 설정 상태", "interface-admin-status")
+        self.snmp_read_example.addItem("인터페이스 동작 상태", "interface-oper-status")
+        self.snmp_read_example.addItem("인터페이스 설명", "interface-aliases")
+        self.snmp_read_example.addItem("인터페이스 수신 바이트", "interface-in-octets")
+        self.snmp_read_example.currentIndexChanged.connect(self._apply_snmp_read_example)
+        read_form.addRow("테스트 예제", self.snmp_read_example)
         read_layout.addLayout(read_form)
+        self.snmp_example_note = QLabel(
+            "OID를 직접 입력하거나 테스트 예제를 선택하면 작업과 OID를 자동으로 설정합니다."
+        )
+        self.snmp_example_note.setObjectName("MutedText")
+        self.snmp_example_note.setWordWrap(True)
+        read_layout.addWidget(self.snmp_example_note)
         read_layout.addWidget(QLabel("OID (한 줄에 하나 또는 쉼표로 구분)"))
         self.snmp_oids = QPlainTextEdit("1.3.6.1.2.1.1.1.0")
         self.snmp_oids.setPlaceholderText("예: 1.3.6.1.2.1.1.1.0")
         _monospace(self.snmp_oids)
+        self.snmp_oids.textChanged.connect(self._snmp_oids_edited)
+        self.snmp_read_operation.currentTextChanged.connect(
+            self._snmp_read_operation_changed
+        )
+        self._snmp_read_operation_changed(self.snmp_read_operation.currentText())
         read_layout.addWidget(self.snmp_oids, 1)
         self.snmp_read_button = QPushButton("SNMP 조회 실행")
         self.snmp_read_button.clicked.connect(self._execute_snmp_read)
@@ -1162,17 +1259,67 @@ class WorkbenchWindow(QMainWindow):
         self.snmp_splitter.addWidget(tabs)
 
         response_pane = QWidget()
+        response_pane.setMinimumWidth(self.tokens.number("size", "inspector_min"))
         response_layout = QVBoxLayout(response_pane)
         response_layout.setContentsMargins(12, 0, 0, 0)
-        response_layout.addWidget(QLabel("VarBind 및 실행 정보"))
+        response_layout.addWidget(QLabel("조회 결과 및 실행 정보"))
+        self.snmp_response_tabs = QTabWidget()
+
+        snmp_result_page = QWidget()
+        snmp_result_layout = QVBoxLayout(snmp_result_page)
+        snmp_result_layout.setContentsMargins(0, 0, 0, 0)
+        self.snmp_result_summary = QLabel("SNMP 조회 결과가 여기에 표시됩니다.")
+        self.snmp_result_summary.setObjectName("MutedText")
+        self.snmp_result_summary.setWordWrap(True)
+        snmp_result_layout.addWidget(self.snmp_result_summary)
+        self.snmp_result_table = QTableWidget(0, 4)
+        self.snmp_result_table.setHorizontalHeaderLabels(["이름", "값", "형식", "OID"])
+        self.snmp_result_table.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectRows
+        )
+        self.snmp_result_table.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection
+        )
+        self.snmp_result_table.setEditTriggers(
+            QAbstractItemView.EditTrigger.NoEditTriggers
+        )
+        self.snmp_result_table.setAlternatingRowColors(True)
+        self.snmp_result_table.setWordWrap(False)
+        self.snmp_result_table.horizontalHeader().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.snmp_result_table.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Stretch
+        )
+        self.snmp_result_table.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.snmp_result_table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.snmp_result_table.currentCellChanged.connect(self._snmp_result_selected)
+        snmp_result_layout.addWidget(self.snmp_result_table, 2)
+        snmp_result_layout.addWidget(QLabel("선택한 값 전체 보기"))
+        self.snmp_result_value = QPlainTextEdit()
+        self.snmp_result_value.setReadOnly(True)
+        self.snmp_result_value.setPlaceholderText("결과 행을 선택하면 전체 값이 표시됩니다.")
+        _monospace(self.snmp_result_value)
+        snmp_result_layout.addWidget(self.snmp_result_value, 1)
+        self.snmp_response_tabs.addTab(snmp_result_page, "조회 결과")
+
+        snmp_raw_page = QWidget()
+        snmp_raw_layout = QVBoxLayout(snmp_raw_page)
+        snmp_raw_layout.setContentsMargins(0, 0, 0, 0)
         self.snmp_response = QPlainTextEdit()
         self.snmp_response.setReadOnly(True)
-        self.snmp_response.setPlaceholderText("SNMP 결과가 여기에 표시됩니다.")
+        self.snmp_response.setPlaceholderText("전체 실행 정보가 여기에 표시됩니다.")
         _monospace(self.snmp_response)
-        response_layout.addWidget(self.snmp_response, 1)
+        snmp_raw_layout.addWidget(self.snmp_response, 1)
+        self.snmp_response_tabs.addTab(snmp_raw_page, "원본 / 실행 정보")
+        response_layout.addWidget(self.snmp_response_tabs, 1)
         self.snmp_splitter.addWidget(response_pane)
-        self.snmp_splitter.setStretchFactor(0, 1)
-        self.snmp_splitter.setStretchFactor(1, 1)
+        self.snmp_splitter.setStretchFactor(0, 3)
+        self.snmp_splitter.setStretchFactor(1, 2)
         layout.addWidget(self.snmp_splitter, 1)
         return page
 
@@ -1181,7 +1328,7 @@ class WorkbenchWindow(QMainWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
-        layout.addWidget(_page_title("Syslog 로컬 수신 및 생성"))
+        layout.addWidget(_page_title("Syslog 수신 및 생성"))
 
         selector = QHBoxLayout()
         selector.addWidget(QLabel("프로젝트"))
@@ -1206,10 +1353,19 @@ class WorkbenchWindow(QMainWindow):
         self.syslog_port = QSpinBox()
         self.syslog_port.setRange(0, 65535)
         self.syslog_port.setSpecialValueText("자동 할당")
+        self.syslog_port.setValue(514)
         self.syslog_framing = QComboBox()
         self.syslog_framing.addItems(["octet-counting", "non-transparent", "auto-bounded"])
         listener_form.addRow("전송", self.syslog_transport)
+        self.syslog_bind_host = QLineEdit("127.0.0.1")
+        self.syslog_bind_host.setPlaceholderText("예: 172.20.4.138 또는 0.0.0.0")
+        self.syslog_allowed_sources = QLineEdit("127.0.0.1/32")
+        self.syslog_allowed_sources.setPlaceholderText(
+            "예: 172.100.101.172/32 또는 172.100.101.0/24"
+        )
+        listener_form.addRow("수신 주소", self.syslog_bind_host)
         listener_form.addRow("수신 포트", self.syslog_port)
+        listener_form.addRow("허용 출발지 CIDR", self.syslog_allowed_sources)
         listener_form.addRow("TCP/TLS framing", self.syslog_framing)
         self.syslog_server_certificate = QLineEdit()
         self.syslog_server_private_key = QLineEdit()
@@ -1230,6 +1386,20 @@ class WorkbenchWindow(QMainWindow):
         listener_form.addRow("TLS 예상 peer", self.syslog_expected_peer)
         listener_form.addRow("TLS cipher", self.syslog_cipher)
         listener_layout.addLayout(listener_form)
+        self.syslog_external_opt_in = QCheckBox(
+            "외부 장비 Syslog 수신 승인"
+        )
+        self.syslog_wildcard_opt_in = QCheckBox(
+            "모든 인터페이스/출발지 범위 승인"
+        )
+        self.syslog_bind_note = QLabel(
+            "루프백 수신은 로컬 테스트 전용입니다. 외부 수신은 로컬 IP와 장비 CIDR을 입력하세요."
+        )
+        self.syslog_bind_note.setObjectName("MutedText")
+        self.syslog_bind_note.setWordWrap(True)
+        listener_layout.addWidget(self.syslog_external_opt_in)
+        listener_layout.addWidget(self.syslog_wildcard_opt_in)
+        listener_layout.addWidget(self.syslog_bind_note)
         self.syslog_start_button = QPushButton("루프백 수신기 시작")
         self.syslog_start_button.clicked.connect(self._start_syslog_listener)
         listener_layout.addWidget(self.syslog_start_button)
@@ -1247,6 +1417,9 @@ class WorkbenchWindow(QMainWindow):
         listener_layout.addWidget(self.syslog_stop_button)
         listener_layout.addStretch(1)
         controls.addTab(listener_tab, "수신기")
+        self.syslog_bind_host.textChanged.connect(self._syslog_bind_scope_changed)
+        self.syslog_allowed_sources.textChanged.connect(self._syslog_bind_scope_changed)
+        self._syslog_bind_scope_changed()
 
         generator_tab = QWidget()
         generator_layout = QVBoxLayout(generator_tab)
@@ -2895,12 +3068,66 @@ class WorkbenchWindow(QMainWindow):
         response_pane = QWidget()
         response_layout = QVBoxLayout(response_pane)
         response_layout.setContentsMargins(12, 0, 0, 0)
-        response_layout.addWidget(QLabel("응답 및 실행 정보"))
+        response_header = QVBoxLayout()
+        response_header.addWidget(QLabel("조회 결과"))
+        self.netconf_response_state_label = QLabel("아직 실행하지 않음")
+        self.netconf_response_state_label.setWordWrap(True)
+        self.netconf_response_state_label.setAccessibleName("NETCONF 최근 작업 상태")
+        response_header.addWidget(self.netconf_response_state_label)
+        response_layout.addLayout(response_header)
+        self.netconf_result_tabs = QTabWidget()
+
+        structure_tab = QWidget()
+        structure_layout = QVBoxLayout(structure_tab)
+        structure_layout.setContentsMargins(0, 8, 0, 0)
+        structure_layout.setSpacing(8)
+        self.netconf_structure_summary = QLabel("조회 결과가 없습니다.")
+        self.netconf_structure_summary.setWordWrap(True)
+        structure_layout.addWidget(self.netconf_structure_summary)
+        structure_actions = QHBoxLayout()
+        self.netconf_tree_search = QLineEdit()
+        self.netconf_tree_search.setPlaceholderText("항목 또는 값 찾기")
+        self.netconf_tree_search.setClearButtonEnabled(True)
+        self.netconf_tree_search.textChanged.connect(self._filter_netconf_result_tree)
+        structure_actions.addWidget(self.netconf_tree_search, 1)
+        self.netconf_expand_button = QPushButton("펼치기")
+        self.netconf_expand_button.clicked.connect(
+            lambda: self.netconf_result_tree.expandAll()
+        )
+        self.netconf_expand_button.setEnabled(False)
+        structure_actions.addWidget(self.netconf_expand_button)
+        self.netconf_collapse_button = QPushButton("접기")
+        self.netconf_collapse_button.clicked.connect(
+            lambda: self.netconf_result_tree.collapseAll()
+        )
+        self.netconf_collapse_button.setEnabled(False)
+        structure_actions.addWidget(self.netconf_collapse_button)
+        structure_layout.addLayout(structure_actions)
+        self.netconf_result_tree = QTreeWidget()
+        self.netconf_result_tree.setHeaderLabels(["항목", "값"])
+        self.netconf_result_tree.header().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.netconf_result_tree.header().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Stretch
+        )
+        self.netconf_result_tree.setUniformRowHeights(True)
+        self.netconf_result_tree.setAccessibleName("NETCONF 응답 구조")
+        structure_layout.addWidget(self.netconf_result_tree, 1)
+        self.netconf_result_tabs.addTab(structure_tab, "구조 보기")
+
+        self.netconf_xml_text = QPlainTextEdit()
+        self.netconf_xml_text.setReadOnly(True)
+        self.netconf_xml_text.setPlaceholderText("NETCONF XML 응답이 여기에 표시됩니다.")
+        _monospace(self.netconf_xml_text)
+        self.netconf_result_tabs.addTab(self.netconf_xml_text, "XML 원문")
+
         self.response_text = QPlainTextEdit()
         self.response_text.setReadOnly(True)
-        self.response_text.setPlaceholderText("실행 결과가 여기에 표시됩니다.")
+        self.response_text.setPlaceholderText("실행 시간과 연결 정보가 여기에 표시됩니다.")
         _monospace(self.response_text)
-        response_layout.addWidget(self.response_text, 1)
+        self.netconf_result_tabs.addTab(self.response_text, "실행 정보")
+        response_layout.addWidget(self.netconf_result_tabs, 1)
         self.netconf_splitter.addWidget(response_pane)
         self.netconf_splitter.setStretchFactor(0, 1)
         self.netconf_splitter.setStretchFactor(1, 1)
@@ -2911,35 +3138,71 @@ class WorkbenchWindow(QMainWindow):
         tab = QWidget()
         layout = QVBoxLayout(tab)
         form = QFormLayout()
+        self.netconf_read_example = QComboBox()
+        for label, key in (
+            ("직접 입력", "custom"),
+            ("Nokia 전체 설정", "nokia-full-config"),
+            ("Nokia 버전 정보", "nokia-version"),
+            ("Nokia 포트 운영 상태", "nokia-port-state"),
+            ("Nokia 포트 설정", "nokia-port-config"),
+            ("NETCONF 세션", "netconf-sessions"),
+        ):
+            self.netconf_read_example.addItem(label, key)
+        self.netconf_read_example.currentIndexChanged.connect(
+            self._apply_netconf_read_example
+        )
         self.read_operation = QComboBox()
         self.read_operation.addItems(["get", "get-config"])
+        self.read_operation.currentTextChanged.connect(
+            self._netconf_read_operation_changed
+        )
         self.read_datastore = QComboBox()
         self.read_datastore.addItems(["running", "candidate", "startup"])
+        form.addRow("조회 예시", self.netconf_read_example)
         form.addRow("작업", self.read_operation)
         form.addRow("Datastore", self.read_datastore)
         layout.addLayout(form)
-        layout.addWidget(QLabel("Subtree filter 내부 XML (선택)"))
-        self.filter_xml = QPlainTextEdit()
-        self.filter_xml.setPlaceholderText(
-            '<interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces"/>'
+        self.netconf_example_note = QLabel(
+            "XML을 직접 입력하거나 수정합니다. 예시를 선택하면 작업과 XML을 자동으로 채웁니다."
         )
+        self.netconf_example_note.setWordWrap(True)
+        layout.addWidget(self.netconf_example_note)
+        self.netconf_filter_label = QLabel("Subtree filter 내부 XML (선택)")
+        layout.addWidget(self.netconf_filter_label)
+        self.filter_xml = QPlainTextEdit()
+        self.filter_xml.setPlaceholderText("비워두면 전체 데이터를 요청합니다.")
+        self.filter_xml.setPlainText(
+            '<netconf-state xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-monitoring">'
+            "<sessions/>"
+            "</netconf-state>"
+        )
+        self.filter_xml.textChanged.connect(self._netconf_filter_edited)
         _monospace(self.filter_xml)
         layout.addWidget(self.filter_xml, 1)
         self.read_button = QPushButton("읽기 실행")
         self.read_button.clicked.connect(self._execute_read)
         layout.addWidget(self.read_button)
+        self._netconf_read_operation_changed(self.read_operation.currentText())
         return tab
 
     def _write_tab(self) -> QWidget:
         tab = QWidget()
         layout = QVBoxLayout(tab)
-        warning = QLabel(
+        self.netconf_write_mode_note = QLabel(
             "candidate datastore + confirmed-commit만 허용합니다. 사전 확인 시 "
-            "장비 capability와 현재 candidate 스냅샷을 다시 검증합니다."
+            "장비 capability와 현재 candidate 스냅샷을 다시 검증합니다. "
+            "Nokia MD-CLI에서 복사한 rpc/edit-config 전체 XML도 입력할 수 있습니다."
         )
-        warning.setWordWrap(True)
-        layout.addWidget(warning)
+        self.netconf_write_mode_note.setWordWrap(True)
+        layout.addWidget(self.netconf_write_mode_note)
         form = QFormLayout()
+        self.netconf_write_mode = QComboBox()
+        self.netconf_write_mode.addItem("안전 잠금", "locked")
+        self.netconf_write_mode.addItem("Nokia Global 공유", "global-shared")
+        self.netconf_write_mode.currentIndexChanged.connect(
+            self._netconf_write_mode_changed
+        )
+        form.addRow("쓰기 모드", self.netconf_write_mode)
         self.confirmed_timeout = QSpinBox()
         self.confirmed_timeout.setRange(30, 600)
         self.confirmed_timeout.setValue(120)
@@ -2949,7 +3212,7 @@ class WorkbenchWindow(QMainWindow):
         layout.addWidget(QLabel("Config XML"))
         self.config_xml = QPlainTextEdit()
         self.config_xml.setPlaceholderText(
-            '<config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">...</config>'
+            '<configure xmlns="urn:nokia.com:sros:ns:yang:sr:conf">...</configure>'
         )
         self.config_xml.textChanged.connect(self._clear_preflight)
         _monospace(self.config_xml)
@@ -2957,6 +3220,11 @@ class WorkbenchWindow(QMainWindow):
         self.preflight_label = QLabel("사전 확인을 실행해야 쓰기를 승인할 수 있습니다.")
         self.preflight_label.setWordWrap(True)
         layout.addWidget(self.preflight_label)
+        self.global_shared_opt_in = QCheckBox(
+            "다른 Global 사용자의 candidate 변경이 함께 commit될 수 있음을 이해하고 승인합니다."
+        )
+        self.global_shared_opt_in.stateChanged.connect(self._update_write_enabled)
+        layout.addWidget(self.global_shared_opt_in)
         self.lab_opt_in = QCheckBox("이 장비는 테스트용 Lab 대상이며 위 변경 실행을 승인합니다.")
         self.lab_opt_in.stateChanged.connect(self._update_write_enabled)
         layout.addWidget(self.lab_opt_in)
@@ -2969,6 +3237,7 @@ class WorkbenchWindow(QMainWindow):
         self.write_button.clicked.connect(self._execute_write)
         actions.addWidget(self.write_button)
         layout.addLayout(actions)
+        self._netconf_write_mode_changed()
         return tab
 
     def _notification_tab(self) -> QWidget:
@@ -6626,7 +6895,7 @@ class WorkbenchWindow(QMainWindow):
         if index == 13:
             self._load_scenario_runs()
         if index == 14:
-            self._load_receipts()
+            self._load_receipts(announce=True)
         if index == 15 and not self.analytics_items:
             self._reset_analytics_query()
         if index == 17 and not self.performance_profiles:
@@ -6636,6 +6905,7 @@ class WorkbenchWindow(QMainWindow):
 
     @Slot()
     def refresh(self) -> None:
+        self.project_devices.clear()
         self._load_projects()
 
     def _load_projects(self) -> None:
@@ -6880,6 +7150,7 @@ class WorkbenchWindow(QMainWindow):
 
     def _inventory_import_committed(self, response: CliApiResponse) -> None:
         project = response.body.get("project", {})
+        self.project_devices.pop(str(project.get("id") or ""), None)
         applied = sum(
             1
             for operation in self.inventory_import_operations
@@ -6896,6 +7167,70 @@ class WorkbenchWindow(QMainWindow):
             f"project version {project.get('state_version', '-')}"
         )
 
+    def _load_project_devices(self, project_id: object) -> None:
+        if not project_id:
+            return
+        normalized = str(project_id)
+        if normalized in self._project_device_loads:
+            return
+        self._project_device_loads.add(normalized)
+        encoded = quote(normalized, safe="")
+        self._start(
+            "공용 장비 불러오기",
+            lambda: self.client.request(
+                "GET", f"/v1/projects/{encoded}/devices?limit=200"
+            ),
+            lambda response: self._project_devices_loaded(normalized, response),
+            announce=False,
+            failure=lambda code, message: self._project_devices_failed(
+                normalized, code, message
+            ),
+        )
+
+    def _project_devices_loaded(
+        self, project_id: str, response: CliApiResponse
+    ) -> None:
+        self._project_device_loads.discard(project_id)
+        self.project_devices[project_id] = [
+            item for item in response.body.get("items", []) if isinstance(item, dict)
+        ]
+        self._render_shared_target_choices(project_id)
+        if (
+            self.quick_target_dialog is not None
+            and str(self.quick_target_project.currentData() or "") == project_id
+        ):
+            self._populate_quick_target_devices()
+
+    def _project_devices_failed(
+        self, project_id: str, code: str, message: str
+    ) -> None:
+        self._project_device_loads.discard(project_id)
+        self.status_label.setText(f"! {code}: 공용 장비 목록을 불러오지 못했습니다. {message}")
+
+    def _render_shared_target_choices(self, project_id: str) -> None:
+        if str(self.netconf_project.currentData() or "") == project_id:
+            self._render_netconf_target_choices()
+        if str(self.cli_project.currentData() or "") == project_id:
+            self._render_cli_target_choices()
+        if str(self.snmp_project.currentData() or "") == project_id:
+            self._render_snmp_target_choices()
+
+    @staticmethod
+    def _selected_combo_device_id(combo: QComboBox) -> str | None:
+        value = combo.itemData(combo.currentIndex(), _DEVICE_ID_ROLE)
+        return str(value) if value else None
+
+    def _initial_quick_target_device_id(self, protocol: str) -> str | None:
+        combo = {
+            "netconf": self.target_combo,
+            "ssh": self.cli_target_combo,
+            "telnet": self.cli_target_combo,
+            "snmp-v1": self.snmp_target_combo,
+            "snmp-v2c": self.snmp_target_combo,
+            "snmp-v3": self.snmp_target_combo,
+        }.get(protocol)
+        return self._selected_combo_device_id(combo) if combo is not None else None
+
     def _open_quick_target(self, initial_protocol: str) -> None:
         if self.quick_target_dialog is not None:
             self.quick_target_dialog.show()
@@ -6903,6 +7238,9 @@ class WorkbenchWindow(QMainWindow):
             self.quick_target_dialog.activateWindow()
             return
 
+        self._quick_target_initial_device_id = self._initial_quick_target_device_id(
+            initial_protocol
+        )
         dialog = QDialog(self)
         dialog.setWindowTitle("빠른 대상 추가")
         dialog.setModal(True)
@@ -6919,8 +7257,8 @@ class WorkbenchWindow(QMainWindow):
         layout.addWidget(_page_title("빠른 대상 추가"))
 
         summary = QLabel(
-            "주소와 연결 정보만 입력하면 장비와 Endpoint를 함께 저장합니다. "
-            "프로젝트가 하나도 없으면 로컬 테스트 프로젝트를 자동으로 만듭니다."
+            "새 장비를 등록하거나 기존 장비에 프로토콜 연결을 추가합니다. "
+            "기존 장비를 선택하면 이름과 주소를 다시 입력하지 않습니다."
         )
         summary.setWordWrap(True)
         layout.addWidget(summary)
@@ -6944,6 +7282,8 @@ class WorkbenchWindow(QMainWindow):
         current_index = self.quick_target_project.findData(current_project)
         if current_index >= 0:
             self.quick_target_project.setCurrentIndex(current_index)
+
+        self.quick_target_device = QComboBox()
 
         self.quick_target_protocol = QComboBox()
         for label, value in (
@@ -6986,6 +7326,7 @@ class WorkbenchWindow(QMainWindow):
 
         for label, widget in (
             ("프로젝트", self.quick_target_project),
+            ("장비", self.quick_target_device),
             ("프로토콜", self.quick_target_protocol),
             ("장비 이름", self.quick_target_name),
             ("관리 주소", self.quick_target_host),
@@ -7023,9 +7364,16 @@ class WorkbenchWindow(QMainWindow):
         self.quick_target_protocol.currentIndexChanged.connect(
             self._quick_target_protocol_changed
         )
+        self.quick_target_project.currentIndexChanged.connect(
+            self._quick_target_project_changed
+        )
+        self.quick_target_device.currentIndexChanged.connect(
+            self._quick_target_device_changed
+        )
         self.quick_target_host.textChanged.connect(self._clear_quick_target_host_key_approval)
         self.quick_target_port.valueChanged.connect(self._clear_quick_target_host_key_approval)
         dialog.finished.connect(self._quick_target_dialog_closed)
+        self._populate_quick_target_devices()
         self._quick_target_protocol_changed()
         dialog.open()
 
@@ -7033,6 +7381,7 @@ class WorkbenchWindow(QMainWindow):
         if self.quick_target_dialog is not None:
             self.quick_target_dialog.deleteLater()
         self.quick_target_dialog = None
+        self._quick_target_initial_device_id = None
         self._clear_quick_target_host_key_approval()
 
     def _clear_quick_target_host_key_approval(self, *_: object) -> None:
@@ -7064,8 +7413,69 @@ class WorkbenchWindow(QMainWindow):
             button,
         )
 
+    def _quick_target_project_changed(self, *_: object) -> None:
+        self._quick_target_initial_device_id = None
+        self._populate_quick_target_devices()
+        self._load_project_devices(self.quick_target_project.currentData())
+
+    def _populate_quick_target_devices(self) -> None:
+        if not hasattr(self, "quick_target_device"):
+            return
+        project_id = str(self.quick_target_project.currentData() or "")
+        current_device_id = (
+            self._quick_target_initial_device_id
+            or self.quick_target_device.currentData()
+        )
+        self.quick_target_device.blockSignals(True)
+        self.quick_target_device.clear()
+        self.quick_target_device.addItem("새 장비 등록", None)
+        for device in self.project_devices.get(project_id, []):
+            name = str(device.get("name") or "이름 없음")
+            host = str(device.get("mgmt_host") or "주소 없음")
+            self.quick_target_device.addItem(
+                f"{name} ({host})", device.get("id")
+            )
+        if current_device_id:
+            index = self.quick_target_device.findData(current_device_id)
+            if index >= 0:
+                self.quick_target_device.setCurrentIndex(index)
+                self._quick_target_initial_device_id = None
+        self.quick_target_device.blockSignals(False)
+        self._quick_target_device_changed()
+
+    def _quick_target_selected_device(self) -> dict[str, Any] | None:
+        project_id = str(self.quick_target_project.currentData() or "")
+        device_id = self.quick_target_device.currentData()
+        return next(
+            (
+                device
+                for device in self.project_devices.get(project_id, [])
+                if device.get("id") == device_id
+            ),
+            None,
+        )
+
+    def _quick_target_device_changed(self, *_: object) -> None:
+        device = self._quick_target_selected_device()
+        if device is None:
+            for field in (
+                self.quick_target_name,
+                self.quick_target_host,
+                self.quick_target_vendor,
+                self.quick_target_product,
+            ):
+                field.clear()
+        else:
+            self.quick_target_name.setText(str(device.get("name") or ""))
+            self.quick_target_host.setText(str(device.get("mgmt_host") or ""))
+            self.quick_target_vendor.setText(str(device.get("vendor") or ""))
+            self.quick_target_product.setText(str(device.get("product") or ""))
+        self._clear_quick_target_host_key_approval()
+        self._quick_target_protocol_changed()
+
     def _quick_target_protocol_changed(self, *_: object) -> None:
         protocol = str(self.quick_target_protocol.currentData() or "")
+        selected_device = self._quick_target_selected_device()
         self._clear_quick_target_host_key_approval()
         is_snmp = protocol.startswith("snmp-")
         is_snmp_v3 = protocol == "snmp-v3"
@@ -7096,19 +7506,32 @@ class WorkbenchWindow(QMainWindow):
         port, timeout = defaults.get(protocol, (22, 15000))
         self.quick_target_port.setValue(port)
         self.quick_target_timeout.setValue(timeout)
-        self.quick_target_host.setReadOnly(is_snmp)
         if is_snmp:
-            self.quick_target_host.setText("127.0.0.1")
+            if selected_device is None:
+                self.quick_target_host.setText("127.0.0.1")
             self.quick_target_security_note.setText(
-                "SNMP 테스트 안전 경계에 따라 루프백 주소만 허용하며, 비밀정보는 "
-                "Windows 사용자 암호화 Vault에 저장합니다."
+                "Community/USM 비밀은 Windows 사용자 암호화 Vault에 저장합니다. "
+                "원격 장비는 읽기를 지원하고 SET 및 로컬 Agent는 Lab 안전 경계를 유지합니다."
             )
         else:
-            if self.quick_target_host.text() == "127.0.0.1":
+            if selected_device is None and self.quick_target_host.text() == "127.0.0.1":
                 self.quick_target_host.clear()
             self.quick_target_security_note.setText(
                 "SSH 기반 연결은 최초 저장 시 서버 키를 확인받고 이후 같은 키인지 검증합니다. "
                 "Telnet은 IP 주소와 실행 시 Lab 승인이 필요합니다."
+            )
+        existing_device = selected_device is not None
+        for field in (
+            self.quick_target_name,
+            self.quick_target_vendor,
+            self.quick_target_product,
+        ):
+            field.setReadOnly(existing_device)
+        self.quick_target_host.setReadOnly(existing_device or is_snmp)
+        if existing_device:
+            self.quick_target_security_note.setText(
+                self.quick_target_security_note.text()
+                + " 기존 장비에는 새 Endpoint만 추가합니다."
             )
 
     def _quick_target_host_key_observed(self, response: CliApiResponse) -> None:
@@ -7170,10 +7593,12 @@ class WorkbenchWindow(QMainWindow):
     def _save_quick_target(self) -> None:
         protocol = str(self.quick_target_protocol.currentData() or "")
         project_id = self.quick_target_project.currentData()
+        selected_device = self._quick_target_selected_device()
         host = self.quick_target_host.text().strip()
         name = self.quick_target_name.text().strip() or f"{protocol.upper()} {host}"
         values = {
             "project_id": project_id,
+            "device_id": selected_device.get("id") if selected_device else None,
             "protocol": protocol,
             "name": name,
             "host": host,
@@ -7259,7 +7684,7 @@ class WorkbenchWindow(QMainWindow):
                 trust_policy: dict[str, object] = {
                     "version": version,
                     "transport": values["transport"],
-                    "scope": "loopback-lab",
+                    "scope": "loopback-lab" if host == "127.0.0.1" else "remote-read",
                 }
                 if version == "v3":
                     credential_payload = {
@@ -7279,7 +7704,7 @@ class WorkbenchWindow(QMainWindow):
                     )
                 endpoint_protocol = "snmp"
                 endpoint_transport = str(values["transport"])
-                address_family = "ipv4"
+                address_family = "auto"
                 device_payload: dict[str, object] = {
                     "name": name,
                     "mgmt_host": host,
@@ -7327,16 +7752,19 @@ class WorkbenchWindow(QMainWindow):
                 "POST", "/v1/credentials", payload=credential_payload, mutation=True
             )
             _require_ok(credential)
-            device = self.client.request(
-                "POST",
-                f"/v1/projects/{selected_project_id}/devices",
-                payload=device_payload,
-                mutation=True,
-            )
-            _require_ok(device)
+            selected_device_id = values["device_id"]
+            if not selected_device_id:
+                device = self.client.request(
+                    "POST",
+                    f"/v1/projects/{selected_project_id}/devices",
+                    payload=device_payload,
+                    mutation=True,
+                )
+                _require_ok(device)
+                selected_device_id = device.body["device"]["id"]
             endpoint = self.client.request(
                 "POST",
-                f"/v1/devices/{device.body['device']['id']}/endpoints",
+                f"/v1/devices/{selected_device_id}/endpoints",
                 payload={
                     "protocol": endpoint_protocol,
                     "role": "management",
@@ -7359,6 +7787,7 @@ class WorkbenchWindow(QMainWindow):
             )
             return {
                 "project_id": str(selected_project_id),
+                "device_id": str(selected_device_id),
                 "endpoint_id": str(endpoint_id),
                 "category": category,
                 "project_created": "true" if project_created else "false",
@@ -7373,6 +7802,7 @@ class WorkbenchWindow(QMainWindow):
 
     def _quick_target_created(self, result: Mapping[str, str]) -> None:
         self._pending_quick_target = dict(result)
+        self.project_devices.pop(str(result.get("project_id") or ""), None)
         if self.quick_target_dialog is not None:
             self.quick_target_dialog.accept()
         self.status_label.setText("● 대상이 저장되었습니다. 목록을 갱신합니다")
@@ -7517,6 +7947,7 @@ class WorkbenchWindow(QMainWindow):
 
     def _target_created(self, response: CliApiResponse, project_id: str) -> None:
         _require_ok(response)
+        self.project_devices.pop(project_id, None)
         self.device_password.clear()
         self._clear_advanced_target_host_key_approval()
         self.status_label.setText("● NETCONF 대상이 저장되었습니다")
@@ -7648,6 +8079,7 @@ class WorkbenchWindow(QMainWindow):
 
     def _cli_target_created(self, response: CliApiResponse, project_id: str) -> None:
         _require_ok(response)
+        self.project_devices.pop(project_id, None)
         self.cli_device_password.clear()
         self._clear_advanced_target_host_key_approval()
         self.status_label.setText("● CLI 대상이 저장되었습니다")
@@ -7750,6 +8182,7 @@ class WorkbenchWindow(QMainWindow):
 
     def _snmp_target_created(self, response: CliApiResponse, project_id: str) -> None:
         _require_ok(response)
+        self.project_devices.pop(project_id, None)
         self.snmp_community.clear()
         self.snmp_usm_auth_passphrase.clear()
         self.snmp_usm_privacy_passphrase.clear()
@@ -10055,12 +10488,19 @@ class WorkbenchWindow(QMainWindow):
         )
 
     def _project_changed(self) -> None:
+        for project_id in {
+            self.netconf_project.currentData(),
+            self.cli_project.currentData(),
+            self.snmp_project.currentData(),
+        }:
+            self._load_project_devices(project_id)
         netconf_project_id = self.netconf_project.currentData()
         if not netconf_project_id:
             self.targets = []
             self.target_combo.clear()
             self.target_count.setText("0개")
         else:
+            self.targets = []
             encoded = quote(str(netconf_project_id), safe="")
             self._start(
                 "NETCONF 대상 불러오기",
@@ -10074,6 +10514,7 @@ class WorkbenchWindow(QMainWindow):
             self.cli_target_combo.clear()
             self.cli_target_count.setText("0개")
         else:
+            self.cli_targets = []
             encoded = quote(str(cli_project_id), safe="")
             self._start(
                 "CLI 대상 불러오기",
@@ -10086,6 +10527,7 @@ class WorkbenchWindow(QMainWindow):
             self.snmp_target_combo.clear()
             self.snmp_target_count.setText("0개")
         else:
+            self.snmp_targets = []
             encoded = quote(str(snmp_project_id), safe="")
             self._start(
                 "SNMP 대상 불러오기",
@@ -10226,7 +10668,9 @@ class WorkbenchWindow(QMainWindow):
             if not listener_id or not isinstance(stats, dict):
                 continue
             received = int(stats.get("datagrams_received", stats.get("frames_received", 0)) or 0)
-            dropped = int(stats.get("result_notifications_dropped", 0) or 0)
+            dropped = int(stats.get("result_notifications_dropped", 0) or 0) + int(
+                stats.get("source_policy_rejections", 0) or 0
+            )
             previous_received, previous_dropped = self.syslog_live_listener_stats.get(
                 listener_id, (0, 0)
             )
@@ -10273,26 +10717,38 @@ class WorkbenchWindow(QMainWindow):
     def _render_syslog_data(self) -> None:
         current_listener = self.syslog_listener_combo.currentData()
         current_generator = self.syslog_generator_listener.currentData()
-        for combo in (self.syslog_listener_combo, self.syslog_generator_listener):
-            combo.blockSignals(True)
-            combo.clear()
-            for listener in self.syslog_listeners:
-                label = (
-                    f"{str(listener.get('transport', '')).upper()} · "
-                    f"{listener.get('host')}:{listener.get('port')} · {listener.get('framing')}"
-                )
-                combo.addItem(label, listener.get("listener_id"))
-            combo.blockSignals(False)
-        for combo, previous in (
-            (self.syslog_listener_combo, current_listener),
-            (self.syslog_generator_listener, current_generator),
-        ):
-            index = combo.findData(previous)
-            if index >= 0:
-                combo.setCurrentIndex(index)
-            combo.setEnabled(bool(self.syslog_listeners))
+        self.syslog_listener_combo.blockSignals(True)
+        self.syslog_listener_combo.clear()
+        self.syslog_generator_listener.blockSignals(True)
+        self.syslog_generator_listener.clear()
+        loopback_listeners: list[dict[str, Any]] = []
+        for listener in self.syslog_listeners:
+            label = (
+                f"{str(listener.get('transport', '')).upper()} · "
+                f"{listener.get('host')}:{listener.get('port')} · {listener.get('framing')}"
+            )
+            self.syslog_listener_combo.addItem(label, listener.get("listener_id"))
+            try:
+                is_loopback = ipaddress.ip_address(str(listener.get("host", ""))).is_loopback
+            except ValueError:
+                is_loopback = False
+            if is_loopback:
+                loopback_listeners.append(listener)
+                self.syslog_generator_listener.addItem(label, listener.get("listener_id"))
+        if not loopback_listeners:
+            self.syslog_generator_listener.addItem("실행 중인 루프백 수신기 없음", None)
+        self.syslog_listener_combo.blockSignals(False)
+        self.syslog_generator_listener.blockSignals(False)
+        listener_index = self.syslog_listener_combo.findData(current_listener)
+        if listener_index >= 0:
+            self.syslog_listener_combo.setCurrentIndex(listener_index)
+        generator_index = self.syslog_generator_listener.findData(current_generator)
+        if generator_index >= 0:
+            self.syslog_generator_listener.setCurrentIndex(generator_index)
+        self.syslog_listener_combo.setEnabled(bool(self.syslog_listeners))
+        self.syslog_generator_listener.setEnabled(bool(loopback_listeners))
         self.syslog_stop_button.setEnabled(bool(self.syslog_listeners))
-        self.syslog_generate_button.setEnabled(bool(self.syslog_listeners))
+        self.syslog_generate_button.setEnabled(bool(loopback_listeners))
         self._syslog_listener_selection_changed()
         self.syslog_count.setText(
             f"수신기 {len(self.syslog_listeners)}개 / 이벤트 {len(self.syslog_events)}건"
@@ -10329,6 +10785,51 @@ class WorkbenchWindow(QMainWindow):
         for widget in self.syslog_tls_listener_fields:
             widget.setEnabled(is_tls)
 
+    def _syslog_bind_scope_changed(self, *_: object) -> None:
+        host = self.syslog_bind_host.text().strip()
+        cidrs = tuple(
+            item.strip()
+            for item in self.syslog_allowed_sources.text().split(",")
+            if item.strip()
+        )
+        try:
+            address = ipaddress.ip_address(host)
+            external = not address.is_loopback
+            wildcard = address.is_unspecified
+        except ValueError:
+            external = host != "127.0.0.1"
+            wildcard = host == "0.0.0.0"
+        for cidr in cidrs:
+            try:
+                source_network = ipaddress.ip_network(cidr, strict=False)
+            except ValueError:
+                continue
+            wildcard = wildcard or (
+                isinstance(source_network, ipaddress.IPv4Network)
+                and source_network.prefixlen == 0
+            )
+        self.syslog_external_opt_in.setEnabled(external)
+        if not external:
+            self.syslog_external_opt_in.setChecked(False)
+        self.syslog_wildcard_opt_in.setEnabled(wildcard)
+        if not wildcard:
+            self.syslog_wildcard_opt_in.setChecked(False)
+        self.syslog_start_button.setText(
+            "외부 수신기 시작" if external else "루프백 수신기 시작"
+        )
+        if wildcard:
+            self.syslog_bind_note.setText(
+                "모든 인터페이스 또는 모든 출발지를 포함합니다. Windows 방화벽 범위도 별도로 제한하세요."
+            )
+        elif external:
+            self.syslog_bind_note.setText(
+                "선택한 로컬 IP에서 입력한 장비 CIDR만 저장합니다. Windows 방화벽 인바운드 규칙이 필요할 수 있습니다."
+            )
+        else:
+            self.syslog_bind_note.setText(
+                "루프백 수신은 로컬 테스트 전용입니다. 외부 수신은 로컬 IP와 장비 CIDR을 입력하세요."
+            )
+
     def _syslog_listener_selection_changed(self, *_: object) -> None:
         listener_id = self.syslog_listener_combo.currentData()
         listener = next(
@@ -10340,11 +10841,13 @@ class WorkbenchWindow(QMainWindow):
             return
         stats = listener.get("stats", {})
         received = stats.get("datagrams_received", stats.get("frames_received", 0))
+        allowed = ", ".join(str(item) for item in listener.get("allowed_source_cidrs", []))
         self.syslog_listener_status.setText(
             f"RUNNING · {str(listener.get('transport', '')).upper()} "
             f"{listener.get('host')}:{listener.get('port')} · 수신 {received} · "
             f"저장 {stats.get('observations_stored', 0)} · "
-            f"오류 {stats.get('ingest_errors', 0)}"
+            f"정책 차단 {stats.get('source_policy_rejections', 0)} · "
+            f"오류 {stats.get('ingest_errors', 0)}\n허용 출발지: {allowed or '-'}"
         )
 
     def _start_syslog_listener(self) -> None:
@@ -10352,10 +10855,55 @@ class WorkbenchWindow(QMainWindow):
         if not project_id:
             self._show_error("PROJECT_REQUIRED", "먼저 프로젝트를 생성하고 선택하세요.")
             return
+        bind_host = self.syslog_bind_host.text().strip()
+        try:
+            allowed_source_cidrs = _comma_values(self.syslog_allowed_sources.text())
+        except ValueError as cause:
+            self._show_error("SYSLOG_SOURCE_ALLOWLIST_INVALID", str(cause))
+            return
+        try:
+            bind_address = ipaddress.ip_address(bind_host)
+        except ValueError:
+            self._show_error("SYSLOG_BIND_HOST_INVALID", "수신 주소는 정확한 IPv4 주소여야 합니다.")
+            return
+        if not isinstance(bind_address, ipaddress.IPv4Address):
+            self._show_error("SYSLOG_BIND_HOST_INVALID", "현재 수신 주소는 IPv4만 지원합니다.")
+            return
+        if not allowed_source_cidrs:
+            self._show_error(
+                "SYSLOG_SOURCE_ALLOWLIST_REQUIRED", "허용 출발지 CIDR을 하나 이상 입력하세요."
+            )
+            return
+        external = not bind_address.is_loopback
+        wildcard = bind_address.is_unspecified
+        for cidr in allowed_source_cidrs:
+            try:
+                source_network = ipaddress.ip_network(cidr, strict=False)
+            except ValueError:
+                continue
+            wildcard = wildcard or (
+                isinstance(source_network, ipaddress.IPv4Network)
+                and source_network.prefixlen == 0
+            )
+        if external and not self.syslog_external_opt_in.isChecked():
+            self._show_error(
+                "SYSLOG_EXTERNAL_BIND_OPT_IN_REQUIRED", "외부 장비 Syslog 수신 승인이 필요합니다."
+            )
+            return
+        if wildcard and not self.syslog_wildcard_opt_in.isChecked():
+            self._show_error(
+                "SYSLOG_WILDCARD_OPT_IN_REQUIRED",
+                "모든 인터페이스 또는 모든 출발지 범위에 대한 별도 승인이 필요합니다.",
+            )
+            return
         payload = {
             "project_id": project_id,
             "transport": self.syslog_transport.currentText(),
+            "bind_host": bind_host,
             "port": self.syslog_port.value(),
+            "allowed_source_cidrs": list(allowed_source_cidrs),
+            "external_bind_opt_in": external,
+            "wildcard_opt_in": wildcard,
             "framing": self.syslog_framing.currentText(),
             "certificate_path": self.syslog_server_certificate.text(),
             "private_key_path": self.syslog_server_private_key.text(),
@@ -10451,17 +10999,38 @@ class WorkbenchWindow(QMainWindow):
 
     def _targets_loaded(self, response: CliApiResponse) -> None:
         self.targets = list(response.body.get("items", []))
+        self._render_netconf_target_choices()
+
+    def _render_netconf_target_choices(self) -> None:
+        current_endpoint = self.target_combo.currentData()
+        current_device = self._selected_combo_device_id(self.target_combo)
         self.target_combo.clear()
         for target in self.targets:
             label = f"{target.get('device_name')} ({target.get('host')}:{target.get('port')})"
             self.target_combo.addItem(label, target.get("endpoint_id"))
-        self.target_count.setText(f"{len(self.targets)}개")
-        if not self.targets:
+            self.target_combo.setItemData(
+                self.target_combo.count() - 1, target.get("device_id"), _DEVICE_ID_ROLE
+            )
+        project_id = str(self.netconf_project.currentData() or "")
+        devices = self.project_devices.get(project_id, [])
+        self._append_unconfigured_devices(
+            self.target_combo, self.targets, devices, "NETCONF"
+        )
+        self.target_count.setText(f"연결 {len(self.targets)}개 / 장비 {len(devices)}개")
+        if self.target_combo.count() == 0:
             self.target_combo.addItem("등록된 NETCONF 대상 없음", None)
+        self._restore_target_selection(
+            self.target_combo, current_endpoint, current_device
+        )
         self._select_pending_quick_target("netconf", self.target_combo)
 
     def _cli_targets_loaded(self, response: CliApiResponse) -> None:
         self.cli_targets = list(response.body.get("items", []))
+        self._render_cli_target_choices()
+
+    def _render_cli_target_choices(self) -> None:
+        current_endpoint = self.cli_target_combo.currentData()
+        current_device = self._selected_combo_device_id(self.cli_target_combo)
         self.cli_target_combo.clear()
         for target in self.cli_targets:
             label = (
@@ -10469,14 +11038,34 @@ class WorkbenchWindow(QMainWindow):
                 f"({target.get('host')}:{target.get('port')})"
             )
             self.cli_target_combo.addItem(label, target.get("endpoint_id"))
-        self.cli_target_count.setText(f"{len(self.cli_targets)}개")
-        if not self.cli_targets:
+            self.cli_target_combo.setItemData(
+                self.cli_target_combo.count() - 1,
+                target.get("device_id"),
+                _DEVICE_ID_ROLE,
+            )
+        project_id = str(self.cli_project.currentData() or "")
+        devices = self.project_devices.get(project_id, [])
+        self._append_unconfigured_devices(
+            self.cli_target_combo, self.cli_targets, devices, "CLI"
+        )
+        self.cli_target_count.setText(
+            f"연결 {len(self.cli_targets)}개 / 장비 {len(devices)}개"
+        )
+        if self.cli_target_combo.count() == 0:
             self.cli_target_combo.addItem("등록된 CLI 대상 없음", None)
+        self._restore_target_selection(
+            self.cli_target_combo, current_endpoint, current_device
+        )
         self._select_pending_quick_target("cli", self.cli_target_combo)
         self._cli_target_changed()
 
     def _snmp_targets_loaded(self, response: CliApiResponse) -> None:
         self.snmp_targets = list(response.body.get("items", []))
+        self._render_snmp_target_choices()
+
+    def _render_snmp_target_choices(self) -> None:
+        current_endpoint = self.snmp_target_combo.currentData()
+        current_device = self._selected_combo_device_id(self.snmp_target_combo)
         self.snmp_target_combo.clear()
         for target in self.snmp_targets:
             version = str(target.get("settings", {}).get("version", "v2c")).upper()
@@ -10486,11 +11075,61 @@ class WorkbenchWindow(QMainWindow):
                 f"{target.get('host')}:{target.get('port')}"
             )
             self.snmp_target_combo.addItem(label, target.get("endpoint_id"))
-        self.snmp_target_count.setText(f"{len(self.snmp_targets)}개")
-        if not self.snmp_targets:
+            self.snmp_target_combo.setItemData(
+                self.snmp_target_combo.count() - 1,
+                target.get("device_id"),
+                _DEVICE_ID_ROLE,
+            )
+        project_id = str(self.snmp_project.currentData() or "")
+        devices = self.project_devices.get(project_id, [])
+        self._append_unconfigured_devices(
+            self.snmp_target_combo, self.snmp_targets, devices, "SNMP"
+        )
+        self.snmp_target_count.setText(
+            f"연결 {len(self.snmp_targets)}개 / 장비 {len(devices)}개"
+        )
+        if self.snmp_target_combo.count() == 0:
             self.snmp_target_combo.addItem("등록된 SNMP 대상 없음", None)
+        self._restore_target_selection(
+            self.snmp_target_combo, current_endpoint, current_device
+        )
         self._select_pending_quick_target("snmp", self.snmp_target_combo)
         self._snmp_target_changed()
+
+    @staticmethod
+    def _append_unconfigured_devices(
+        combo: QComboBox,
+        targets: list[dict[str, Any]],
+        devices: list[dict[str, Any]],
+        protocol_label: str,
+    ) -> None:
+        configured = {str(target.get("device_id")) for target in targets}
+        for device in devices:
+            device_id = str(device.get("id") or "")
+            if not device_id or device_id in configured:
+                continue
+            name = str(device.get("name") or "이름 없음")
+            host = str(device.get("mgmt_host") or "주소 없음")
+            combo.addItem(
+                f"{name} ({host}) · {protocol_label} 연결 설정 필요", None
+            )
+            combo.setItemData(combo.count() - 1, device_id, _DEVICE_ID_ROLE)
+
+    @staticmethod
+    def _restore_target_selection(
+        combo: QComboBox, endpoint_id: object, device_id: str | None
+    ) -> None:
+        if endpoint_id:
+            index = combo.findData(endpoint_id)
+            if index >= 0:
+                combo.setCurrentIndex(index)
+                return
+        if not device_id:
+            return
+        for index in range(combo.count()):
+            if combo.itemData(index, _DEVICE_ID_ROLE) == device_id:
+                combo.setCurrentIndex(index)
+                return
 
     def _select_pending_quick_target(self, category: str, combo: QComboBox) -> None:
         pending = self._pending_quick_target
@@ -10563,9 +11202,7 @@ class WorkbenchWindow(QMainWindow):
             None,
         )
         if selected is not None and self.snmp_agent_input_mode.currentData() == "mib_import":
-            self.snmp_response.setPlainText(
-                json.dumps(selected, ensure_ascii=False, indent=2)
-            )
+            self._show_snmp_raw_payload(selected, "선택한 MIB import 세부 정보입니다.")
         self._update_snmp_agent_start_enabled()
 
     def _snmp_agent_input_changed(self, *_: object) -> None:
@@ -10657,9 +11294,7 @@ class WorkbenchWindow(QMainWindow):
             f"manifest {str(preflight.get('manifest_sha256', ''))[:12]} / "
             f"source {str(preflight.get('mib_source_sha256', ''))[:12]}"
         )
-        self.snmp_response.setPlainText(
-            json.dumps(preflight, ensure_ascii=False, indent=2)
-        )
+        self._show_snmp_raw_payload(preflight, "MIB import 사전 확인 결과입니다.")
         self._update_snmp_mib_import_enabled()
 
     def _import_snmp_mib(self) -> None:
@@ -10692,7 +11327,7 @@ class WorkbenchWindow(QMainWindow):
         _require_ok(response)
         imported = response.body.get("mib_import", {})
         self._pending_snmp_mib_import_id = imported.get("import_id")
-        self.snmp_response.setPlainText(json.dumps(imported, ensure_ascii=False, indent=2))
+        self._show_snmp_raw_payload(imported, "승인된 MIB import 결과입니다.")
         self.status_label.setText("● 승인된 SNMP MIB를 import했습니다")
         self._clear_snmp_mib_preflight()
         self._load_snmp_mib_imports()
@@ -10753,7 +11388,7 @@ class WorkbenchWindow(QMainWindow):
             return
         agent = self.snmp_agents[row]
         self.snmp_agent_stop_button.setEnabled(agent.get("state") == "RUNNING")
-        self.snmp_response.setPlainText(json.dumps(agent, ensure_ascii=False, indent=2))
+        self._show_snmp_raw_payload(agent, "선택한 로컬 SNMP Agent 상태입니다.")
 
     def _start_snmp_agent(self) -> None:
         endpoint_id = self.snmp_target_combo.currentData()
@@ -10792,7 +11427,7 @@ class WorkbenchWindow(QMainWindow):
     def _snmp_agent_started(self, response: CliApiResponse) -> None:
         _require_ok(response)
         agent = response.body.get("agent", {})
-        self.snmp_response.setPlainText(json.dumps(agent, ensure_ascii=False, indent=2))
+        self._show_snmp_raw_payload(agent, "로컬 SNMP Agent 시작 결과입니다.")
         self.status_label.setText("● 로컬 SNMP Agent가 시작되었습니다")
         self._load_snmp_agents()
 
@@ -10818,13 +11453,14 @@ class WorkbenchWindow(QMainWindow):
     def _snmp_agent_stopped(self, response: CliApiResponse) -> None:
         _require_ok(response)
         agent = response.body.get("agent", {})
-        self.snmp_response.setPlainText(json.dumps(agent, ensure_ascii=False, indent=2))
+        self._show_snmp_raw_payload(agent, "로컬 SNMP Agent 중지 결과입니다.")
         self.status_label.setText("● 로컬 SNMP Agent가 중지되었습니다")
         self._load_snmp_agents()
 
     def _snmp_target_changed(self, *_: object) -> None:
         self._clear_snmp_preflight()
         endpoint_id = self.snmp_target_combo.currentData()
+        pending_device_id = self._selected_combo_device_id(self.snmp_target_combo)
         target = next(
             (item for item in self.snmp_targets if item.get("endpoint_id") == endpoint_id),
             None,
@@ -10853,6 +11489,8 @@ class WorkbenchWindow(QMainWindow):
                 security = f"V3 authPriv / {transport.upper()} / SHA-256 / AES-128"
             elif version:
                 security = f"{version.upper()} / {transport.upper()}"
+            elif pending_device_id:
+                security = "장비 선택됨 / SNMP 연결 설정 필요"
             else:
                 security = "대상을 선택하세요"
             self.snmp_security_label.setText(security)
@@ -10979,12 +11617,9 @@ class WorkbenchWindow(QMainWindow):
     ) -> None:
         if not 0 <= current_row < len(self.snmp_notification_events):
             return
-        self.snmp_response.setPlainText(
-            json.dumps(
-                self.snmp_notification_events[current_row],
-                ensure_ascii=False,
-                indent=2,
-            )
+        self._show_snmp_raw_payload(
+            self.snmp_notification_events[current_row],
+            "선택한 SNMP 알림 이벤트 정보입니다.",
         )
 
     def _render_cli_jump_targets(self) -> None:
@@ -11121,6 +11756,10 @@ class WorkbenchWindow(QMainWindow):
             self.cli_route_mode.setEnabled(False)
         else:
             self.cli_route_mode.setEnabled(True)
+        if selected is None and self._selected_combo_device_id(self.cli_target_combo):
+            self.status_label.setText(
+                "○ 선택한 장비에 CLI 연결이 없습니다. 빠른 대상 추가에서 연결 정보를 입력하세요"
+            )
         self._render_cli_jump_targets()
         self._invalidate_cli_jump_preflight()
 
@@ -11202,12 +11841,68 @@ class WorkbenchWindow(QMainWindow):
             "oids": oids,
             "max_repetitions": self.snmp_max_repetitions.value(),
         }
+        self._begin_snmp_read()
         self._start(
             "SNMP 조회",
             lambda: self.client.request("POST", "/v1/snmp/read", payload=payload, mutation=True),
             lambda response: self._show_snmp_receipt(response.body.get("receipt", {})),
             self.snmp_read_button,
+            failure=self._snmp_read_failed,
         )
+
+    def _apply_snmp_read_example(self, *_: object) -> None:
+        key = str(self.snmp_read_example.currentData() or "custom")
+        if key == "custom":
+            self.snmp_example_note.setText(
+                "OID를 직접 입력하거나 테스트 예제를 선택하면 작업과 OID를 자동으로 설정합니다."
+            )
+            return
+        example = _SNMP_READ_EXAMPLES.get(key)
+        if example is None:
+            return
+        operation, oids, note = example
+        self._applying_snmp_example = True
+        try:
+            self.snmp_read_operation.setCurrentText(operation)
+            self.snmp_oids.setPlainText(oids)
+            self.snmp_example_note.setText(note)
+        finally:
+            self._applying_snmp_example = False
+
+    def _snmp_oids_edited(self) -> None:
+        if getattr(self, "_applying_snmp_example", False):
+            return
+        if self.snmp_read_example.currentData() != "custom":
+            self.snmp_read_example.setCurrentIndex(0)
+
+    def _snmp_read_operation_changed(self, operation: str) -> None:
+        self.snmp_max_repetitions.setEnabled(operation in {"GETBULK", "WALK"})
+        if (
+            not getattr(self, "_applying_snmp_example", False)
+            and self.snmp_read_example.currentData() != "custom"
+        ):
+            self.snmp_read_example.setCurrentIndex(0)
+
+    def _begin_snmp_read(self) -> None:
+        self.snmp_result_table.setRowCount(0)
+        self.snmp_result_value.clear()
+        self.snmp_response.clear()
+        self.snmp_result_summary.setText("SNMP 조회 요청을 기다리는 중입니다.")
+        self.snmp_response_tabs.setCurrentIndex(0)
+
+    def _snmp_read_failed(self, code: str, message: str) -> None:
+        self.snmp_result_table.setRowCount(0)
+        self.snmp_result_value.clear()
+        self.snmp_result_summary.setText(f"조회 실패 · {code} · {message}")
+        self.snmp_response.setPlainText(
+            json.dumps(
+                {"status": "FAILED", "error_code": code, "error_message": message},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        self.snmp_response_tabs.setCurrentIndex(0)
+        self._show_error(code, message)
 
     def _start_snmp_notification_receiver(self) -> None:
         endpoint_id = self.snmp_target_combo.currentData()
@@ -11298,7 +11993,7 @@ class WorkbenchWindow(QMainWindow):
 
     def _snmp_notification_operation_done(self, response: CliApiResponse) -> None:
         payload = response.body.get("receiver", response.body)
-        self.snmp_response.setPlainText(json.dumps(payload, ensure_ascii=False, indent=2))
+        self._show_snmp_raw_payload(payload, "SNMP 알림 수신기 상태입니다.")
         self.status_label.setText("● SNMP 알림 수신기 상태가 변경되었습니다")
         self._load_snmp_notification_data()
 
@@ -11343,9 +12038,7 @@ class WorkbenchWindow(QMainWindow):
             f"사전 확인 통과 · Plan {plan_hash[:16]}…\n"
             "1회 SET → GET 검증 → 불일치 시 정확한 이전 값 복구"
         )
-        self.snmp_response.setPlainText(
-            json.dumps(self.snmp_preflight, ensure_ascii=False, indent=2)
-        )
+        self._show_snmp_raw_payload(self.snmp_preflight, "SNMP SET 사전 확인 결과입니다.")
         self._update_snmp_set_enabled()
 
     def _execute_snmp_set(self) -> None:
@@ -11373,11 +12066,80 @@ class WorkbenchWindow(QMainWindow):
             self._show_error("RESPONSE_INVALID", "SNMP 실행 결과 형식이 올바르지 않습니다.")
             return
         self.snmp_response.setPlainText(json.dumps(receipt, ensure_ascii=False, indent=2))
+        self._render_snmp_varbinds(receipt)
         self.status_label.setText(
             f"● SNMP {receipt.get('operation', '')} {receipt.get('status', '완료')}"
         )
         self._clear_snmp_preflight()
         self._load_receipts()
+
+    def _render_snmp_varbinds(self, receipt: Mapping[str, object]) -> None:
+        raw_varbinds = receipt.get("varbinds", [])
+        varbinds = (
+            [item for item in raw_varbinds if isinstance(item, dict)]
+            if isinstance(raw_varbinds, list)
+            else []
+        )
+        self.snmp_result_table.setRowCount(len(varbinds))
+        for row, varbind in enumerate(varbinds):
+            oid = str(varbind.get("oid", ""))
+            value_payload = varbind.get("value", {})
+            value = value_payload if isinstance(value_payload, dict) else {}
+            symbol = str(varbind.get("mib_symbol") or _snmp_oid_label(oid))
+            value_type = str(value.get("type") or varbind.get("type") or "-")
+            exception = value.get("exception", varbind.get("exception"))
+            display_value = value.get("display", varbind.get("display"))
+            if exception:
+                full_value = str(exception)
+            elif display_value is None:
+                full_value = "-"
+            else:
+                full_value = str(display_value)
+            compact_value = " ".join(full_value.split()) or "-"
+            values = (symbol, compact_value, value_type, oid or "-")
+            for column, text in enumerate(values):
+                item = QTableWidgetItem(text)
+                if column == 1:
+                    item.setData(Qt.ItemDataRole.UserRole, full_value)
+                    item.setToolTip(full_value)
+                self.snmp_result_table.setItem(row, column, item)
+
+        status = str(receipt.get("status", "완료")).upper()
+        operation = str(receipt.get("operation", "SNMP"))
+        duration = receipt.get("duration_ms")
+        duration_text = ""
+        if isinstance(duration, int | float) and not isinstance(duration, bool):
+            duration_text = f" · {duration:,.1f} ms"
+        if status == "PASSED":
+            self.snmp_result_summary.setText(
+                f"조회 성공 · {operation} · VarBind {len(varbinds)}개{duration_text}"
+            )
+        else:
+            code = str(receipt.get("error_code") or "SNMP_FAILED")
+            message = str(receipt.get("error_message") or "SNMP 작업에 실패했습니다.")
+            self.snmp_result_summary.setText(f"조회 실패 · {code} · {message}")
+
+        self.snmp_result_value.clear()
+        if varbinds:
+            self.snmp_result_table.selectRow(0)
+            self.snmp_response_tabs.setCurrentIndex(0)
+        else:
+            self.snmp_response_tabs.setCurrentIndex(1)
+
+    def _snmp_result_selected(self, row: int, *_: object) -> None:
+        item = self.snmp_result_table.item(row, 1)
+        if item is None:
+            self.snmp_result_value.clear()
+            return
+        value = item.data(Qt.ItemDataRole.UserRole)
+        self.snmp_result_value.setPlainText(str(value if value is not None else item.text()))
+
+    def _show_snmp_raw_payload(self, payload: object, summary: str) -> None:
+        self.snmp_result_table.setRowCount(0)
+        self.snmp_result_value.clear()
+        self.snmp_result_summary.setText(summary)
+        self.snmp_response.setPlainText(json.dumps(payload, ensure_ascii=False, indent=2))
+        self.snmp_response_tabs.setCurrentIndex(1)
 
     def _execute_read(self) -> None:
         endpoint_id = self.target_combo.currentData()
@@ -11390,15 +12152,222 @@ class WorkbenchWindow(QMainWindow):
             "datastore": self.read_datastore.currentText(),
             "subtree_filter": self.filter_xml.toPlainText(),
         }
+        self._begin_netconf_read()
         self._start(
             "NETCONF 읽기",
             lambda: self.client.request("POST", "/v1/netconf/read", payload=payload, mutation=True),
             lambda response: self._show_receipt(response.body.get("receipt", {})),
             self.read_button,
+            failure=self._netconf_read_failed,
         )
+
+    def _apply_netconf_read_example(self, *_: object) -> None:
+        key = str(self.netconf_read_example.currentData() or "custom")
+        if key == "custom":
+            self.netconf_example_note.setText(
+                "XML을 직접 입력하거나 수정합니다. 예시를 선택하면 작업과 XML을 자동으로 채웁니다."
+            )
+            return
+        examples = {
+            "nokia-full-config": (
+                "get-config",
+                "running",
+                "",
+                "Nokia running 전체 설정을 요청합니다. 설정이 크면 장비 응답 시간이 길어질 수 있습니다.",
+            ),
+            "nokia-version": (
+                "get",
+                "running",
+                '<state xmlns="urn:nokia.com:sros:ns:yang:sr:state">'
+                "<system><version/></system>"
+                "</state>",
+                "Nokia SR OS 버전과 관련 시스템 상태를 조회합니다.",
+            ),
+            "nokia-port-state": (
+                "get",
+                "running",
+                '<state xmlns="urn:nokia.com:sros:ns:yang:sr:state"><port/></state>',
+                "Nokia 포트의 운영 상태와 통계 구조를 조회합니다.",
+            ),
+            "nokia-port-config": (
+                "get-config",
+                "running",
+                '<configure xmlns="urn:nokia.com:sros:ns:yang:sr:conf"><port/></configure>',
+                "Nokia running Datastore에서 포트 설정을 조회합니다.",
+            ),
+            "netconf-sessions": (
+                "get",
+                "running",
+                '<netconf-state xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-monitoring">'
+                "<sessions/>"
+                "</netconf-state>",
+                "현재 NETCONF 관리 세션을 표준 모델로 조회합니다.",
+            ),
+        }
+        operation, datastore, filter_xml, note = examples[key]
+        self._applying_netconf_example = True
+        try:
+            self.read_operation.setCurrentText(operation)
+            self.read_datastore.setCurrentText(datastore)
+            self.filter_xml.setPlainText(filter_xml)
+            self.netconf_example_note.setText(note)
+        finally:
+            self._applying_netconf_example = False
+
+    def _netconf_filter_edited(self) -> None:
+        if self._applying_netconf_example:
+            return
+        if self.netconf_read_example.currentData() != "custom":
+            self.netconf_read_example.setCurrentIndex(0)
+
+    def _netconf_read_operation_changed(self, operation: str) -> None:
+        if (
+            not self._applying_netconf_example
+            and self.netconf_read_example.currentData() != "custom"
+        ):
+            self.netconf_read_example.setCurrentIndex(0)
+        is_config = operation == "get-config"
+        self.read_datastore.setEnabled(is_config)
+        if is_config:
+            self.read_datastore.setCurrentText("running")
+            self.read_datastore.setToolTip("설정을 읽을 Datastore를 선택합니다.")
+            self.netconf_filter_label.setText("설정 Subtree filter 내부 XML (선택)")
+            self.filter_xml.setPlaceholderText(
+                "비워두면 선택한 Datastore의 전체 설정을 요청합니다."
+            )
+            if "ietf-netconf-monitoring" in self.filter_xml.toPlainText():
+                self.filter_xml.clear()
+        else:
+            self.read_datastore.setToolTip("get 작업은 설정과 운영 상태를 함께 조회합니다.")
+            self.netconf_filter_label.setText("상태 Subtree filter 내부 XML (선택)")
+            self.filter_xml.setPlaceholderText("비워두면 전체 데이터를 요청합니다.")
+            if not self.filter_xml.toPlainText().strip():
+                self.filter_xml.setPlainText(
+                    '<netconf-state xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-monitoring">'
+                    "<sessions/>"
+                    "</netconf-state>"
+                )
+
+    def _clear_netconf_result(self, message: str) -> None:
+        self.netconf_result_tree.clear()
+        self.netconf_tree_search.clear()
+        self.netconf_structure_summary.setText(message)
+        self.netconf_expand_button.setEnabled(False)
+        self.netconf_collapse_button.setEnabled(False)
+        self.netconf_xml_text.clear()
+
+    def _render_netconf_response(self, response_xml: object) -> None:
+        xml_text = str(response_xml or "").strip()
+        self.netconf_result_tree.clear()
+        self.netconf_xml_text.setPlainText(xml_text)
+        if not xml_text:
+            self.netconf_structure_summary.setText("장비가 XML 본문 없이 작업 완료를 응답했습니다.")
+            self.netconf_expand_button.setEnabled(False)
+            self.netconf_collapse_button.setEnabled(False)
+            return
+
+        try:
+            root = ET.fromstring(xml_text)
+        except ET.ParseError:
+            self.netconf_structure_summary.setText(
+                "응답이 표시 한도에서 잘렸거나 XML 형식이 완전하지 않습니다. XML 원문에서 확인하세요."
+            )
+            self.netconf_expand_button.setEnabled(False)
+            self.netconf_collapse_button.setEnabled(False)
+            self.netconf_result_tabs.setCurrentIndex(1)
+            return
+
+        node_limit = 5000
+        rendered = 0
+
+        def append_node(element: ET.Element, parent: QTreeWidgetItem | None) -> None:
+            nonlocal rendered
+            if rendered >= node_limit:
+                return
+            rendered += 1
+            tag = _xml_local_name(element.tag)
+            value = (element.text or "").strip()
+            if len(value) > 500:
+                value = value[:500] + "..."
+            values = [tag, value]
+            item = (
+                QTreeWidgetItem(self.netconf_result_tree, values)
+                if parent is None
+                else QTreeWidgetItem(parent, values)
+            )
+            item.setToolTip(0, str(element.tag))
+            if element.attrib:
+                for key, attribute_value in element.attrib.items():
+                    attribute = QTreeWidgetItem(
+                        item, [f"@{_xml_local_name(key)}", str(attribute_value)]
+                    )
+                    attribute.setToolTip(0, str(key))
+            for child in element:
+                if rendered >= node_limit:
+                    break
+                append_node(child, item)
+
+        append_node(root, None)
+        truncated = rendered >= node_limit
+        suffix = " (화면 표시 한도 도달)" if truncated else ""
+        self.netconf_structure_summary.setText(f"XML 구조 {rendered:,}개 항목{suffix}")
+        self.netconf_expand_button.setEnabled(True)
+        self.netconf_collapse_button.setEnabled(True)
+        self.netconf_result_tree.expandToDepth(1)
+        self.netconf_result_tabs.setCurrentIndex(0)
+
+    def _filter_netconf_result_tree(self, query: str) -> None:
+        normalized = query.strip().casefold()
+
+        def apply(item: QTreeWidgetItem) -> bool:
+            child_results = [
+                apply(item.child(index)) for index in range(item.childCount())
+            ]
+            child_match = any(child_results)
+            own_match = not normalized or normalized in (
+                item.text(0) + " " + item.text(1)
+            ).casefold()
+            visible = own_match or child_match
+            item.setHidden(not visible)
+            if normalized and child_match:
+                item.setExpanded(True)
+            return visible
+
+        for index in range(self.netconf_result_tree.topLevelItemCount()):
+            apply(self.netconf_result_tree.topLevelItem(index))
+
+    def _begin_netconf_read(self) -> None:
+        started = datetime.now().astimezone().isoformat(timespec="seconds")
+        target = self.target_combo.currentText()
+        operation = self.read_operation.currentText().upper()
+        self.netconf_response_state_label.setText(f"실행 중 | 시작 {started}")
+        self._clear_netconf_result("장비 응답을 기다리고 있습니다.")
+        self.response_text.setPlainText(
+            f"NETCONF {operation} 실행 중\n"
+            f"시작: {started}\n"
+            f"대상: {target}\n\n"
+            "장비 응답을 기다리고 있습니다. 완료되면 이 내용이 새 결과로 교체됩니다."
+        )
+
+    def _netconf_read_failed(self, code: str, message: str) -> None:
+        ended = datetime.now().astimezone().isoformat(timespec="seconds")
+        self.netconf_response_state_label.setText(f"실패 | 완료 {ended}")
+        self._clear_netconf_result("조회에 실패했습니다. 실행 정보에서 원인을 확인하세요.")
+        self.response_text.setPlainText(
+            f"NETCONF 읽기 실패\n완료: {ended}\n오류 코드: {code}\n오류: {message}"
+        )
+        self.netconf_result_tabs.setCurrentIndex(2)
+        self._show_error(code, message)
 
     def _netconf_target_changed(self, *_: object) -> None:
         self._clear_preflight()
+        if (
+            self.target_combo.currentData() is None
+            and self._selected_combo_device_id(self.target_combo)
+        ):
+            self.status_label.setText(
+                "○ 선택한 장비에 NETCONF 연결이 없습니다. 빠른 대상 추가에서 연결 정보를 입력하세요"
+            )
         if not hasattr(self, "netconf_stream_combo"):
             return
         self.netconf_streams = []
@@ -11801,6 +12770,7 @@ class WorkbenchWindow(QMainWindow):
             "endpoint_id": endpoint_id,
             "config_xml": config_xml,
             "confirmed_timeout_seconds": self.confirmed_timeout.value(),
+            "write_mode": self.netconf_write_mode.currentData(),
         }
         self._start(
             "NETCONF 쓰기 사전 확인",
@@ -11815,8 +12785,16 @@ class WorkbenchWindow(QMainWindow):
         self.preflight = dict(response.body.get("preflight", {}))
         sequence = " → ".join(self.preflight.get("operation_sequence", []))
         expiry = self.preflight.get("approval_expires_at", "-")
-        self.preflight_label.setText(f"사전 확인 통과 · 승인 만료 {expiry}\n{sequence}")
+        mode = (
+            "안전 잠금"
+            if self.preflight.get("write_mode") == "locked"
+            else "Nokia Global 공유"
+        )
+        self.preflight_label.setText(
+            f"사전 확인 통과 · {mode} · 승인 만료 {expiry}\n{sequence}"
+        )
         self.response_text.setPlainText(json.dumps(self.preflight, ensure_ascii=False, indent=2))
+        self.netconf_result_tabs.setCurrentIndex(2)
         self._update_write_enabled()
 
     def _execute_write(self) -> None:
@@ -11830,6 +12808,8 @@ class WorkbenchWindow(QMainWindow):
             "approval_binding_hash": self.preflight.get("approval_binding_hash"),
             "approval_expires_at": self.preflight.get("approval_expires_at"),
             "lab_opt_in": True,
+            "write_mode": self.netconf_write_mode.currentData(),
+            "global_shared_opt_in": self.global_shared_opt_in.isChecked(),
         }
         self._start(
             "NETCONF confirmed-commit 쓰기",
@@ -11844,12 +12824,30 @@ class WorkbenchWindow(QMainWindow):
         if not isinstance(receipt, dict):
             self._show_error("RESPONSE_INVALID", "NETCONF 실행 결과 형식이 올바르지 않습니다.")
             return
-        self.response_text.setPlainText(json.dumps(receipt, ensure_ascii=False, indent=2))
-        self.status_label.setText(f"● NETCONF {receipt.get('status', '완료')}")
+        self._render_netconf_response(receipt.get("response_xml"))
+        execution_info = {
+            key: value for key, value in receipt.items() if key != "response_xml"
+        }
+        self.response_text.setPlainText(
+            json.dumps(execution_info, ensure_ascii=False, indent=2)
+        )
+        status = str(receipt.get("status", "완료"))
+        if status != "PASSED":
+            self.netconf_result_tabs.setCurrentIndex(2)
+        ended = _timestamp_ns(receipt.get("ended_at_ns"))
+        duration = receipt.get("duration_ms")
+        duration_label = f"{duration} ms" if isinstance(duration, int | float) else "시간 미상"
+        state = "성공" if status == "PASSED" else "실패"
+        self.netconf_response_state_label.setText(
+            f"{state} | 완료 {ended} | {duration_label}"
+        )
+        marker = "●" if status == "PASSED" else "!"
+        detail = str(receipt.get("error_code") or status)
+        self.status_label.setText(f"{marker} NETCONF {state}: {detail}")
         self._clear_preflight()
         self._load_receipts()
 
-    def _load_receipts(self) -> None:
+    def _load_receipts(self, *, announce: bool = False) -> None:
         if not hasattr(self, "results_project"):
             return
         project_id = self.results_project.currentData()
@@ -11911,10 +12909,18 @@ class WorkbenchWindow(QMainWindow):
                 tacacs_response,
             )
 
+        def loaded(responses: Any) -> None:
+            self._receipts_loaded(responses)
+            if announce:
+                self.status_label.setText(
+                    f"● 실행 기록 {len(self.receipts)}개 불러오기 완료"
+                )
+
         self._start(
             "실행 기록 불러오기",
             operation,
-            self._receipts_loaded,
+            loaded,
+            announce=announce,
         )
 
     def _receipts_loaded(
@@ -12070,6 +13076,25 @@ class WorkbenchWindow(QMainWindow):
             self.preflight_label.setText("사전 확인을 실행해야 쓰기를 승인할 수 있습니다.")
             self._update_write_enabled()
 
+    def _netconf_write_mode_changed(self, *_: object) -> None:
+        shared = self.netconf_write_mode.currentData() == "global-shared"
+        self.global_shared_opt_in.setVisible(shared)
+        if not shared:
+            self.global_shared_opt_in.setChecked(False)
+            self.netconf_write_mode_note.setText(
+                "candidate를 잠근 뒤 validate와 confirmed-commit을 실행합니다. "
+                "Nokia MD-CLI에서 복사한 rpc/edit-config 전체 XML도 입력할 수 있습니다."
+            )
+            self.write_button.setText("안전 잠금 쓰기 실행")
+        else:
+            self.netconf_write_mode_note.setText(
+                "candidate 잠금 없이 Global 공유 모드로 validate와 confirmed-commit을 실행합니다. "
+                "동시에 들어온 다른 사용자의 candidate 변경이 함께 commit될 수 있으며, "
+                "실패 시 공유 candidate 전체를 discard하지 않습니다."
+            )
+            self.write_button.setText("Global 공유 쓰기 실행")
+        self._clear_preflight()
+
     def _clear_snmp_preflight(self, *_: object) -> None:
         self.snmp_preflight = None
         if hasattr(self, "snmp_preflight_label"):
@@ -12082,7 +13107,15 @@ class WorkbenchWindow(QMainWindow):
         )
 
     def _update_write_enabled(self, *_: object) -> None:
-        self.write_button.setEnabled(self.preflight is not None and self.lab_opt_in.isChecked())
+        shared_ready = (
+            self.netconf_write_mode.currentData() != "global-shared"
+            or self.global_shared_opt_in.isChecked()
+        )
+        self.write_button.setEnabled(
+            self.preflight is not None
+            and self.lab_opt_in.isChecked()
+            and shared_ready
+        )
 
     def _start(
         self,
@@ -12471,6 +13504,19 @@ def _optional_string(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def _snmp_oid_label(oid: str) -> str:
+    exact = _SNMP_OID_LABELS.get(oid)
+    if exact is not None:
+        return exact
+    for root, label in _SNMP_OID_LABELS.items():
+        if root.endswith(".0"):
+            continue
+        if oid.startswith(f"{root}."):
+            index = oid[len(root) + 1 :]
+            return f"{label}[{index}]"
+    return "미해석 OID"
+
+
 def _timestamp_ns(value: object) -> str:
     if isinstance(value, bool) or not isinstance(value, int | float) or value <= 0:
         return "-"
@@ -12479,6 +13525,13 @@ def _timestamp_ns(value: object) -> str:
         .astimezone()
         .isoformat(timespec="seconds")
     )
+
+
+def _xml_local_name(tag: object) -> str:
+    value = str(tag)
+    if value.startswith("{") and "}" in value:
+        return value.split("}", 1)[1]
+    return value
 
 
 def _ns_to_ms(value: object) -> str:

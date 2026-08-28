@@ -11,7 +11,7 @@
     },
     {
       "path": "src/netverify/snmp/manager.py",
-      "sha256": "8e7f0e14753e841069c28aba45b5f8d9bc5daed5b334f2e7ae86b8260193ead8"
+      "sha256": "843dee2595fc86cb4f3162f80eb9997d78f66275074d7e2ebbbc80eb95eba6ae"
     },
     {
       "path": "src/netverify/snmp/mock_agent.py",
@@ -23,7 +23,7 @@
     },
     {
       "path": "tests/test_snmp_manager.py",
-      "sha256": "f9164feb1f7c09965565c63f4700615cd4e0400615101dce6ef1b7804a7c0836"
+      "sha256": "1b7f1649b72c018929c74a5ee4edd93a63a4ab2eb1d07aad244e7fb65f891f62"
     }
   ],
   "runtime_contract": [
@@ -35,12 +35,12 @@
     "request ID, timeout, transport, malformed response, agent status and exception values remain distinct"
   ],
   "security_contract": [
-    "manager target and mock agent are restricted to 127.0.0.1",
+    "manager target defaults to 127.0.0.1 and non-loopback reads require explicit opt-in; mock agent remains loopback-only",
     "community bytes are excluded from repr and observation payloads",
     "observations store request and response wire hashes and lengths, not community-bearing whole packets",
     "E1 low-rate exchanges use BulkObservationStore"
   ],
-  "network_scope": "127.0.0.1 only",
+  "network_scope": "127.0.0.1 by default; explicit non-loopback read opt-in",
   "external_network_side_effects": false,
   "device_side_effects": false,
   "release_claim": "local v1/v2c read-only manager base only; SNMPv3 is bound by a separate authPriv profile, while signed weak-profile policy, SET safety, independent wire fixtures and external interoperability remain pending"

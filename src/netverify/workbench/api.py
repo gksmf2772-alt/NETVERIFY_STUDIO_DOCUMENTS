@@ -1644,6 +1644,14 @@ class WorkbenchApiApplication(LocalApiApplication):
                 transport=_text(payload, "transport"),
                 port=_integer(payload.get("port", 0), "port"),
                 framing=_text(payload, "framing"),
+                bind_host=_optional_text(payload.get("bind_host"), "bind_host")
+                or "127.0.0.1",
+                allowed_source_cidrs=_text_tuple(
+                    payload.get("allowed_source_cidrs", ["127.0.0.1/32"]),
+                    "allowed_source_cidrs",
+                ),
+                external_bind_opt_in=payload.get("external_bind_opt_in") is True,
+                wildcard_opt_in=payload.get("wildcard_opt_in") is True,
                 certificate_path=_optional_text(
                     payload.get("certificate_path"), "certificate_path"
                 ),
@@ -1707,6 +1715,7 @@ class WorkbenchApiApplication(LocalApiApplication):
                     payload.get("confirmed_timeout_seconds", 120),
                     "confirmed_timeout_seconds",
                 ),
+                write_mode=str(payload.get("write_mode", "locked")),
             ),
         )
 
@@ -1813,6 +1822,8 @@ class WorkbenchApiApplication(LocalApiApplication):
                 approval_binding_hash=_text(payload, "approval_binding_hash"),
                 approval_expires_at=_text(payload, "approval_expires_at"),
                 lab_opt_in=payload.get("lab_opt_in") is True,
+                write_mode=str(payload.get("write_mode", "locked")),
+                global_shared_opt_in=payload.get("global_shared_opt_in") is True,
             ),
         )
 

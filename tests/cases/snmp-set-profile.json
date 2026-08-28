@@ -15,7 +15,7 @@
     },
     {
       "path": "src/netverify/snmp/manager.py",
-      "sha256": "8e7f0e14753e841069c28aba45b5f8d9bc5daed5b334f2e7ae86b8260193ead8"
+      "sha256": "843dee2595fc86cb4f3162f80eb9997d78f66275074d7e2ebbbc80eb95eba6ae"
     },
     {
       "path": "src/netverify/snmp/mock_agent.py",
@@ -23,7 +23,7 @@
     },
     {
       "path": "src/netverify/snmp/v3_manager.py",
-      "sha256": "2df30eeaf4577fd8519e89a8c29332d72dbcd595bae3d5de9f2233ea55e38748"
+      "sha256": "11ba31e9f2706346a7e3038abedef16b3fa49964a0072f97171682a4e1b7630c"
     },
     {
       "path": "src/netverify/snmp/v3_agent.py",

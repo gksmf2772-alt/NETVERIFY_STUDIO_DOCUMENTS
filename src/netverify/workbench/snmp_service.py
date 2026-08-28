@@ -1,4 +1,4 @@
-"""Product-facing loopback SNMP read and approved SET workflows."""
+"""Product-facing SNMP reads and loopback-safe write or Agent workflows."""
 
 from __future__ import annotations
 
@@ -279,7 +279,7 @@ class _SnmpReceiptStore:
 
 
 class SnmpWorkbenchService:
-    """Expose existing loopback SNMP manager and safe SET executor to the workbench."""
+    """Expose SNMP reads and loopback-safe mutation workflows to the workbench."""
 
     def __init__(
         self,
@@ -410,6 +410,7 @@ class SnmpWorkbenchService:
     ) -> dict[str, object]:
         self._require_open()
         target = self._target(endpoint_id)
+        self._require_loopback_target(target, "MIB import")
         material = _mib_import_material(manifest_json, mib_source, instances_json)
         now = time.time_ns()
         expires_at_ns = now + _APPROVAL_TTL_NS
@@ -469,6 +470,7 @@ class SnmpWorkbenchService:
                 "MIB manifest, source와 instance 값을 확인하고 import를 승인하세요.",
             )
         target = self._target(endpoint_id)
+        self._require_loopback_target(target, "MIB import")
         material = _mib_import_material(manifest_json, mib_source, instances_json)
         expected_binding = _mib_import_binding(target.endpoint.id, material)
         if approval_binding_hash != expected_binding:
@@ -585,6 +587,7 @@ class SnmpWorkbenchService:
                 "restart 상태 정책은 reset 또는 persist여야 합니다.",
             )
         target = self._target(endpoint_id)
+        self._require_loopback_target(target, "로컬 SNMP Agent")
         if target.endpoint.transport.casefold() != "udp":
             raise WorkbenchServiceError(
                 "SNMP_AGENT_TRANSPORT_INVALID", "로컬 SNMP Agent는 UDP endpoint가 필요합니다."
@@ -720,6 +723,7 @@ class SnmpWorkbenchService:
                 "SNMP_NOTIFICATION_LEASE_INVALID", "수신 lease는 10~3600초여야 합니다."
             )
         target = self._target(endpoint_id)
+        self._require_loopback_target(target, "SNMP 알림 수신")
         self._require_notification_udp(target)
         try:
             return self._notification_async.submit(
@@ -805,6 +809,7 @@ class SnmpWorkbenchService:
                 "재시도는 0~3회, 응답 제한은 0.05~10초여야 합니다.",
             )
         target = self._target(endpoint_id)
+        self._require_loopback_target(target, "SNMP Trap/Inform 전송")
         self._require_notification_udp(target)
         selected_version = _required_text(version, "version").casefold()
         selected_kind = _required_text(kind, "kind").casefold()
@@ -969,6 +974,7 @@ class SnmpWorkbenchService:
         self, *, endpoint_id: str, oid: str, value_type: str, value: str
     ) -> dict[str, object]:
         target = self._target(endpoint_id)
+        self._require_loopback_target(target, "SNMP SET")
         change = _change(oid, value_type, value)
         plan = self._set_plan(target, change)
         now = time.time_ns()
@@ -999,6 +1005,7 @@ class SnmpWorkbenchService:
                 "SNMP_SET_LAB_OPT_IN_REQUIRED", "SNMP SET Lab 대상 승인이 필요합니다."
             )
         target = self._target(endpoint_id)
+        self._require_loopback_target(target, "SNMP SET")
         change = _change(oid, value_type, value)
         plan = self._set_plan(target, change)
         if approval_binding_hash != plan.plan_hash:
@@ -1581,7 +1588,7 @@ class SnmpWorkbenchService:
     async def _read_async(
         self, target: _Target, operation: str, oids: tuple[str, ...], max_repetitions: int
     ) -> tuple[tuple[SnmpVarBind, ...], dict[str, object]]:
-        manager, salt_store = self._manager(target)
+        manager, salt_store = self._manager(target, allow_non_loopback=True)
         try:
             if operation == "GET":
                 exchange = await manager.get(oids)
@@ -1624,7 +1631,7 @@ class SnmpWorkbenchService:
             _close_manager_credentials(manager, salt_store)
 
     def _manager(
-        self, target: _Target
+        self, target: _Target, *, allow_non_loopback: bool = False
     ) -> tuple[SnmpManager | SnmpV3Manager, SqliteUsmSaltStore | None]:
         auth_secret: SecretValue | None = None
         privacy_secret: SecretValue | None = None
@@ -1674,6 +1681,7 @@ class SnmpWorkbenchService:
                         credentials,
                         timeout_seconds=target.endpoint.timeout_ms / 1000,
                         context_name=str(target.settings.get("context_name", "")).encode("utf-8"),
+                        allow_non_loopback=allow_non_loopback,
                     ),
                     transport,
                     salt_store,
@@ -1695,6 +1703,7 @@ class SnmpWorkbenchService:
                 snmp_version,
                 community,
                 timeout_seconds=target.endpoint.timeout_ms / 1000,
+                allow_non_loopback=allow_non_loopback,
             ),
             transport,
         ), None
@@ -1705,9 +1714,9 @@ class SnmpWorkbenchService:
             raise WorkbenchServiceError(
                 "ENDPOINT_NOT_FOUND", "SNMP endpoint를 찾을 수 없습니다.", status=404
             )
-        if endpoint.protocol.casefold() != "snmp" or endpoint.host != "127.0.0.1":
+        if endpoint.protocol.casefold() != "snmp":
             raise WorkbenchServiceError(
-                "SNMP_TARGET_INVALID", "SNMP 대상은 127.0.0.1이어야 합니다."
+                "SNMP_TARGET_INVALID", "선택한 Endpoint는 SNMP 대상이 아닙니다."
             )
         device = self._inventory.get_device(endpoint.device_id)
         if device is None:
@@ -1733,6 +1742,18 @@ class SnmpWorkbenchService:
                 "SNMP_SETTINGS_INVALID", "SNMP 전송 방식은 UDP 또는 TCP여야 합니다."
             )
         return _Target(device.project_id, device, endpoint, settings)
+
+    @staticmethod
+    def _require_loopback_target(target: _Target, feature: str) -> None:
+        try:
+            is_loopback = ipaddress.ip_address(target.endpoint.host).is_loopback
+        except ValueError:
+            is_loopback = False
+        if not is_loopback:
+            raise WorkbenchServiceError(
+                "SNMP_LOOPBACK_REQUIRED",
+                f"{feature} 기능은 안전을 위해 로컬 루프백 SNMP Endpoint에서만 사용할 수 있습니다.",
+            )
 
     def _set_plan(self, target: _Target, change: SnmpVarBind) -> SnmpSetPlan:
         return SnmpSetPlan(

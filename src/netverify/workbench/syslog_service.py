@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import os
 import ssl
@@ -66,6 +67,8 @@ class _Listener:
     host: str
     port: int
     started_at_ns: int
+    allowed_source_cidrs: tuple[str, ...]
+    external_bind: bool
     collector: SyslogUdpCollector | SyslogTcpCollector | SyslogTlsCollector
     tls_profile: dict[str, object] | None
 
@@ -210,6 +213,10 @@ class SyslogWorkbenchService:
         transport: str,
         port: int,
         framing: str,
+        bind_host: str = "127.0.0.1",
+        allowed_source_cidrs: tuple[str, ...] = ("127.0.0.1/32",),
+        external_bind_opt_in: bool = False,
+        wildcard_opt_in: bool = False,
         certificate_path: str = "",
         private_key_path: str = "",
         trust_store_path: str = "",
@@ -222,6 +229,12 @@ class SyslogWorkbenchService:
             raise WorkbenchServiceError(
                 "PROJECT_NOT_FOUND", "프로젝트를 찾을 수 없습니다.", status=404
             )
+        normalized_host, normalized_cidrs, external_bind = _listener_scope(
+            bind_host=bind_host,
+            allowed_source_cidrs=allowed_source_cidrs,
+            external_bind_opt_in=external_bind_opt_in,
+            wildcard_opt_in=wildcard_opt_in,
+        )
         try:
             return self._async.submit(
                 self._start_listener_async(
@@ -229,6 +242,9 @@ class SyslogWorkbenchService:
                     transport=transport,
                     port=port,
                     framing=framing,
+                    bind_host=normalized_host,
+                    allowed_source_cidrs=normalized_cidrs,
+                    external_bind=external_bind,
                     certificate_path=certificate_path,
                     private_key_path=private_key_path,
                     trust_store_path=trust_store_path,
@@ -391,6 +407,9 @@ class SyslogWorkbenchService:
         transport: str,
         port: int,
         framing: str,
+        bind_host: str,
+        allowed_source_cidrs: tuple[str, ...],
+        external_bind: bool,
         certificate_path: str,
         private_key_path: str,
         trust_store_path: str,
@@ -404,17 +423,33 @@ class SyslogWorkbenchService:
             )
         selected_framing = _framing(framing)
         parser = self._parser(project_id)
-        ingest = SyslogIngestService(project_id, parser, self._store)
+        ingest = SyslogIngestService(
+            project_id,
+            parser,
+            self._store,
+            allowed_source_cidrs=allowed_source_cidrs,
+        )
         tls_payload: dict[str, object] | None = None
         if selected_transport == "udp":
-            collector = await SyslogUdpCollector.start(ingest, port=port)
+            collector = await SyslogUdpCollector.start(
+                ingest,
+                host=bind_host,
+                port=port,
+                allow_non_loopback=external_bind,
+            )
             selected_framing = SyslogFraming.OCTET_COUNTING
             framing_text = "datagram"
         else:
             tcp_profile = SyslogTcpProfile(selected_framing)
             framing_text = selected_framing.value
             if selected_transport == "tcp":
-                collector = await SyslogTcpCollector.start(ingest, tcp_profile, port=port)
+                collector = await SyslogTcpCollector.start(
+                    ingest,
+                    tcp_profile,
+                    host=bind_host,
+                    port=port,
+                    allow_non_loopback=external_bind,
+                )
             else:
                 tls_profile = SyslogTlsProfile(
                     certificate_path=_required_path(certificate_path, "server certificate"),
@@ -426,7 +461,12 @@ class SyslogWorkbenchService:
                     cipher_allowlist=(_required_text(cipher, "cipher"),),
                 )
                 collector = await SyslogTlsCollector.start(
-                    ingest, tcp_profile, tls_profile, port=port
+                    ingest,
+                    tcp_profile,
+                    tls_profile,
+                    host=bind_host,
+                    port=port,
+                    allow_non_loopback=external_bind,
                 )
                 tls_payload = tls_profile.to_payload()
         listener_id = new_uuid7()
@@ -439,6 +479,8 @@ class SyslogWorkbenchService:
             host=host,
             port=actual_port,
             started_at_ns=time.time_ns(),
+            allowed_source_cidrs=allowed_source_cidrs,
+            external_bind=external_bind,
             collector=collector,
             tls_profile=tls_payload,
         )
@@ -507,6 +549,15 @@ class SyslogWorkbenchService:
         if listener is None:
             raise WorkbenchServiceError(
                 "SYSLOG_LISTENER_NOT_FOUND", "실행 중인 Syslog 수신기를 선택하세요.", status=404
+            )
+        try:
+            generator_target_is_loopback = ipaddress.ip_address(listener.host).is_loopback
+        except ValueError:
+            generator_target_is_loopback = False
+        if not generator_target_is_loopback:
+            raise WorkbenchServiceError(
+                "SYSLOG_GENERATOR_LOOPBACK_REQUIRED",
+                "내장 Syslog 테스트 생성기는 루프백 수신기에만 전송할 수 있습니다.",
             )
         mode = _replay_mode(replay_mode)
         transport = SyslogGeneratorTransport(listener.transport)
@@ -738,10 +789,83 @@ def _listener_json(listener: _Listener) -> dict[str, object]:
         "host": listener.host,
         "port": listener.port,
         "started_at_ns": listener.started_at_ns,
+        "allowed_source_cidrs": list(listener.allowed_source_cidrs),
+        "external_bind": listener.external_bind,
         "state": "RUNNING",
         "stats": asdict(listener.collector.stats),
         "tls_profile": listener.tls_profile,
     }
+
+
+def _listener_scope(
+    *,
+    bind_host: str,
+    allowed_source_cidrs: tuple[str, ...],
+    external_bind_opt_in: bool,
+    wildcard_opt_in: bool,
+) -> tuple[str, tuple[str, ...], bool]:
+    bind_text = _required_text(bind_host, "bind_host")
+    try:
+        bind_address = ipaddress.ip_address(bind_text)
+    except ValueError as cause:
+        raise WorkbenchServiceError(
+            "SYSLOG_BIND_HOST_INVALID", "수신 주소는 정확한 IPv4 주소여야 합니다."
+        ) from cause
+    if not isinstance(bind_address, ipaddress.IPv4Address) or bind_address.is_multicast:
+        raise WorkbenchServiceError(
+            "SYSLOG_BIND_HOST_INVALID", "수신 주소는 유니캐스트 IPv4 주소여야 합니다."
+        )
+    external_bind = not bind_address.is_loopback
+    if external_bind and external_bind_opt_in is not True:
+        raise WorkbenchServiceError(
+            "SYSLOG_EXTERNAL_BIND_OPT_IN_REQUIRED",
+            "외부 장비 Syslog 수신 승인이 필요합니다.",
+        )
+    if bind_address.is_unspecified and wildcard_opt_in is not True:
+        raise WorkbenchServiceError(
+            "SYSLOG_WILDCARD_OPT_IN_REQUIRED",
+            "모든 로컬 인터페이스에서 수신하려면 별도 승인이 필요합니다.",
+        )
+    if (
+        not isinstance(allowed_source_cidrs, tuple)
+        or not allowed_source_cidrs
+        or len(allowed_source_cidrs) > 32
+    ):
+        raise WorkbenchServiceError(
+            "SYSLOG_SOURCE_ALLOWLIST_INVALID",
+            "허용 출발지 CIDR은 1~32개여야 합니다.",
+        )
+    networks: list[ipaddress.IPv4Network] = []
+    for cidr in allowed_source_cidrs:
+        if not isinstance(cidr, str) or not cidr or cidr != cidr.strip():
+            raise WorkbenchServiceError(
+                "SYSLOG_SOURCE_ALLOWLIST_INVALID",
+                "허용 출발지 CIDR 형식이 올바르지 않습니다.",
+            )
+        try:
+            network = ipaddress.ip_network(cidr, strict=False)
+        except ValueError as cause:
+            raise WorkbenchServiceError(
+                "SYSLOG_SOURCE_ALLOWLIST_INVALID",
+                "허용 출발지 CIDR 형식이 올바르지 않습니다.",
+            ) from cause
+        if not isinstance(network, ipaddress.IPv4Network) or network.is_multicast:
+            raise WorkbenchServiceError(
+                "SYSLOG_SOURCE_ALLOWLIST_INVALID",
+                "허용 출발지는 유니캐스트 IPv4 CIDR이어야 합니다.",
+            )
+        if network.prefixlen == 0 and wildcard_opt_in is not True:
+            raise WorkbenchServiceError(
+                "SYSLOG_WILDCARD_OPT_IN_REQUIRED",
+                "모든 출발지를 허용하려면 별도 승인이 필요합니다.",
+            )
+        networks.append(network)
+    if not external_bind and any(not network.is_loopback for network in networks):
+        raise WorkbenchServiceError(
+            "SYSLOG_SOURCE_ALLOWLIST_INVALID",
+            "루프백 수신기는 루프백 출발지만 허용할 수 있습니다.",
+        )
+    return str(bind_address), tuple(str(network) for network in networks), external_bind
 
 
 def _transport(value: str) -> str:

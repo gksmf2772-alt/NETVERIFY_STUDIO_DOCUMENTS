@@ -190,6 +190,7 @@ def _plan(
     approved_config: bytes = _CONFIG,
     *,
     capabilities: NetconfCapabilities | None = None,
+    lock_candidate: bool = True,
 ) -> NetconfWritePlan:
     selected_capabilities = capabilities or _capabilities()
     request = NetconfWriteRequest(
@@ -207,6 +208,7 @@ def _plan(
         approval_binding_hash=None,
         approval_expires_at=_NOW + timedelta(minutes=10),
         confirmed_timeout_seconds=120,
+        lock_candidate=lock_candidate,
     )
     request = replace(
         request,
@@ -322,6 +324,26 @@ class NetconfWriteExecutorTests(unittest.IsolatedAsyncioTestCase):
             len({step.message_id for step in result.steps}),
             len(result.steps),
         )
+        await session.close()
+
+    async def test_global_shared_happy_path_does_not_lock_or_unlock_candidate(self) -> None:
+        executor, session, transport = await _open()
+
+        result = await executor.execute(
+            _plan(lock_candidate=False),
+            _CONFIG,
+            post_check=_passing_post_check,
+        )
+
+        self.assertEqual(
+            transport.operations,
+            ["edit-config", "validate", "confirmed-commit", "confirm-commit"],
+        )
+        self.assertEqual(result.status, NetconfWriteExecutionStatus.CONFIRMED)
+        self.assertFalse(result.lock_candidate)
+        self.assertFalse(result.unlock_attempted)
+        self.assertFalse(result.unlock_succeeded)
+        self.assertIsNone(result.lock_release_mechanism)
         await session.close()
 
     async def test_validate_is_skipped_only_when_live_peer_does_not_advertise_it(
@@ -489,6 +511,28 @@ class NetconfWriteExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.unlock_succeeded)
         self.assertFalse(result.confirmed_commit_active)
         self.assertTrue(all(step.cleanup for step in result.steps[-2:]))
+        await session.close()
+
+    async def test_global_shared_failure_does_not_discard_or_unlock_candidate(self) -> None:
+        executor, session, transport = await _open(
+            rpc_error_labels={"validate"},
+        )
+
+        with self.assertRaises(NetconfWriteExecutionError) as caught:
+            await executor.execute(
+                _plan(lock_candidate=False),
+                _CONFIG,
+                post_check=_passing_post_check,
+            )
+
+        result = caught.exception.result
+        assert result is not None
+        self.assertEqual(caught.exception.code, "NETCONF_WRITE_RPC_REJECTED")
+        self.assertEqual(transport.operations, ["edit-config", "validate"])
+        self.assertFalse(result.lock_candidate)
+        self.assertFalse(result.unlock_attempted)
+        self.assertFalse(result.unlock_succeeded)
+        self.assertFalse(result.confirmed_commit_active)
         await session.close()
 
     async def test_post_check_rejection_cancels_discards_and_unlocks(self) -> None:

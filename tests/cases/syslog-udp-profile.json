@@ -15,11 +15,11 @@
     },
     {
       "path": "src/netverify/syslog/ingest.py",
-      "sha256": "393ed27101819b3128735d4f8ec7f4a2d0622fe535966b80f59daa6635a4e1fc"
+      "sha256": "edd2714cd8f92a38afa9ec3d25023c89dbba6bd8440efdf2ce65ba89462ac547"
     },
     {
       "path": "src/netverify/syslog/udp.py",
-      "sha256": "6a67e8444bc8938d0d28bede7621f3227446f0739dfda8914f13cc44d50368b1"
+      "sha256": "4be4180681ab6d453a49fba7093f0d1d4acb550618e506b2e662ae1e8d0537c6"
     },
     {
       "path": "src/netverify/syslog/__init__.py",
@@ -39,13 +39,13 @@
     "malformed input is stored with raw bytes and does not stop the next datagram"
   ],
   "security_contract": [
-    "listener bind is restricted to 127.0.0.1",
+    "listener bind defaults to 127.0.0.1; an external IPv4 bind requires explicit approval and a source CIDR allowlist",
     "captured datagram maximum is 65507 bytes",
     "semantic oversize is recorded without discarding exact raw bytes",
     "E1 low-rate observations use BulkObservationStore"
   ],
-  "network_scope": "127.0.0.1 only",
+  "network_scope": "127.0.0.1 by default; approved IPv4 bind with an enforced source CIDR allowlist",
   "external_network_side_effects": false,
   "device_side_effects": false,
-  "release_claim": "local E1 UDP base evidence only; edge, TCP, TLS and generator have separate profiles while external interoperability, Parquet segmentation and performance remain pending"
+  "release_claim": "local E1 UDP parsing and approved external-bind source-policy evidence; real device interoperability, Parquet segmentation and performance remain pending"
 }

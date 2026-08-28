@@ -111,6 +111,44 @@ class NetconfWritePolicyTests(unittest.TestCase):
         )
         self.assertNotIn("validate(candidate)", plan.operation_sequence)
 
+    def test_global_shared_plan_omits_candidate_lock_and_global_cleanup(self) -> None:
+        request = replace(_valid_request(), lock_candidate=False)
+        request = replace(
+            request,
+            approval_binding_hash=calculate_write_context_hash(request),
+        )
+
+        plan = build_write_plan(request, _valid_capabilities(), now=_NOW)
+
+        self.assertFalse(plan.lock_candidate)
+        self.assertEqual(
+            plan.operation_sequence,
+            (
+                "edit-config(candidate)",
+                "validate(candidate)",
+                "confirmed-commit",
+                "post-check(candidate)",
+                "confirm-commit",
+            ),
+        )
+        self.assertEqual(
+            plan.failure_cleanup_sequence,
+            ("cancel-commit(if-active)",),
+        )
+        self.assertIn("global-shared-risk-approval", plan.required_evidence)
+
+    def test_approval_is_bound_to_candidate_lock_mode(self) -> None:
+        approved = _valid_request()
+
+        with self.assertRaises(NetconfWriteRejected) as caught:
+            build_write_plan(
+                replace(approved, lock_candidate=False),
+                _valid_capabilities(),
+                now=_NOW,
+            )
+
+        self.assertIn("NETCONF_APPROVAL_CONTEXT_CHANGED", _issue_codes(caught.exception))
+
     def test_public_v1_path_enum_exposes_no_regular_or_running_write(self) -> None:
         self.assertEqual(
             tuple(NetconfWritePath),

@@ -1664,3 +1664,42 @@
   `.superloopy/evidence/frontend/2026-08-25-ssh-first-contact/VISUAL_QA.md`에 있다.
 - 남은 검증: 실제 장비 지문은 장비 콘솔이나 별도 관리 채널과 사용자가 비교해야 한다. 전체 suite와
   실장비 상호운용은 마지막 Ultra 검증 범위로 유지한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-25 프로토콜 간 장비 재사용
+
+- 작업 브랜치: `feature/bootstrap-netconf-write`
+- 현재 상태: 한 프로토콜 화면에서 등록하거나 확인한 장비를 NETCONF, CLI, SNMP 대상 선택기에서
+  공통 장비로 볼 수 있다. 해당 프로토콜 Endpoint가 없으면 `연결 설정 필요`로 표시된다.
+- 등록 흐름: `빠른 대상 추가`는 선택한 기존 장비의 이름, 관리 주소, 제조사와 제품을 재사용하고 새
+  장비를 만들지 않는다. 사용자는 프로토콜별 포트, 전송 방식과 자격증명만 추가한다.
+- SNMP 경계: 실제 관리 주소의 SNMP GET/WALK는 허용한다. SET, 로컬 Agent, MIB import 및
+  Trap/Inform 로컬 Lab 기능은 루프백 Endpoint에서만 허용하는 기존 쓰기 안전 경계를 유지한다.
+- 캐시 일관성: 빠른 등록, 고급 등록, Inventory import 및 새로 고침 뒤 프로젝트 장비 목록을 다시
+  불러와 다른 프로토콜 화면에 즉시 반영한다.
+- 집중 검증: `.venv\Scripts\python.exe -m unittest tests.test_workbench_quick_target` 6개 통과,
+  관련 파일 `py_compile`, 디자인 compliance와 공백 검사 통과.
+- UI 검증: Windows 네이티브 Qt 390/768/1280 캡처와 재사용 dialog를
+  `docs/verification/screenshots/2026-08-25/shared-device-reuse/`에 저장했다. 판정은
+  `.superloopy/evidence/frontend/2026-08-25-shared-device-reuse/VISUAL_QA.md`에 기록했다.
+- 남은 검증: 전체 suite와 실제 장비 SNMP/NETCONF/CLI 상호운용은 마지막 Ultra 검증 범위로
+  유지한다. 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-28 Nokia NETCONF 실장비 읽기 및 실행 상태
+
+- 진단 결과: 초기 subsystem 거부를 장비에서 해소한 뒤 capability 103개를 정상 수신했다. 이후
+  실패 원인은 프로그램의 4MB 수신 제한과 빈 필터 전체 GET의 15초 timeout이었다.
+- 처리 범위: Workbench NETCONF 수신 상한을 32MB로 확장하되 chunk, buffer, node와 text 상한은
+  별도로 유지했다. `get-config`의 keyword-only datastore 호출 오류도 함께 수정했다.
+- 기본 읽기: 빈 필터 대신 표준 `ietf-netconf-monitoring` sessions subtree 필터를 실제 값으로
+  제공한다. Nokia 7750 SR-12e에서 `PASSED`, 약 332ms로 확인했다.
+- 장비별 결과: Nokia 네이티브 `nokia-state` system 필터는 약 1.29초에 성공했다. 기존
+  `ietf-interfaces` 필터는 장비가 capability를 광고했음에도 `unknown-namespace`로 거부했다.
+- 실행 상태 UI: 읽기 시작 즉시 이전 결과를 지우고 실행 중, 시작 시각과 대상을 표시한다. 완료 후
+  성공 또는 실패, 완료 시각과 소요 시간을 결과 상단에 표시한다.
+- 검증: 관련 codec, read builder와 Workbench 빠른 대상 테스트 38개, `py_compile`, 디자인
+  compliance 및 공백 검사를 통과했다.
+- UI 검증: 390/768/1280 Windows 네이티브 Qt 캡처를
+  `docs/verification/screenshots/2026-08-28/netconf-run-state/`에 저장했다. 판정은
+  `.superloopy/evidence/frontend/2026-08-28-netconf-run-state/VISUAL_QA.md`에 기록했다.
+- 남은 검증: 전체 suite는 사용자가 요청한 마지막 Ultra 검증 범위로 유지한다. 현재 변경은 아직
+  커밋하지 않았다.

@@ -180,6 +180,19 @@ class SnmpV3PrimitiveTests(unittest.TestCase):
             self.assertEqual(reopened.reserve("b" * 64), 1)
             reopened.close()
 
+    def test_remote_target_requires_explicit_read_opt_in(self) -> None:
+        with self.assertRaises(ValueError):
+            SnmpV3Target("192.0.2.10", 161, _credentials())
+
+        target = SnmpV3Target(
+            "192.0.2.10",
+            161,
+            _credentials(),
+            allow_non_loopback=True,
+        )
+
+        self.assertEqual(target.host, "192.0.2.10")
+
 
 class SnmpV3LoopbackTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:

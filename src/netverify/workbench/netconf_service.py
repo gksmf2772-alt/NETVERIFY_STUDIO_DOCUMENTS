@@ -8,6 +8,7 @@ import json
 import os
 import threading
 import time
+import xml.etree.ElementTree as ET
 from collections.abc import Coroutine, Mapping
 from concurrent.futures import Future
 from dataclasses import asdict, dataclass, replace
@@ -24,6 +25,7 @@ from netverify.netconf import (
     NetconfDatastore,
     NetconfHostKeyTrust,
     NetconfHostKeyTrustMode,
+    NetconfLimits,
     NetconfNotificationFilterKind,
     NetconfNotificationRecord,
     NetconfNotificationRequestBuilder,
@@ -39,6 +41,7 @@ from netverify.netconf import (
     NetconfXPathFilter,
     NetconfWriteCheckResult,
     NetconfWriteExecutionError,
+    NetconfWriteExecutionStatus,
     NetconfWritePath,
     NetconfWriteRejected,
     NetconfWriteRequest,
@@ -72,6 +75,14 @@ _MAX_RECEIPTS = 500
 _MAX_SUBSCRIPTIONS = 20
 _MAX_ACTIVE_SUBSCRIPTIONS = 4
 _MAX_SUBSCRIPTION_NOTIFICATIONS = 200
+_NETCONF_XML_NAMESPACE = "urn:ietf:params:xml:ns:netconf:base:1.0"
+_WORKBENCH_NETCONF_LIMITS = NetconfLimits(
+    max_message_bytes=32 * 1024 * 1024,
+    max_chunk_bytes=4 * 1024 * 1024,
+    max_buffer_bytes=40 * 1024 * 1024,
+    max_nodes=500_000,
+    max_text_bytes=16 * 1024 * 1024,
+)
 
 
 class _AsyncRuntime:
@@ -469,11 +480,15 @@ class NetconfWorkbenchService:
         endpoint_id: str,
         config_xml: str,
         confirmed_timeout_seconds: int,
+        write_mode: str = "locked",
     ) -> dict[str, object]:
         target = self._target(endpoint_id)
         config = _config_bytes(config_xml)
         timeout = _confirmed_timeout(confirmed_timeout_seconds)
-        return asyncio.run(self._preflight_write_async(target, config, timeout))
+        lock_candidate = _write_mode_lock_candidate(write_mode)
+        return asyncio.run(
+            self._preflight_write_async(target, config, timeout, lock_candidate)
+        )
 
     def execute_write(
         self,
@@ -484,6 +499,8 @@ class NetconfWorkbenchService:
         approval_binding_hash: str,
         approval_expires_at: str,
         lab_opt_in: bool,
+        write_mode: str = "locked",
+        global_shared_opt_in: bool = False,
     ) -> dict[str, object]:
         if lab_opt_in is not True:
             raise WorkbenchServiceError(
@@ -491,6 +508,12 @@ class NetconfWorkbenchService:
                 "NETCONF 쓰기는 Lab 대상 확인이 필요합니다.",
             )
         target = self._target(endpoint_id)
+        lock_candidate = _write_mode_lock_candidate(write_mode)
+        if not lock_candidate and global_shared_opt_in is not True:
+            raise WorkbenchServiceError(
+                "NETCONF_GLOBAL_SHARED_OPT_IN_REQUIRED",
+                "Global 공유 쓰기는 동시 변경 포함 위험에 대한 별도 승인이 필요합니다.",
+            )
         config = _config_bytes(config_xml)
         timeout = _confirmed_timeout(confirmed_timeout_seconds)
         binding = _sha256(approval_binding_hash, "approval_binding_hash")
@@ -513,6 +536,7 @@ class NetconfWorkbenchService:
                 timeout,
                 binding,
                 expires_at,
+                lock_candidate,
             )
         )
 
@@ -849,7 +873,7 @@ class NetconfWorkbenchService:
                     ) from cause
                 request_xml = builder.get_config(
                     message_id,
-                    selected_datastore,
+                    source=selected_datastore,
                     request_filter=request_filter,
                 )
             reply = await opened.session.rpc(request_xml)
@@ -942,6 +966,7 @@ class NetconfWorkbenchService:
         target: _Target,
         config: bytes,
         timeout: int,
+        lock_candidate: bool,
     ) -> dict[str, object]:
         started = time.time_ns()
         opened: _OpenedSession | None = None
@@ -952,7 +977,7 @@ class NetconfWorkbenchService:
             builder = NetconfReadRequestBuilder.from_hello(opened.session.peer_hello)
             request_xml = builder.get_config(
                 f"preflight-{new_uuid7()}",
-                NetconfDatastore.CANDIDATE,
+                source=NetconfDatastore.CANDIDATE,
             )
             reply = await opened.session.rpc(request_xml)
             if not reply.successful:
@@ -972,6 +997,7 @@ class NetconfWorkbenchService:
                 timeout=timeout,
                 approval_binding_hash=None,
                 approval_expires_at=expires_at,
+                lock_candidate=lock_candidate,
             )
             binding = calculate_write_context_hash(request)
             request = replace(request, approval_binding_hash=binding)
@@ -999,10 +1025,12 @@ class NetconfWorkbenchService:
                 **receipt,
                 "approval_binding_hash": binding,
                 "approval_expires_at": expires_at.isoformat(),
-                "before_snapshot_hash": hashlib.sha256(before_xml).hexdigest(),
+                "before_snapshot_hash": _snapshot_hash(before_xml),
                 "config_sha256": hashlib.sha256(config).hexdigest(),
                 "confirmed_timeout_seconds": timeout,
                 "operation_sequence": list(plan.operation_sequence),
+                "write_mode": "locked" if lock_candidate else "global-shared",
+                "lock_candidate": lock_candidate,
             }
         except NetconfWriteRejected as cause:
             raise WorkbenchServiceError(
@@ -1026,6 +1054,7 @@ class NetconfWorkbenchService:
         timeout: int,
         binding: str,
         expires_at: datetime,
+        lock_candidate: bool,
     ) -> dict[str, object]:
         started = time.time_ns()
         opened: _OpenedSession | None = None
@@ -1040,7 +1069,7 @@ class NetconfWorkbenchService:
             builder = NetconfReadRequestBuilder.from_hello(opened.session.peer_hello)
             before_request = builder.get_config(
                 f"write-before-{new_uuid7()}",
-                NetconfDatastore.CANDIDATE,
+                source=NetconfDatastore.CANDIDATE,
             )
             before_reply = await opened.session.rpc(before_request)
             if not before_reply.successful:
@@ -1058,6 +1087,7 @@ class NetconfWorkbenchService:
                 timeout=timeout,
                 approval_binding_hash=binding,
                 approval_expires_at=expires_at,
+                lock_candidate=lock_candidate,
             )
             now = datetime.now(UTC)
             capabilities = derive_netconf_write_capabilities(opened.session.peer_hello)
@@ -1069,7 +1099,7 @@ class NetconfWorkbenchService:
                 post_builder = NetconfReadRequestBuilder.from_hello(opened.session.peer_hello)
                 post_request = post_builder.get_config(
                     f"write-after-{new_uuid7()}",
-                    NetconfDatastore.CANDIDATE,
+                    source=NetconfDatastore.CANDIDATE,
                 )
                 post_reply = await opened.session.rpc(post_request)
                 after_xml = post_reply.message.payload
@@ -1080,7 +1110,11 @@ class NetconfWorkbenchService:
 
             result = await executor.execute(plan, config, post_check=post_check)
             execution = _write_result_json(result)
-            status = "PASSED" if result.status.value == "CONFIRMED" else "FAILED"
+            status = (
+                "PASSED"
+                if result.status is NetconfWriteExecutionStatus.CONFIRMED
+                else "FAILED"
+            )
             error_code = result.failure_code
         except NetconfWriteRejected as cause:
             error_code = cause.issues[0].code
@@ -1101,7 +1135,11 @@ class NetconfWorkbenchService:
         ended = time.time_ns()
         receipt = self._finalize(
             target,
-            operation="candidate-confirmed-write",
+            operation=(
+                "candidate-confirmed-write"
+                if lock_candidate
+                else "candidate-confirmed-global-shared-write"
+            ),
             status=status,
             started_at_ns=started,
             ended_at_ns=ended,
@@ -1115,9 +1153,14 @@ class NetconfWorkbenchService:
             extra_secret={
                 "before_xml": _xml_text(before_xml),
                 "execution": execution,
+                "write_mode": "locked" if lock_candidate else "global-shared",
             },
         )
-        return {**receipt, "execution": execution}
+        return {
+            **receipt,
+            "execution": execution,
+            "write_mode": "locked" if lock_candidate else "global-shared",
+        }
 
     async def _open(self, endpoint: EndpointRecord) -> _OpenedSession:
         trust = _trust_from_endpoint(endpoint)
@@ -1136,6 +1179,7 @@ class NetconfWorkbenchService:
         session = NetconfSession(
             transport,
             _LOCAL_HELLO,
+            codec_limits=_WORKBENCH_NETCONF_LIMITS,
             config=NetconfSessionConfig(
                 hello_timeout_seconds=timeout_seconds,
                 default_rpc_timeout_seconds=timeout_seconds,
@@ -1184,6 +1228,7 @@ class NetconfWorkbenchService:
         timeout: int,
         approval_binding_hash: str | None,
         approval_expires_at: datetime,
+        lock_candidate: bool,
     ) -> NetconfWriteRequest:
         fixture_hash = hashlib.sha256(config).hexdigest()
         inventory_hash = hashlib.sha256(
@@ -1199,18 +1244,26 @@ class NetconfWorkbenchService:
                 {
                     "confirmed_timeout_seconds": timeout,
                     "fixture_hash": fixture_hash,
+                    "lock_candidate": lock_candidate,
                 }
             )
         ).hexdigest()
-        scenario_hash = hashlib.sha256(b"interactive-netconf-candidate-confirmed/v1").hexdigest()
+        scenario = (
+            b"interactive-netconf-candidate-confirmed-locked/v1"
+            if lock_candidate
+            else b"interactive-netconf-candidate-confirmed-global-shared/v1"
+        )
+        scenario_hash = hashlib.sha256(scenario).hexdigest()
         return NetconfWriteRequest(
             path=NetconfWritePath.CANDIDATE_CONFIRMED,
-            target_device_id=target.device.id,
+            # The executor verifies the live SSH transport by EndpointRecord.id.
+            # Device identity remains bound through inventory_hash and the receipt.
+            target_device_id=target.endpoint.id,
             target_allowed=True,
             lab_opt_in=True,
             schema_hash=hashlib.sha256(_canonical_json(sorted(capabilities))).hexdigest(),
             fixture_hash=fixture_hash,
-            before_snapshot_hash=hashlib.sha256(before_xml).hexdigest(),
+            before_snapshot_hash=_snapshot_hash(before_xml),
             scenario_hash=scenario_hash,
             parameter_hash=parameter_hash,
             inventory_hash=inventory_hash,
@@ -1218,6 +1271,7 @@ class NetconfWorkbenchService:
             approval_binding_hash=approval_binding_hash,
             approval_expires_at=approval_expires_at,
             confirmed_timeout_seconds=timeout,
+            lock_candidate=lock_candidate,
         )
 
     def _finalize(
@@ -1456,6 +1510,7 @@ def _write_result_json(result: object) -> dict[str, object]:
         "server_capabilities_hash": result.server_capabilities_hash,  # type: ignore[attr-defined]
         "config_sha256": result.config_sha256,  # type: ignore[attr-defined]
         "persist_id": result.persist_id,  # type: ignore[attr-defined]
+        "lock_candidate": result.lock_candidate,  # type: ignore[attr-defined]
         "steps": [asdict(step) for step in result.steps],  # type: ignore[attr-defined]
         "post_check_evidence_hash": result.post_check_evidence_hash,  # type: ignore[attr-defined]
         "unlock_succeeded": result.unlock_succeeded,  # type: ignore[attr-defined]
@@ -1507,7 +1562,147 @@ def _config_bytes(value: str) -> bytes:
             "NETCONF_WRITE_CONFIG_TOO_LARGE",
             "NETCONF 설정 XML이 허용 크기를 초과했습니다.",
         )
-    return encoded
+    lowered = value.casefold()
+    if "<!doctype" in lowered or "<!entity" in lowered:
+        raise WorkbenchServiceError(
+            "NETCONF_WRITE_CONFIG_DTD_FORBIDDEN",
+            "쓰기 설정에는 DTD 또는 entity 선언을 사용할 수 없습니다.",
+        )
+    if "<!--" in value or "<?" in value:
+        raise WorkbenchServiceError(
+            "NETCONF_WRITE_CONFIG_MARKUP_FORBIDDEN",
+            "쓰기 설정에는 주석 또는 처리 명령을 사용할 수 없습니다.",
+        )
+    return _unwrap_config_payload(encoded)
+
+
+def _snapshot_hash(response_xml: bytes) -> str:
+    """Hash candidate data without the per-request NETCONF RPC envelope."""
+
+    try:
+        root = ET.fromstring(response_xml)
+    except ET.ParseError as cause:
+        raise WorkbenchServiceError(
+            "NETCONF_BEFORE_SNAPSHOT_INVALID",
+            "candidate 사전 스냅샷 XML을 해석하지 못했습니다.",
+            status=422,
+        ) from cause
+    data = next(
+        (
+            child
+            for child in root
+            if _xml_namespace(child.tag) == _NETCONF_XML_NAMESPACE
+            and _xml_name(child.tag) == "data"
+        ),
+        None,
+    )
+    if data is None:
+        raise WorkbenchServiceError(
+            "NETCONF_BEFORE_SNAPSHOT_DATA_MISSING",
+            "candidate 사전 스냅샷에 NETCONF data 요소가 없습니다.",
+            status=422,
+        )
+    canonical = ET.canonicalize(
+        xml_data=ET.tostring(data, encoding="unicode"),
+        with_comments=False,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _unwrap_config_payload(encoded: bytes) -> bytes:
+    """Accept model data or unwrap a copied NETCONF edit-config request."""
+
+    try:
+        root = ET.fromstring(encoded)
+    except ET.ParseError:
+        # The write executor performs the authoritative fragment and safety validation.
+        return encoded
+
+    root_name = _xml_name(root.tag)
+    root_namespace = _xml_namespace(root.tag)
+    if root_namespace != _NETCONF_XML_NAMESPACE or root_name not in {
+        "rpc",
+        "edit-config",
+        "config",
+    }:
+        return encoded
+
+    operation = root
+    if root_name == "rpc":
+        operations = [
+            child
+            for child in root
+            if _xml_namespace(child.tag) == _NETCONF_XML_NAMESPACE
+        ]
+        if len(operations) != 1 or _xml_name(operations[0].tag) != "edit-config":
+            raise WorkbenchServiceError(
+                "NETCONF_WRITE_RPC_OPERATION_INVALID",
+                "쓰기 입력의 rpc에는 edit-config 작업 하나만 있어야 합니다.",
+            )
+        operation = operations[0]
+
+    if _xml_name(operation.tag) == "edit-config":
+        target = next(
+            (
+                child
+                for child in operation
+                if _xml_namespace(child.tag) == _NETCONF_XML_NAMESPACE
+                and _xml_name(child.tag) == "target"
+            ),
+            None,
+        )
+        if target is not None and not any(
+            _xml_namespace(child.tag) == _NETCONF_XML_NAMESPACE
+            and _xml_name(child.tag) == "candidate"
+            for child in target
+        ):
+            raise WorkbenchServiceError(
+                "NETCONF_WRITE_TARGET_INVALID",
+                "이 프로그램의 안전 쓰기는 candidate 대상만 허용합니다.",
+            )
+        configs = [
+            child
+            for child in operation
+            if _xml_namespace(child.tag) == _NETCONF_XML_NAMESPACE
+            and _xml_name(child.tag) == "config"
+        ]
+        if len(configs) != 1:
+            raise WorkbenchServiceError(
+                "NETCONF_WRITE_CONFIG_WRAPPER_INVALID",
+                "edit-config 안에는 config 요소 하나가 필요합니다.",
+            )
+        config = configs[0]
+    else:
+        config = operation
+
+    if (config.text or "").strip() or any((child.tail or "").strip() for child in config):
+        raise WorkbenchServiceError(
+            "NETCONF_WRITE_CONFIG_WRAPPER_TEXT",
+            "config 요소에는 설정 XML 외의 텍스트를 넣을 수 없습니다.",
+        )
+    children = list(config)
+    if not children:
+        raise WorkbenchServiceError(
+            "NETCONF_WRITE_CONFIG_EMPTY",
+            "config 요소 안에 적용할 설정 XML이 없습니다.",
+        )
+    normalized = b"".join(ET.tostring(child, encoding="utf-8") for child in children)
+    if len(normalized) > _MAX_XML_BYTES:
+        raise WorkbenchServiceError(
+            "NETCONF_WRITE_CONFIG_TOO_LARGE",
+            "NETCONF 설정 XML이 허용 크기를 초과했습니다.",
+        )
+    return normalized
+
+
+def _xml_name(tag: object) -> str:
+    value = str(tag)
+    return value.split("}", 1)[1] if value.startswith("{") and "}" in value else value
+
+
+def _xml_namespace(tag: object) -> str:
+    value = str(tag)
+    return value[1:].split("}", 1)[0] if value.startswith("{") and "}" in value else ""
 
 
 def _confirmed_timeout(value: int) -> int:
@@ -1517,6 +1712,17 @@ def _confirmed_timeout(value: int) -> int:
             "confirmed-commit timeout은 30초에서 600초 사이여야 합니다.",
         )
     return value
+
+
+def _write_mode_lock_candidate(value: str) -> bool:
+    if value == "locked":
+        return True
+    if value == "global-shared":
+        return False
+    raise WorkbenchServiceError(
+        "NETCONF_WRITE_MODE_INVALID",
+        "NETCONF 쓰기 모드는 locked 또는 global-shared여야 합니다.",
+    )
 
 
 def _sha256(value: object, label: str) -> str:

@@ -39,13 +39,6 @@ NETCONF_WRITABLE_RUNNING_CAPABILITY = "urn:ietf:params:netconf:capability:writab
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _MIN_CONFIRMED_TIMEOUT_SECONDS = 30
 _MAX_CONFIRMED_TIMEOUT_SECONDS = 600
-_EXPECTED_CLEANUP_SEQUENCE = (
-    "cancel-commit(if-active)",
-    "discard-changes(candidate)",
-    "unlock(candidate)",
-)
-
-
 class NetconfWriteExecutionStatus(str, Enum):
     """Terminal status retained in redaction-safe execution evidence."""
 
@@ -134,6 +127,7 @@ class NetconfWriteExecutionResult:
     server_capabilities_hash: str
     config_sha256: str
     persist_id: str
+    lock_candidate: bool
     steps: tuple[NetconfWriteStepEvidence, ...]
     post_check_evidence_hash: str | None
     observed_rollback_snapshot_hash: str | None
@@ -248,8 +242,13 @@ def _is_sha256(value: str | None) -> bool:
     return bool(value and _SHA256_PATTERN.fullmatch(value))
 
 
-def _expected_operations(capabilities: NetconfCapabilities) -> tuple[str, ...]:
-    operations = ["lock(candidate)", "edit-config(candidate)"]
+def _expected_operations(
+    capabilities: NetconfCapabilities, lock_candidate: bool
+) -> tuple[str, ...]:
+    operations = []
+    if lock_candidate:
+        operations.append("lock(candidate)")
+    operations.append("edit-config(candidate)")
     if capabilities.validate:
         operations.append("validate(candidate)")
     operations.extend(
@@ -257,9 +256,17 @@ def _expected_operations(capabilities: NetconfCapabilities) -> tuple[str, ...]:
             "confirmed-commit",
             "post-check(candidate)",
             "confirm-commit",
-            "unlock(candidate)",
         )
     )
+    if lock_candidate:
+        operations.append("unlock(candidate)")
+    return tuple(operations)
+
+
+def _expected_cleanup(lock_candidate: bool) -> tuple[str, ...]:
+    operations = ["cancel-commit(if-active)"]
+    if lock_candidate:
+        operations.extend(("discard-changes(candidate)", "unlock(candidate)"))
     return tuple(operations)
 
 
@@ -495,15 +502,16 @@ class NetconfCandidateWriteExecutor:
         externally_cancelled = False
 
         try:
-            self._raise_if_cancelled(cancel_event)
-            await self._send(
-                plan,
-                state,
-                "lock(candidate)",
-                "lock",
-                _lock_rpc,
-            )
-            state.locked = True
+            if plan.lock_candidate:
+                self._raise_if_cancelled(cancel_event)
+                await self._send(
+                    plan,
+                    state,
+                    "lock(candidate)",
+                    "lock",
+                    _lock_rpc,
+                )
+                state.locked = True
 
             self._raise_if_cancelled(cancel_event)
             await self._send(
@@ -580,7 +588,7 @@ class NetconfCandidateWriteExecutor:
                 "NETCONF candidate confirmed-commit execution failed.",
                 result=result,
             )
-        if not state.unlock_succeeded:
+        if plan.lock_candidate and not state.unlock_succeeded:
             result = self._result(
                 plan,
                 state,
@@ -612,8 +620,9 @@ class NetconfCandidateWriteExecutor:
         intentionally_terminated = False
 
         try:
-            await self._send(plan, state, "lock(candidate)", "lock", _lock_rpc)
-            state.locked = True
+            if plan.lock_candidate:
+                await self._send(plan, state, "lock(candidate)", "lock", _lock_rpc)
+                state.locked = True
             await self._send(
                 plan,
                 state,
@@ -723,12 +732,14 @@ class NetconfCandidateWriteExecutor:
                 "NETCONF_WRITE_PLAN_CAPABILITIES_INVALID",
                 "The approved write plan lacks required candidate rollback capabilities.",
             )
-        if plan.operation_sequence != _expected_operations(plan.capabilities):
+        if plan.operation_sequence != _expected_operations(
+            plan.capabilities, plan.lock_candidate
+        ):
             raise NetconfWriteExecutionError(
                 "NETCONF_WRITE_PLAN_SEQUENCE_INVALID",
                 "The approved write operation sequence is not the V1 sequence.",
             )
-        if plan.failure_cleanup_sequence != _EXPECTED_CLEANUP_SEQUENCE:
+        if plan.failure_cleanup_sequence != _expected_cleanup(plan.lock_candidate):
             raise NetconfWriteExecutionError(
                 "NETCONF_WRITE_PLAN_CLEANUP_INVALID",
                 "The approved write cleanup sequence is not the V1 sequence.",
@@ -1085,6 +1096,7 @@ class NetconfCandidateWriteExecutor:
             server_capabilities_hash=server_capabilities_hash,
             config_sha256=config_sha256,
             persist_id=plan.persist_id,
+            lock_candidate=plan.lock_candidate,
             steps=tuple(state.steps),
             post_check_evidence_hash=state.post_check_evidence_hash,
             observed_rollback_snapshot_hash=state.observed_rollback_snapshot_hash,

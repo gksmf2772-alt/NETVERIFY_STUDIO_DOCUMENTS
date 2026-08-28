@@ -14,6 +14,7 @@ from netverify.device_cli import CliHostKeyObservation
 from netverify.ui.app import build_workbench_window
 from netverify.ui.tokens import apply_theme, load_design_tokens
 from netverify.workbench import WorkbenchRuntime, WorkbenchRuntimeConfig
+from netverify.workbench.netconf_service import WorkbenchServiceError
 
 
 @unittest.skipUnless(os.name == "nt", "Workbench quick target requires Windows")
@@ -92,6 +93,80 @@ class WorkbenchQuickTargetTests(unittest.TestCase):
                     window.netconf_quick_target_button,
                 ):
                     self.assertEqual(button.text(), "빠른 대상 추가")
+                self.assertEqual(window.netconf_write_mode.currentData(), "locked")
+                self.assertTrue(window.global_shared_opt_in.isHidden())
+                shared_index = window.netconf_write_mode.findData("global-shared")
+                window.netconf_write_mode.setCurrentIndex(shared_index)
+                self.assertFalse(window.global_shared_opt_in.isHidden())
+                self.assertIn("candidate 잠금 없이", window.netconf_write_mode_note.text())
+                window.preflight = {"approval_binding_hash": "approved"}
+                window.lab_opt_in.setChecked(True)
+                self.assertFalse(window.write_button.isEnabled())
+                window.global_shared_opt_in.setChecked(True)
+                self.assertTrue(window.write_button.isEnabled())
+                window.netconf_write_mode.setCurrentIndex(
+                    window.netconf_write_mode.findData("locked")
+                )
+                self.assertIsNone(window.preflight)
+                self.assertFalse(window.write_button.isEnabled())
+                window.results_project.addItem("test", "project-1")
+                with patch.object(window, "_start") as start:
+                    window._load_receipts()
+                self.assertFalse(start.call_args.kwargs["announce"])
+                with patch.object(window, "_start") as start:
+                    window._load_receipts(announce=True)
+                self.assertTrue(start.call_args.kwargs["announce"])
+                self.assertEqual(window.netconf_read_example.currentData(), "custom")
+                self.assertIn("ietf-netconf-monitoring", window.filter_xml.toPlainText())
+                window.netconf_read_example.setCurrentIndex(
+                    window.netconf_read_example.findData("nokia-version")
+                )
+                self.assertEqual(window.read_operation.currentText(), "get")
+                self.assertIn("urn:nokia.com:sros:ns:yang:sr:state", window.filter_xml.toPlainText())
+                self.assertIn("<version/>", window.filter_xml.toPlainText())
+                window.filter_xml.setPlainText("<custom/>")
+                self.assertEqual(window.netconf_read_example.currentData(), "custom")
+                window.netconf_read_example.setCurrentIndex(
+                    window.netconf_read_example.findData("nokia-full-config")
+                )
+                self.assertEqual(window.read_operation.currentText(), "get-config")
+                self.assertEqual(window.read_datastore.currentText(), "running")
+                self.assertEqual(window.filter_xml.toPlainText(), "")
+                window.netconf_read_example.setCurrentIndex(0)
+                window.read_operation.setCurrentText("get")
+                self.assertFalse(window.read_datastore.isEnabled())
+                window.read_operation.setCurrentText("get-config")
+                self.assertTrue(window.read_datastore.isEnabled())
+                self.assertEqual(window.read_datastore.currentText(), "running")
+                self.assertEqual(window.filter_xml.toPlainText(), "")
+                window.read_operation.setCurrentText("get")
+                self.assertIn("ietf-netconf-monitoring", window.filter_xml.toPlainText())
+                window._begin_netconf_read()
+                self.assertIn("실행 중", window.netconf_response_state_label.text())
+                self.assertIn("장비 응답을 기다리고 있습니다", window.response_text.toPlainText())
+
+                receipt = {
+                    "status": "PASSED",
+                    "ended_at_ns": time.time_ns(),
+                    "duration_ms": 12.5,
+                    "response_xml": (
+                        '<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">'
+                        "<data><system><name>SR12e</name></system></data></rpc-reply>"
+                    ),
+                    "server_capability_count": 103,
+                }
+                with patch.object(window, "_load_receipts"):
+                    window._show_receipt(receipt)
+                self.assertEqual(window.netconf_result_tabs.currentIndex(), 0)
+                self.assertEqual(
+                    window.netconf_result_tree.topLevelItem(0).text(0), "rpc-reply"
+                )
+                self.assertIn("SR12e", window.netconf_xml_text.toPlainText())
+                self.assertNotIn("response_xml", window.response_text.toPlainText())
+                window.netconf_tree_search.setText("SR12e")
+                self.assertFalse(window.netconf_result_tree.topLevelItem(0).isHidden())
+                window.netconf_tree_search.setText("missing-value")
+                self.assertTrue(window.netconf_result_tree.topLevelItem(0).isHidden())
 
                 window._open_quick_target("snmp-v2c")
                 self.application.processEvents()
@@ -125,7 +200,7 @@ class WorkbenchQuickTargetTests(unittest.TestCase):
                 runtime.close()
 
     @patch("netverify.workbench.cli_service.observe_cli_host_key", new_callable=AsyncMock)
-    def test_cli_and_snmp_quick_targets_share_the_created_project(
+    def test_cli_device_is_reused_when_adding_snmp_endpoint(
         self, observe_host_key: AsyncMock
     ) -> None:
         observe_host_key.return_value = self._observation("192.0.2.20", 22)
@@ -157,19 +232,47 @@ class WorkbenchQuickTargetTests(unittest.TestCase):
                     window.cli_target_combo.currentData(),
                     window.cli_targets[0]["endpoint_id"],
                 )
+                device_id = window.cli_targets[0]["device_id"]
+                self.assertIsNone(window.snmp_target_combo.currentData())
+                self.assertEqual(
+                    window._selected_combo_device_id(window.snmp_target_combo),
+                    device_id,
+                )
+                self.assertIn("SNMP 연결 설정 필요", window.snmp_target_combo.currentText())
 
                 window._open_quick_target("snmp-v2c")
+                self.assertEqual(window.quick_target_device.currentData(), device_id)
+                self.assertEqual(window.quick_target_host.text(), "192.0.2.20")
+                self.assertTrue(window.quick_target_host.isReadOnly())
                 window.quick_target_community.setText("local-community")
                 window._save_quick_target()
                 self._wait_for_tasks(window)
 
                 self.assertEqual(len(window.projects), 1)
                 self.assertEqual(len(window.snmp_targets), 1)
-                self.assertEqual(window.snmp_targets[0]["host"], "127.0.0.1")
+                self.assertEqual(window.snmp_targets[0]["host"], "192.0.2.20")
+                self.assertEqual(window.snmp_targets[0]["device_id"], device_id)
                 self.assertEqual(
                     window.snmp_target_combo.currentData(),
                     window.snmp_targets[0]["endpoint_id"],
                 )
+                snmp_endpoint_id = window.snmp_targets[0]["endpoint_id"]
+                self.assertEqual(
+                    runtime._snmp._target(snmp_endpoint_id).endpoint.host,
+                    "192.0.2.20",
+                )
+                with self.assertRaises(WorkbenchServiceError) as raised:
+                    runtime._snmp.preflight_set(
+                        endpoint_id=snmp_endpoint_id,
+                        oid="1.3.6.1.2.1.1.5.0",
+                        value_type="OCTET_STRING",
+                        value="blocked-remote-write",
+                    )
+                self.assertEqual(raised.exception.code, "SNMP_LOOPBACK_REQUIRED")
+                inventory = window.client.request(
+                    "GET", f"/v1/projects/{window.projects[0]['id']}/devices?limit=200"
+                )
+                self.assertEqual(len(inventory.body.get("items", [])), 1)
                 observe_host_key.assert_awaited_once_with(
                     "192.0.2.20", 22, connect_timeout_seconds=15.0
                 )

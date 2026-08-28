@@ -55,9 +55,12 @@ class SnmpV3Target:
     timeout_seconds: float = 1.0
     max_size: int = 65507
     context_name: bytes = b""
+    allow_non_loopback: bool = False
 
     def __post_init__(self) -> None:
-        if self.host != "127.0.0.1":
+        if not isinstance(self.allow_non_loopback, bool):
+            raise TypeError("allow_non_loopback must be a boolean")
+        if self.host != "127.0.0.1" and not self.allow_non_loopback:
             raise ValueError("E1 SNMPv3 manager is restricted to 127.0.0.1")
         if (
             isinstance(self.port, bool)

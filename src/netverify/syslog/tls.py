@@ -171,6 +171,7 @@ class SyslogTlsCollector(SyslogTcpCollector):
         host: str = "127.0.0.1",
         port: int = 0,
         result_queue_size: int = 200,
+        allow_non_loopback: bool = False,
     ) -> SyslogTlsCollector:
         collector = cls(
             service,
@@ -178,7 +179,11 @@ class SyslogTlsCollector(SyslogTcpCollector):
             tls_profile,
             result_queue_size=result_queue_size,
         )
-        await collector._start(host=host, port=port)
+        await collector._start(
+            host=host,
+            port=port,
+            allow_non_loopback=allow_non_loopback,
+        )
         return collector
 
     @property

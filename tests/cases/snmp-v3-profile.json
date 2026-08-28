@@ -11,7 +11,7 @@
     },
     {
       "path": "src/netverify/snmp/manager.py",
-      "sha256": "8e7f0e14753e841069c28aba45b5f8d9bc5daed5b334f2e7ae86b8260193ead8"
+      "sha256": "843dee2595fc86cb4f3162f80eb9997d78f66275074d7e2ebbbc80eb95eba6ae"
     },
     {
       "path": "src/netverify/snmp/v3.py",
@@ -19,7 +19,7 @@
     },
     {
       "path": "src/netverify/snmp/v3_manager.py",
-      "sha256": "2df30eeaf4577fd8519e89a8c29332d72dbcd595bae3d5de9f2233ea55e38748"
+      "sha256": "11ba31e9f2706346a7e3038abedef16b3fa49964a0072f97171682a4e1b7630c"
     },
     {
       "path": "src/netverify/snmp/v3_agent.py",
@@ -31,7 +31,7 @@
     },
     {
       "path": "tests/test_snmp_v3.py",
-      "sha256": "db57cd1529d7cdbe1a65077afe3744b868acbba24133256db6372610781a62d8"
+      "sha256": "11c65e78c479e8d2662cb6f65433f941f9168adeb60581cd4ea5ce641ed2f40a"
     }
   ],
   "runtime_contract": [
@@ -44,14 +44,14 @@
     "unknown engine, unknown user, wrong digest, decryption and time-window reports remain distinct"
   ],
   "security_contract": [
-    "manager and mock agent are restricted to 127.0.0.1",
+    "manager defaults to 127.0.0.1 and non-loopback reads require explicit opt-in; mock agent remains loopback-only",
     "auth and privacy passphrases are typed SecretValue instances and never serialized",
     "localized key identifiers are SHA-256 digests and contain no key bytes",
     "SQLite salt reservation is atomic and monotonic across process restart per localized key",
     "only HMAC-SHA-256-192 and AES-128-CFB are implemented; no MD5, SHA-1 or DES fallback exists",
     "observations store wire hashes, security OIDs and field lengths but no user name, passphrase, key or whole plaintext packet"
   ],
-  "network_scope": "127.0.0.1 only",
+  "network_scope": "127.0.0.1 by default; explicit non-loopback read opt-in",
   "external_network_side_effects": false,
   "device_side_effects": false,
   "release_claim": "local SNMPv3 authPriv read base only; SET safety, signed v1/v2c policy, independent BER fixture, external manager/agent interoperability and full v3 mock VACM/replay acceptance remain pending"

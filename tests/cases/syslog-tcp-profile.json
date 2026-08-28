@@ -15,11 +15,11 @@
     },
     {
       "path": "src/netverify/syslog/tcp.py",
-      "sha256": "56f434d8e2476ea2a0d276adc388bd83ad5306f988e79cd830f2aabd034014c7"
+      "sha256": "a78a10784fce921c5c649fe8989958839a4e908c219c7189b3f1ab7bf74b663a"
     },
     {
       "path": "src/netverify/syslog/ingest.py",
-      "sha256": "393ed27101819b3128735d4f8ec7f4a2d0622fe535966b80f59daa6635a4e1fc"
+      "sha256": "edd2714cd8f92a38afa9ec3d25023c89dbba6bd8440efdf2ce65ba89462ac547"
     },
     {
       "path": "src/netverify/syslog/__init__.py",
@@ -39,13 +39,13 @@
     "real loopback TCP frames use the common raw-preserving parser and observation store"
   ],
   "security_contract": [
-    "listener bind is restricted to 127.0.0.1",
+    "listener bind defaults to 127.0.0.1; an external IPv4 bind requires explicit approval and a source CIDR allowlist",
     "frame, prefix, read and notification queue bounds are explicit",
     "fatal framing state cannot resume parsing later bytes",
     "one failed connection does not stop the listener or another connection"
   ],
-  "network_scope": "127.0.0.1 only",
+  "network_scope": "127.0.0.1 by default; approved IPv4 bind with an enforced source CIDR allowlist",
   "external_network_side_effects": false,
   "device_side_effects": false,
-  "release_claim": "local RFC 6587 TCP framing evidence only; external sender interoperability and performance/soak remain pending"
+  "release_claim": "local RFC 6587 TCP framing and approved external-bind source-policy implementation; real external sender interoperability and performance/soak remain pending"
 }

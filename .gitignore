@@ -4,6 +4,7 @@ __pycache__/
 *.so
 
 .venv/
+.runtime-venv/
 .uv-cache/
 .pytest_cache/
 .mypy_cache/

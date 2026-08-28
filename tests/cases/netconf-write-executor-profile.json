@@ -13,11 +13,11 @@
   "source_bindings": [
     {
       "path": "src/netverify/netconf/write_executor.py",
-      "sha256": "75380ca8e9ebe01f4d490e449bc403db447bc1b9944e879099c486a32bf833bf"
+      "sha256": "00f4e86d36d27cb2ff157fd5be413bba9b361fed245459e748ab2a51aff2baa5"
     },
     {
       "path": "src/netverify/netconf/write_policy.py",
-      "sha256": "3e11af24a0ebd04cc275629428ead541c7e0fa59c6ebe2ae2df4d80b75f03388"
+      "sha256": "822f1b794c926004c64d6a43f713f173af053c06b59db311642c2242dfc56e12"
     },
     {
       "path": "src/netverify/netconf/session.py",
@@ -29,11 +29,11 @@
     },
     {
       "path": "tests/test_netconf_write_executor.py",
-      "sha256": "58d8d16531f456e5272d38cbb2751c8bd87a21d4b63e8fed7f1af0a0ceeef0fa"
+      "sha256": "b2cf3d69d87c92da46feb206fb6b3f5a6f4f53b9f02720ef3d028016fbb2fd0e"
     },
     {
       "path": "tests/test_netconf_write_policy.py",
-      "sha256": "b24ab2f6ec02aac6d48b4045f40ced7d467c4627b6d168e9a6e7260eed9c4b36"
+      "sha256": "077518d8b82636e1c96e7e5ab42ebbdb5682ff43fa656d0ee8d34a4b9e5b0e48"
     }
   ],
   "fixture_manifest": {

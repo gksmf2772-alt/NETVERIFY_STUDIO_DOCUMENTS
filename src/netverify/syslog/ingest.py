@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -38,6 +39,7 @@ class SyslogIngestService:
         parser: SyslogParser,
         store: BulkObservationStore,
         *,
+        allowed_source_cidrs: tuple[str, ...] | None = None,
         id_factory: Callable[[], str] = new_uuid7,
         clock_ns: Callable[[], int] = time.time_ns,
     ) -> None:
@@ -49,16 +51,46 @@ class SyslogIngestService:
             raise TypeError("store must implement BulkObservationStore")
         if not callable(id_factory) or not callable(clock_ns):
             raise TypeError("id_factory and clock_ns must be callable")
+        if allowed_source_cidrs is not None and (
+            not isinstance(allowed_source_cidrs, tuple)
+            or not allowed_source_cidrs
+            or len(allowed_source_cidrs) > 32
+        ):
+            raise ValueError("allowed_source_cidrs must contain 1 through 32 CIDRs")
+        allowed_networks: tuple[ipaddress.IPv4Network, ...] | None = None
+        if allowed_source_cidrs is not None:
+            networks: list[ipaddress.IPv4Network] = []
+            for cidr in allowed_source_cidrs:
+                if not isinstance(cidr, str) or not cidr or cidr != cidr.strip():
+                    raise ValueError("allowed source CIDRs must be non-empty trimmed strings")
+                try:
+                    network = ipaddress.ip_network(cidr, strict=False)
+                except ValueError as cause:
+                    raise ValueError("allowed source CIDR is invalid") from cause
+                if not isinstance(network, ipaddress.IPv4Network) or network.is_multicast:
+                    raise ValueError("allowed source CIDRs must be unicast IPv4 networks")
+                networks.append(network)
+            allowed_networks = tuple(networks)
         self._project_id = project_id
         self._parser = parser
         self._store = store
         self._id_factory = id_factory
         self._clock_ns = clock_ns
+        self._allowed_source_networks = allowed_networks
+        self._allowed_source_cidrs = (
+            tuple(str(network) for network in allowed_networks)
+            if allowed_networks is not None
+            else None
+        )
         self._last_source_timestamp: dict[tuple[str, str | None, str | None], datetime] = {}
 
     @property
     def project_id(self) -> str:
         return self._project_id
+
+    @property
+    def allowed_source_cidrs(self) -> tuple[str, ...] | None:
+        return self._allowed_source_cidrs
 
     def ingest_datagram(
         self,
@@ -91,6 +123,7 @@ class SyslogIngestService:
         truncated: bool = False,
         transport_context: dict[str, object] | None = None,
     ) -> SyslogIngestResult:
+        self._require_allowed_source(source_host)
         event_id = self._id_factory()
         received = self._clock_ns() if received_at_ns is None else received_at_ns
         try:
@@ -134,6 +167,25 @@ class SyslogIngestService:
                 cause_code=cause.code,
             ) from cause
         return SyslogIngestResult(event=event, observation=observation)
+
+    def _require_allowed_source(self, source_host: str) -> None:
+        networks = self._allowed_source_networks
+        if networks is None:
+            return
+        try:
+            address = ipaddress.ip_address(source_host)
+        except ValueError as cause:
+            raise SyslogIngestError(
+                "SYSLOG_SOURCE_NOT_ALLOWED",
+                "Syslog source address is outside the listener allowlist",
+            ) from cause
+        if not isinstance(address, ipaddress.IPv4Address) or not any(
+            address in network for network in networks
+        ):
+            raise SyslogIngestError(
+                "SYSLOG_SOURCE_NOT_ALLOWED",
+                "Syslog source address is outside the listener allowlist",
+            )
 
     def _classify_source_order(self, event: SyslogEvent) -> SyslogEvent:
         if event.source_timestamp is None:

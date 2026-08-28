@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 from dataclasses import dataclass
 
 from .ingest import SyslogIngestError, SyslogIngestResult, SyslogIngestService
@@ -13,6 +14,7 @@ class SyslogUdpCollectorStats:
     datagrams_received: int
     observations_stored: int
     ingest_errors: int
+    source_policy_rejections: int
     result_notifications_dropped: int
 
 
@@ -38,6 +40,7 @@ class SyslogUdpCollector:
         self._datagrams_received = 0
         self._observations_stored = 0
         self._ingest_errors = 0
+        self._source_policy_rejections = 0
         self._result_notifications_dropped = 0
         self._last_error: SyslogIngestError | None = None
 
@@ -49,9 +52,18 @@ class SyslogUdpCollector:
         host: str = "127.0.0.1",
         port: int = 0,
         result_queue_size: int = 200,
+        allow_non_loopback: bool = False,
     ) -> SyslogUdpCollector:
-        if host != "127.0.0.1":
-            raise ValueError("E1 Syslog UDP collector is restricted to 127.0.0.1")
+        if not isinstance(allow_non_loopback, bool):
+            raise TypeError("allow_non_loopback must be a boolean")
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError as cause:
+            raise ValueError("Syslog UDP bind host must be a numeric IP address") from cause
+        if not isinstance(address, ipaddress.IPv4Address) or address.is_multicast:
+            raise ValueError("Syslog UDP bind host must be a unicast IPv4 address")
+        if not address.is_loopback and not allow_non_loopback:
+            raise ValueError("non-loopback Syslog UDP bind requires explicit opt-in")
         if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
             raise ValueError("port must be from 0 through 65535")
         collector = cls(service, result_queue_size=result_queue_size)
@@ -76,6 +88,7 @@ class SyslogUdpCollector:
             datagrams_received=self._datagrams_received,
             observations_stored=self._observations_stored,
             ingest_errors=self._ingest_errors,
+            source_policy_rejections=self._source_policy_rejections,
             result_notifications_dropped=self._result_notifications_dropped,
         )
 
@@ -104,7 +117,10 @@ class SyslogUdpCollector:
                 source_port=int(address[1]),
             )
         except SyslogIngestError as cause:
-            self._ingest_errors += 1
+            if cause.code == "SYSLOG_SOURCE_NOT_ALLOWED":
+                self._source_policy_rejections += 1
+            else:
+                self._ingest_errors += 1
             self._last_error = cause
             return
         self._observations_stored += 1

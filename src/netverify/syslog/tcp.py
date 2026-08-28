@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import ssl
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ class SyslogTcpCollectorStats:
     frames_received: int
     observations_stored: int
     ingest_errors: int
+    source_policy_rejections: int
     result_notifications_dropped: int
 
 
@@ -64,6 +66,7 @@ class SyslogTcpCollector:
         self._frames_received = 0
         self._observations_stored = 0
         self._ingest_errors = 0
+        self._source_policy_rejections = 0
         self._result_notifications_dropped = 0
         self._last_framing_error: SyslogFramingError | None = None
         self._last_ingest_error: SyslogIngestError | None = None
@@ -77,18 +80,31 @@ class SyslogTcpCollector:
         host: str = "127.0.0.1",
         port: int = 0,
         result_queue_size: int = 200,
+        allow_non_loopback: bool = False,
     ) -> SyslogTcpCollector:
         collector = cls(
             service,
             profile,
             result_queue_size=result_queue_size,
         )
-        await collector._start(host=host, port=port)
+        await collector._start(
+            host=host,
+            port=port,
+            allow_non_loopback=allow_non_loopback,
+        )
         return collector
 
-    async def _start(self, *, host: str, port: int) -> None:
-        if host != "127.0.0.1":
-            raise ValueError("Syslog TCP/TLS collector is restricted to 127.0.0.1")
+    async def _start(self, *, host: str, port: int, allow_non_loopback: bool = False) -> None:
+        if not isinstance(allow_non_loopback, bool):
+            raise TypeError("allow_non_loopback must be a boolean")
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError as cause:
+            raise ValueError("Syslog TCP/TLS bind host must be a numeric IP address") from cause
+        if not isinstance(address, ipaddress.IPv4Address) or address.is_multicast:
+            raise ValueError("Syslog TCP/TLS bind host must be a unicast IPv4 address")
+        if not address.is_loopback and not allow_non_loopback:
+            raise ValueError("non-loopback Syslog TCP/TLS bind requires explicit opt-in")
         if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
             raise ValueError("port must be from 0 through 65535")
         if self._server is not None:
@@ -120,6 +136,7 @@ class SyslogTcpCollector:
             frames_received=self._frames_received,
             observations_stored=self._observations_stored,
             ingest_errors=self._ingest_errors,
+            source_policy_rejections=self._source_policy_rejections,
             result_notifications_dropped=self._result_notifications_dropped,
         )
 
@@ -200,7 +217,10 @@ class SyslogTcpCollector:
                             transport_context=context,
                         )
                     except SyslogIngestError as cause:
-                        self._ingest_errors += 1
+                        if cause.code == "SYSLOG_SOURCE_NOT_ALLOWED":
+                            self._source_policy_rejections += 1
+                        else:
+                            self._ingest_errors += 1
                         self._last_ingest_error = cause
                         continue
                     self._observations_stored += 1

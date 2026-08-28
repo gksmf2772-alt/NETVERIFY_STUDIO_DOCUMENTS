@@ -244,6 +244,14 @@ class SnmpManagerErrorTests(unittest.IsolatedAsyncioTestCase):
     async def test_target_rejects_external_host_and_repr_hides_community(self) -> None:
         with self.assertRaises(ValueError):
             SnmpTarget("0.0.0.0", 161, SnmpVersion.V2C, b"private-secret")
+        remote = SnmpTarget(
+            "192.0.2.10",
+            161,
+            SnmpVersion.V2C,
+            b"private-secret",
+            allow_non_loopback=True,
+        )
+        self.assertEqual(remote.host, "192.0.2.10")
         target = SnmpTarget("127.0.0.1", 161, SnmpVersion.V2C, b"private-secret")
         self.assertNotIn("private-secret", repr(target))
 

@@ -70,6 +70,7 @@ class NetconfWriteRequest:
     approval_binding_hash: str | None
     approval_expires_at: datetime | None
     confirmed_timeout_seconds: int
+    lock_candidate: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +103,7 @@ class NetconfWritePlan:
     policy_hash: str
     approval_expires_at: datetime
     required_evidence: tuple[str, ...]
+    lock_candidate: bool = True
 
 
 class NetconfWriteRejected(ValueError):
@@ -141,6 +143,7 @@ def calculate_write_context_hash(request: NetconfWriteRequest) -> str:
             "confirmed_timeout_seconds": request.confirmed_timeout_seconds,
             "fixture_hash": request.fixture_hash,
             "inventory_hash": request.inventory_hash,
+            "lock_candidate": request.lock_candidate,
             "parameter_hash": request.parameter_hash,
             "path": request.path.value,
             "policy_hash": request.policy_hash,
@@ -160,6 +163,7 @@ def calculate_write_plan_context_hash(plan: NetconfWritePlan) -> str:
             "confirmed_timeout_seconds": plan.confirmed_timeout_seconds,
             "fixture_hash": plan.fixture_hash,
             "inventory_hash": plan.inventory_hash,
+            "lock_candidate": plan.lock_candidate,
             "parameter_hash": plan.parameter_hash,
             "path": plan.path.value,
             "policy_hash": plan.policy_hash,
@@ -195,6 +199,13 @@ def build_write_plan(
 
     if not request.target_device_id.strip():
         issues.append(PreflightIssue("NETCONF_TARGET_REQUIRED", "A target device is required."))
+    if not isinstance(request.lock_candidate, bool):
+        issues.append(
+            PreflightIssue(
+                "NETCONF_WRITE_LOCK_MODE_INVALID",
+                "Candidate lock mode must be an exact boolean.",
+            )
+        )
     if not request.target_allowed:
         issues.append(
             PreflightIssue(
@@ -302,7 +313,10 @@ def build_write_plan(
     assert request.inventory_hash is not None
     assert request.policy_hash is not None
     assert request.approval_expires_at is not None
-    operations = ["lock(candidate)", "edit-config(candidate)"]
+    operations = []
+    if request.lock_candidate:
+        operations.append("lock(candidate)")
+    operations.append("edit-config(candidate)")
     if capabilities.validate:
         operations.append("validate(candidate)")
     operations.extend(
@@ -310,9 +324,14 @@ def build_write_plan(
             "confirmed-commit",
             "post-check(candidate)",
             "confirm-commit",
-            "unlock(candidate)",
         )
     )
+    if request.lock_candidate:
+        operations.append("unlock(candidate)")
+
+    cleanup = ["cancel-commit(if-active)"]
+    if request.lock_candidate:
+        cleanup.extend(("discard-changes(candidate)", "unlock(candidate)"))
 
     return NetconfWritePlan(
         path=request.path,
@@ -320,11 +339,7 @@ def build_write_plan(
         capabilities=capabilities,
         safety_classes=frozenset({SafetyClass.CONFIGURATION_CHANGE}),
         operation_sequence=tuple(operations),
-        failure_cleanup_sequence=(
-            "cancel-commit(if-active)",
-            "discard-changes(candidate)",
-            "unlock(candidate)",
-        ),
+        failure_cleanup_sequence=tuple(cleanup),
         confirmed_timeout_seconds=request.confirmed_timeout_seconds,
         execution_context_hash=execution_context_hash,
         persist_id=f"netverify-{execution_context_hash[:32]}",
@@ -346,6 +361,7 @@ def build_write_plan(
             "rpc-transcript",
             "post-check",
             "timeout-rollback-check",
-            "unlock-result",
+            "unlock-result" if request.lock_candidate else "global-shared-risk-approval",
         ),
+        lock_candidate=request.lock_candidate,
     )
