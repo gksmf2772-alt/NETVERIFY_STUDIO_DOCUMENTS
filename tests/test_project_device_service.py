@@ -151,6 +151,23 @@ class ProjectDeviceServiceTests(unittest.TestCase):
             self.assertEqual(device_missing.exception.code, "DEVICE_NOT_FOUND")
             self.assertEqual(service.list_devices(project.id), ())
 
+    def test_delete_device_removes_its_endpoints_and_preserves_project(self) -> None:
+        with SqliteRepository(self.database_path) as repository:
+            service = RepositoryProjectDeviceService(repository, id_factory=_IdSequence())
+            project = service.create_project(_project_command())
+            device = service.register_device(_device_command(project.id))
+            endpoint = service.add_endpoint(_endpoint_command(device.id))
+
+            deleted = service.delete_device(device.id)
+
+            self.assertEqual(deleted, device)
+            self.assertIsNone(service.get_device(device.id))
+            self.assertIsNone(service.get_endpoint(endpoint.id))
+            self.assertIsNotNone(service.get_project(project.id))
+            with self.assertRaises(ProjectDeviceServiceError) as missing:
+                service.delete_device(device.id)
+            self.assertEqual(missing.exception.code, "DEVICE_NOT_FOUND")
+
     def test_repository_failures_are_translated_without_sql_details(self) -> None:
         duplicate_id = new_uuid7(unix_ms=1_720_000_000_000, random_bits=1)
         with SqliteRepository(self.database_path) as repository:

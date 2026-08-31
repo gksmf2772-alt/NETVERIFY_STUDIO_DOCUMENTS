@@ -329,6 +329,77 @@ class WorkbenchApiApplication(LocalApiApplication):
             )
         if segments == ["v1", "file-transfer", "servers", "start"] and method == "POST":
             return self._idempotent(method, path, headers, body, self._start_file_server)
+        if segments == ["v1", "file-transfer", "sftp", "targets"] and method == "GET":
+            project_id = _query_value(query, "project_id")
+            return self._call(
+                lambda: ApiResponse(
+                    200, {"items": self._file_transfer.list_sftp_targets(project_id)}
+                )
+            )
+        if segments == ["v1", "file-transfer", "sftp", "sessions"] and method == "GET":
+            project_id = _query_value(query, "project_id")
+            return self._call(
+                lambda: ApiResponse(
+                    200, {"items": self._file_transfer.list_sftp_sessions(project_id)}
+                )
+            )
+        if segments == ["v1", "file-transfer", "sftp", "connect"] and method == "POST":
+            return self._idempotent(method, path, headers, body, self._connect_sftp)
+        if len(segments) == 6 and segments[:4] == [
+            "v1",
+            "file-transfer",
+            "sftp",
+            "sessions",
+        ]:
+            session_id, action = segments[4], segments[5]
+            if action == "entries" and method == "GET":
+                remote_path = _query_value(query, "path")
+                return self._call(
+                    lambda: ApiResponse(
+                        200,
+                        {
+                            "directory": self._file_transfer.browse_sftp(
+                                session_id=session_id, path=remote_path
+                            )
+                        },
+                    )
+                )
+            if action == "disconnect" and method == "POST":
+                return self._idempotent(
+                    method,
+                    path,
+                    headers,
+                    body,
+                    lambda _payload: self._service_response(
+                        200,
+                        "session",
+                        lambda: self._file_transfer.disconnect_sftp(session_id),
+                    ),
+                )
+            if action == "upload" and method == "POST":
+                return self._idempotent(
+                    method,
+                    path,
+                    headers,
+                    body,
+                    lambda payload: self._upload_sftp(session_id, payload),
+                )
+            if action == "download" and method == "POST":
+                return self._idempotent(
+                    method,
+                    path,
+                    headers,
+                    body,
+                    lambda payload: self._download_sftp(session_id, payload),
+                )
+            if action == "directories" and method == "POST":
+                return self._idempotent(
+                    method,
+                    path,
+                    headers,
+                    body,
+                    lambda payload: self._create_sftp_directory(session_id, payload),
+                )
         if (
             len(segments) == 5
             and segments[:3] == ["v1", "file-transfer", "servers"]
@@ -388,6 +459,18 @@ class WorkbenchApiApplication(LocalApiApplication):
                         )
                     },
                 )
+            )
+        if segments == ["v1", "flow", "observations", "clear"] and method == "POST":
+            return self._idempotent(
+                method,
+                path,
+                headers,
+                body,
+                lambda payload: self._service_response(
+                    200,
+                    "result",
+                    lambda: self._flow.clear_observations(_text(payload, "project_id")),
+                ),
             )
         if segments == ["v1", "flow", "generate"] and method == "POST":
             return self._idempotent(method, path, headers, body, self._generate_flow)
@@ -952,6 +1035,7 @@ class WorkbenchApiApplication(LocalApiApplication):
             lambda: self._file_transfer.start_server(
                 project_id=_text(payload, "project_id"),
                 protocol=_text(payload, "protocol"),
+                bind_host=_optional_text(payload.get("bind_host", "127.0.0.1"), "bind_host"),
                 root_path=_text(payload, "root_path"),
                 port=_integer(payload.get("port", 0), "port"),
                 credential_ref_id=_optional_text(
@@ -968,6 +1052,58 @@ class WorkbenchApiApplication(LocalApiApplication):
             ),
         )
 
+    def _connect_sftp(self, payload: Mapping[str, Any]) -> ApiResponse:
+        return self._service_response(
+            201,
+            "connection",
+            lambda: self._file_transfer.connect_sftp(
+                project_id=_text(payload, "project_id"),
+                endpoint_id=_text(payload, "endpoint_id"),
+            ),
+        )
+
+    def _upload_sftp(self, session_id: str, payload: Mapping[str, Any]) -> ApiResponse:
+        paths = payload.get("local_paths")
+        if not isinstance(paths, list) or not all(isinstance(item, str) for item in paths):
+            raise ApiProblem(
+                400, "SFTP_UPLOAD_SOURCE_INVALID", "local_paths must be a list of strings"
+            )
+        return self._service_response(
+            200,
+            "receipt",
+            lambda: self._file_transfer.upload_sftp(
+                session_id=session_id,
+                local_paths=tuple(paths),
+                remote_directory=_text(payload, "remote_directory"),
+                allow_overwrite=payload.get("allow_overwrite") is True,
+            ),
+        )
+
+    def _download_sftp(self, session_id: str, payload: Mapping[str, Any]) -> ApiResponse:
+        return self._service_response(
+            200,
+            "receipt",
+            lambda: self._file_transfer.download_sftp(
+                session_id=session_id,
+                remote_path=_text(payload, "remote_path"),
+                local_path=_text(payload, "local_path"),
+                allow_overwrite=payload.get("allow_overwrite") is True,
+            ),
+        )
+
+    def _create_sftp_directory(
+        self, session_id: str, payload: Mapping[str, Any]
+    ) -> ApiResponse:
+        return self._service_response(
+            201,
+            "receipt",
+            lambda: self._file_transfer.create_sftp_directory(
+                session_id=session_id,
+                parent_path=_text(payload, "parent_path"),
+                name=_text(payload, "name"),
+            ),
+        )
+
     def _start_flow_collector(self, payload: Mapping[str, Any]) -> ApiResponse:
         return self._service_response(
             201,
@@ -975,6 +1111,9 @@ class WorkbenchApiApplication(LocalApiApplication):
             lambda: self._flow.start_collector(
                 project_id=_text(payload, "project_id"),
                 protocol=_text(payload, "protocol"),
+                bind_host=_optional_text(
+                    payload.get("bind_host", "127.0.0.1"), "bind_host"
+                ),
                 port=_integer(payload.get("port", 0), "port"),
                 lab_opt_in=payload.get("lab_opt_in") is True,
             ),
@@ -1014,6 +1153,10 @@ class WorkbenchApiApplication(LocalApiApplication):
             "responder",
             lambda: self._ntp.start_responder(
                 project_id=_text(payload, "project_id"),
+                host=_text(payload, "host") if payload.get("host") is not None else "127.0.0.1",
+                client_cidrs=_text_tuple(
+                    payload.get("client_cidrs", ["127.0.0.0/8"]), "client_cidrs"
+                ),
                 port=_integer(payload.get("port", 0), "port"),
                 lease_seconds=_integer(payload.get("lease_seconds", 300), "lease_seconds"),
                 max_requests_per_second=_integer(
@@ -1060,6 +1203,10 @@ class WorkbenchApiApplication(LocalApiApplication):
             "server",
             lambda: self._radius.start_server(
                 project_id=_text(payload, "project_id"),
+                bind_host=_optional_text(payload.get("bind_host", "127.0.0.1"), "bind_host"),
+                client_cidr=_optional_text(
+                    payload.get("client_cidr", "127.0.0.0/8"), "client_cidr"
+                ),
                 port=_integer(payload.get("port", 0), "port"),
                 credential_ref_id=_text(payload, "credential_ref_id"),
                 username=_text(payload, "username"),
@@ -1082,6 +1229,10 @@ class WorkbenchApiApplication(LocalApiApplication):
             "server",
             lambda: self._tacacs.start_server(
                 project_id=_text(payload, "project_id"),
+                bind_host=_optional_text(payload.get("bind_host", "127.0.0.1"), "bind_host"),
+                client_cidr=_optional_text(
+                    payload.get("client_cidr", "127.0.0.0/8"), "client_cidr"
+                ),
                 port=_integer(payload.get("port", 0), "port"),
                 credential_ref_id=_text(payload, "credential_ref_id"),
                 username=_text(payload, "username"),

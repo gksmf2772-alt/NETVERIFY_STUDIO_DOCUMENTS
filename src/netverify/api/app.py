@@ -648,6 +648,8 @@ class LocalApiApplication:
         if len(segments) == 3 and segments[:2] == ["v1", "devices"]:
             if method == "GET":
                 return self._get_device(segments[2]), False
+            if method == "DELETE":
+                return self._delete_device(segments[2]), False
         if len(segments) == 4 and segments[:2] == ["v1", "devices"]:
             device_id, child = segments[2], segments[3]
             if child == "endpoints" and method == "GET":
@@ -1198,6 +1200,10 @@ class LocalApiApplication:
             raise ApiProblem(404, "DEVICE_NOT_FOUND", "device does not exist")
         return ApiResponse(200, {"device": _device_json(device)})
 
+    def _delete_device(self, device_id: str) -> ApiResponse:
+        device = self._inventory.delete_device(device_id)
+        return ApiResponse(200, {"device": _device_json(device), "deleted": True})
+
     def _get_endpoint(self, endpoint_id: str) -> ApiResponse:
         endpoint = self._inventory.get_endpoint(endpoint_id)
         if endpoint is None:
@@ -1697,6 +1703,7 @@ def _service_problem(
         "INVALID_STATE_TRANSITION",
         "IDEMPOTENCY_KEY_REUSED",
         "INVENTORY_CONFLICT",
+        "DEVICE_IN_USE",
         "NMS_INVENTORY_SNAPSHOT_CHANGED",
         "NMS_ALARM_SNAPSHOT_CHANGED",
         "NMS_TIMELINE_SNAPSHOT_CHANGED",

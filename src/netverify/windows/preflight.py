@@ -1204,6 +1204,7 @@ def _run_command(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
         errors="replace",
         shell=False,
         timeout=_SERVICE_TIMEOUT_SECONDS,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
 

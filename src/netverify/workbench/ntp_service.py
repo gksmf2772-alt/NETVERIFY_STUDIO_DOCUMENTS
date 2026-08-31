@@ -1,4 +1,4 @@
-"""Product-facing loopback NTPv4 query and virtual-clock responder workflows."""
+"""Product-facing NTPv4 query and loopback virtual-clock responder workflows."""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ from netverify.security import (
     SecretAccessPurpose,
 )
 from netverify.storage import new_uuid7
+from netverify.windows import PowerShellWindowsPreflightInspector, WindowsPreflightService
 
 from .netconf_service import WorkbenchServiceError
 
@@ -152,7 +153,7 @@ class _Responder:
 
 
 class NtpWorkbenchService:
-    """Own loopback NTP responders, queries, receipts, and protected evidence."""
+    """Own remote-capable NTP queries and loopback responders with evidence."""
 
     def __init__(
         self,
@@ -164,6 +165,9 @@ class NtpWorkbenchService:
         self._protection = protection
         self._receipts = _ReceiptStore(receipts_root)
         self._async = _AsyncRuntime()
+        self._windows_preflight = WindowsPreflightService(
+            PowerShellWindowsPreflightInspector()
+        )
         self._responders: dict[str, _Responder] = {}
         self._closed = False
 
@@ -171,6 +175,8 @@ class NtpWorkbenchService:
         self,
         *,
         project_id: str,
+        host: str,
+        client_cidrs: tuple[str, ...],
         port: int,
         lease_seconds: int,
         max_requests_per_second: int,
@@ -193,17 +199,12 @@ class NtpWorkbenchService:
                 "NTP_LAB_OPT_IN_REQUIRED",
                 "루프백 NTP responder 시작에는 Lab 대상 동의가 필요합니다.",
             )
-        if port == 123:
-            raise WorkbenchServiceError(
-                "NTP_UDP123_PREFLIGHT_REQUIRED",
-                "로컬 작업대에서는 Windows preflight 없는 UDP/123을 열지 않습니다. "
-                "포트 0을 사용하세요.",
-            )
         normalized_kiss = None if kiss_code is None or not kiss_code.strip() else kiss_code.strip()
         try:
             config = NtpResponderConfig(
-                host="127.0.0.1",
+                host=host,
                 port=port,
+                client_cidrs=client_cidrs,
                 lease_seconds=lease_seconds,
                 max_requests_per_second=max_requests_per_second,
             )
@@ -238,7 +239,11 @@ class NtpWorkbenchService:
         config: NtpResponderConfig,
         profile: NtpVirtualClockProfile,
     ) -> dict[str, object]:
-        responder = NtpResponder(config, profile)
+        responder = NtpResponder(
+            config,
+            profile,
+            preflight_service=self._windows_preflight,
+        )
         await responder.start()
         record = _Responder(new_uuid7(), project_id, time.time_ns(), responder)
         self._responders[record.responder_id] = record
@@ -294,7 +299,7 @@ class NtpWorkbenchService:
     ) -> dict[str, object]:
         self._require_open()
         self._project(project_id)
-        host = _loopback_ip(server_host)
+        host = _ntp_target_ip(server_host)
         if not 1 <= server_port <= 65_535:
             raise WorkbenchServiceError("NTP_PORT_INVALID", "NTP 대상 포트가 올바르지 않습니다.")
         if not 1 <= sample_count <= 99 or sample_count % 2 == 0:
@@ -365,7 +370,7 @@ class NtpWorkbenchService:
             NtpClientConfig(
                 server_host=server_host,
                 server_port=server_port,
-                local_host="127.0.0.1",
+                local_host="0.0.0.0",
                 timeout_seconds=timeout_seconds,
                 max_retries=max_retries,
                 sample_count=sample_count,
@@ -512,7 +517,7 @@ def _responder_json(record: _Responder) -> dict[str, object]:
     }
 
 
-def _loopback_ip(value: object) -> str:
+def _ntp_target_ip(value: object) -> str:
     text = _text(value, "server_host")
     try:
         address = ipaddress.ip_address(text)
@@ -520,9 +525,15 @@ def _loopback_ip(value: object) -> str:
         raise WorkbenchServiceError(
             "NTP_HOST_INVALID", "NTP 대상은 IP 리터럴이어야 합니다."
         ) from cause
-    if address.version != 4 or not address.is_loopback:
+    if (
+        address.version != 4
+        or address.is_unspecified
+        or address.is_multicast
+        or address == ipaddress.IPv4Address("255.255.255.255")
+    ):
         raise WorkbenchServiceError(
-            "NTP_LOOPBACK_REQUIRED", "현재 NTP 작업대는 IPv4 루프백 대상만 허용합니다."
+            "NTP_TARGET_INVALID",
+            "NTP 대상은 루프백 또는 실제 Lab 장비의 단일 IPv4 주소여야 합니다.",
         )
     return str(address)
 

@@ -1,4 +1,4 @@
-"""Product-facing SNMP reads and loopback-safe write or Agent workflows."""
+"""Product-facing SNMP reads, approved writes, and local Agent workflows."""
 
 from __future__ import annotations
 
@@ -279,7 +279,7 @@ class _SnmpReceiptStore:
 
 
 class SnmpWorkbenchService:
-    """Expose SNMP reads and loopback-safe mutation workflows to the workbench."""
+    """Expose SNMP reads and explicitly approved mutations to the workbench."""
 
     def __init__(
         self,
@@ -587,7 +587,6 @@ class SnmpWorkbenchService:
                 "restart 상태 정책은 reset 또는 persist여야 합니다.",
             )
         target = self._target(endpoint_id)
-        self._require_loopback_target(target, "로컬 SNMP Agent")
         if target.endpoint.transport.casefold() != "udp":
             raise WorkbenchServiceError(
                 "SNMP_AGENT_TRANSPORT_INVALID", "로컬 SNMP Agent는 UDP endpoint가 필요합니다."
@@ -712,7 +711,7 @@ class SnmpWorkbenchService:
         if lab_opt_in is not True:
             raise WorkbenchServiceError(
                 "SNMP_NOTIFICATION_LAB_OPT_IN_REQUIRED",
-                "SNMP 알림 수신기는 루프백 Lab 대상 동의가 필요합니다.",
+                "SNMP 알림 수신기 시작에는 Lab 대상 동의가 필요합니다.",
             )
         if not 0 <= port <= 65535:
             raise WorkbenchServiceError(
@@ -723,7 +722,6 @@ class SnmpWorkbenchService:
                 "SNMP_NOTIFICATION_LEASE_INVALID", "수신 lease는 10~3600초여야 합니다."
             )
         target = self._target(endpoint_id)
-        self._require_loopback_target(target, "SNMP 알림 수신")
         self._require_notification_udp(target)
         try:
             return self._notification_async.submit(
@@ -786,7 +784,7 @@ class SnmpWorkbenchService:
         if lab_opt_in is not True:
             raise WorkbenchServiceError(
                 "SNMP_NOTIFICATION_LAB_OPT_IN_REQUIRED",
-                "SNMP Trap/Inform 전송은 루프백 Lab 대상 동의가 필요합니다.",
+                "SNMP Trap/Inform 전송은 Lab 대상 동의가 필요합니다.",
             )
         if not 1 <= count <= _MAX_NOTIFICATION_COUNT:
             raise WorkbenchServiceError(
@@ -809,7 +807,6 @@ class SnmpWorkbenchService:
                 "재시도는 0~3회, 응답 제한은 0.05~10초여야 합니다.",
             )
         target = self._target(endpoint_id)
-        self._require_loopback_target(target, "SNMP Trap/Inform 전송")
         self._require_notification_udp(target)
         selected_version = _required_text(version, "version").casefold()
         selected_kind = _required_text(kind, "kind").casefold()
@@ -974,7 +971,6 @@ class SnmpWorkbenchService:
         self, *, endpoint_id: str, oid: str, value_type: str, value: str
     ) -> dict[str, object]:
         target = self._target(endpoint_id)
-        self._require_loopback_target(target, "SNMP SET")
         change = _change(oid, value_type, value)
         plan = self._set_plan(target, change)
         now = time.time_ns()
@@ -1005,7 +1001,6 @@ class SnmpWorkbenchService:
                 "SNMP_SET_LAB_OPT_IN_REQUIRED", "SNMP SET Lab 대상 승인이 필요합니다."
             )
         target = self._target(endpoint_id)
-        self._require_loopback_target(target, "SNMP SET")
         change = _change(oid, value_type, value)
         plan = self._set_plan(target, change)
         if approval_binding_hash != plan.plan_hash:
@@ -1031,7 +1026,7 @@ class SnmpWorkbenchService:
         if version != "v3":
             policy = sign_legacy_policy(
                 policy_id=new_uuid7(),
-                allowed_target_cidr="127.0.0.0/8",
+                allowed_target_cidr=_exact_target_cidr(target.endpoint.host),
                 allowed_versions=("v1", "v2c"),
                 secret_policy_id=target.endpoint.credential_ref_id,
                 warning_acknowledged=True,
@@ -1238,7 +1233,7 @@ class SnmpWorkbenchService:
                     policy_id=f"workbench-agent-policy-{agent_id}",
                     listener_host=target.endpoint.host,
                     listener_port=target.endpoint.port,
-                    client_cidr="127.0.0.1/32",
+                    client_cidr="0.0.0.0/0",
                     allowed_versions=("v1", "v2c"),
                     secret_policy_id=target.endpoint.credential_ref_id,
                     max_rate_per_second=100.0,
@@ -1370,7 +1365,7 @@ class SnmpWorkbenchService:
         policy = sign_notification_legacy_policy(
             policy_id=new_uuid7(),
             direction="receiver",
-            allowed_cidr="127.0.0.0/8",
+            allowed_cidr="0.0.0.0/0",
             allowed_versions=("v1", "v2c"),
             secret_policy_id=secret_policy_id,
             max_count=_MAX_NOTIFICATION_COUNT,
@@ -1388,7 +1383,7 @@ class SnmpWorkbenchService:
                 secret_policy_id=secret_policy_id,
                 legacy_policy=policy,
                 legacy_public_key=self._legacy_signer.public_key(),
-                host="127.0.0.1",
+                host="0.0.0.0",
                 port=port,
             )
         except Exception:
@@ -1506,7 +1501,9 @@ class SnmpWorkbenchService:
                 SnmpNotificationPlan(
                     version=version,
                     kind=kind,
-                    target_host=receiver.host,
+                    target_host=(
+                        "127.0.0.1" if receiver.host == "0.0.0.0" else receiver.host
+                    ),
                     target_port=receiver.port,
                     notification_oid=notification_oid,
                     varbinds=varbinds,
@@ -1618,7 +1615,7 @@ class SnmpWorkbenchService:
     async def _set_async(
         self, target: _Target, plan: SnmpSetPlan, approval: SnmpSetApproval, policy: object | None
     ):
-        manager, salt_store = self._manager(target)
+        manager, salt_store = self._manager(target, allow_non_loopback=True)
         try:
             executor = SnmpSetExecutor(legacy_policy_public_key=self._legacy_signer.public_key())
             result = await executor.execute(plan, approval, manager, legacy_policy=policy)
@@ -1764,7 +1761,7 @@ class SnmpWorkbenchService:
             rules=(
                 SnmpSetRule(change.oid, change.value.tag, (snmp_value_fingerprint(change.value),)),
             ),
-            impact_plan="Change exactly one explicitly entered loopback Lab OID.",
+            impact_plan="Change exactly one explicitly entered Lab device OID.",
             recovery_plan="Write the exact before-state once and verify it with GET.",
         )
 
@@ -1829,6 +1826,23 @@ class SnmpWorkbenchService:
         metadata["artifact_id"] = artifact_id or None
         self._receipts.save(metadata)
         return {**metadata, "varbinds": values, "protocol_evidence": protocol_evidence}
+
+
+def _exact_target_cidr(host: str) -> str:
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError as cause:
+        raise WorkbenchServiceError(
+            "SNMP_TARGET_INVALID",
+            "SNMP SET 대상은 단일 IPv4 또는 IPv6 주소여야 합니다.",
+        ) from cause
+    if address.is_unspecified or address.is_multicast:
+        raise WorkbenchServiceError(
+            "SNMP_TARGET_INVALID",
+            "SNMP SET 대상은 단일 unicast Lab 장비 주소여야 합니다.",
+        )
+    prefix = 32 if address.version == 4 else 128
+    return f"{address}/{prefix}"
 
 
 def _target_json(device: DeviceRecord, endpoint: EndpointRecord) -> dict[str, object]:

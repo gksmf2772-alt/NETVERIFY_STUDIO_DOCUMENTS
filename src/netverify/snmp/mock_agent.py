@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -81,8 +82,9 @@ class SnmpMockAgent:
         port: int = 0,
         max_response_bytes: int = 65507,
     ) -> SnmpMockAgent:
-        if host != "127.0.0.1":
-            raise ValueError("E1 SNMP mock agent is restricted to 127.0.0.1")
+        address = ipaddress.ip_address(host)
+        if address.is_unspecified or address.is_multicast:
+            raise ValueError("SNMP mock agent requires one exact unicast listener address")
         if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
             raise ValueError("port must be from 0 through 65535")
         agent = cls(

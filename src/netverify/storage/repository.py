@@ -455,6 +455,8 @@ class Repository(Protocol):
         limit: int = 200,
     ) -> tuple[DeviceRecord, ...]: ...
 
+    def delete_device(self, device_id: str) -> bool: ...
+
     def add_endpoint(self, record: EndpointRecord) -> None: ...
 
     def get_endpoint(self, endpoint_id: str) -> EndpointRecord | None: ...
@@ -482,6 +484,8 @@ class BulkObservationStore(Protocol):
         after_id: str | None = None,
         limit: int = 200,
     ) -> tuple[BulkObservation, ...]: ...
+
+    def delete_observations(self, project_id: str, *, protocol: str) -> int: ...
 
 
 @runtime_checkable
@@ -1119,6 +1123,23 @@ class SqliteRepository(
             (project_id, cursor, page_size),
         ).fetchall()
         return tuple(DeviceRecord(**dict(row)) for row in rows)
+
+    def delete_device(self, device_id: str) -> bool:
+        self._require_open()
+        _validate_uuid7(device_id, label="device id")
+        try:
+            with self._transaction():
+                exists = self._connection.execute(
+                    "SELECT 1 FROM device WHERE id = ?", (device_id,)
+                ).fetchone()
+                if exists is None:
+                    return False
+                self._connection.execute("DELETE FROM endpoint WHERE device_id = ?", (device_id,))
+                self._connection.execute("DELETE FROM device WHERE id = ?", (device_id,))
+                return True
+        except sqlite3.IntegrityError as cause:
+            self._raise_integrity(cause)
+        return False
 
     def add_endpoint(self, record: EndpointRecord) -> None:
         self._validate_endpoint(record)
@@ -2988,6 +3009,21 @@ class SqliteRepository(
                 (project_id, selected_protocol, cursor, page_size),
             ).fetchall()
         return tuple(BulkObservation(**dict(row)) for row in rows)
+
+    def delete_observations(self, project_id: str, *, protocol: str) -> int:
+        self._require_open()
+        _validate_uuid7(project_id, label="project id")
+        selected_protocol = _validate_text(
+            protocol,
+            label="observation protocol",
+            max_bytes=self._limits.max_text_bytes,
+        )
+        with self._transaction():
+            cursor = self._connection.execute(
+                "DELETE FROM bulk_observation WHERE project_id = ? AND protocol = ?",
+                (project_id, selected_protocol),
+            )
+            return max(0, int(cursor.rowcount))
 
     def add_event_match(self, record: EventMatchRecord) -> None:
         self._validate_event_match(record)

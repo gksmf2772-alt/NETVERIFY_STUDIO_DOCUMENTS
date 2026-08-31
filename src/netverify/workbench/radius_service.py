@@ -351,6 +351,8 @@ class RadiusWorkbenchService:
         self,
         *,
         project_id: str,
+        bind_host: str,
+        client_cidr: str,
         port: int,
         credential_ref_id: str,
         username: str,
@@ -365,6 +367,8 @@ class RadiusWorkbenchService:
     ) -> dict[str, object]:
         self._require_open()
         self._project(project_id)
+        bind_host = _listener_address(bind_host)
+        client_cidr = _allowed_client_cidr(client_cidr)
         if not lab_opt_in:
             raise WorkbenchServiceError(
                 "RADIUS_LAB_OPT_IN_REQUIRED", "RADIUS/UDP 로컬 Lab 실행 동의가 필요합니다."
@@ -408,7 +412,7 @@ class RadiusWorkbenchService:
                 clients=(
                     RadiusClientBinding(
                         "workbench-nas",
-                        ("127.0.0.0/8",),
+                        (client_cidr,),
                         f"vault://interactive/{credential_ref_id}",
                         shared_secret,
                     ),
@@ -426,14 +430,14 @@ class RadiusWorkbenchService:
             )
             safety = sign_radius_safety_policy(
                 policy_id=f"workbench-radius-server-{new_uuid7()}",
-                listener_host="127.0.0.1",
+                listener_host=bind_host,
                 listener_port=port,
-                client_cidrs=("127.0.0.0/8",),
+                client_cidrs=(client_cidr,),
                 secret_policy_id=_SECRET_POLICY_ID,
                 aaa_policy_sha256=policy.profile_sha256,
                 dictionary_sha256=dictionary.profile_sha256,
                 fault_profile_sha256=fault.profile_sha256,
-                firewall_scope_id="loopback-only",
+                firewall_scope_id="interactive-lab",
                 max_rate_per_second=max_requests_per_second,
                 max_packets=max_packets,
                 max_packet_bytes=4095,
@@ -446,7 +450,7 @@ class RadiusWorkbenchService:
                 private_key=signer,
             )
             server = RadiusServer(
-                RadiusServerConfig("127.0.0.1", port, _SECRET_POLICY_ID),
+                RadiusServerConfig(bind_host, port, _SECRET_POLICY_ID),
                 policy,
                 safety,
                 signer.public_key(),
@@ -1105,6 +1109,34 @@ def _text(value: object, label: str) -> str:
     if not isinstance(value, str) or not value.strip() or value != value.strip():
         raise WorkbenchServiceError("RADIUS_INPUT_INVALID", f"{label} 값이 올바르지 않습니다.")
     return value
+
+
+def _listener_address(value: object) -> str:
+    try:
+        address = ipaddress.ip_address(_text(value, "bind_host"))
+    except ValueError as cause:
+        raise WorkbenchServiceError(
+            "RADIUS_BIND_HOST_INVALID", "RADIUS 수신 주소는 단일 IP 주소여야 합니다."
+        ) from cause
+    if address.is_unspecified or address.is_multicast:
+        raise WorkbenchServiceError(
+            "RADIUS_BIND_HOST_INVALID", "RADIUS 수신 주소는 로컬 NIC의 단일 주소여야 합니다."
+        )
+    return str(address)
+
+
+def _allowed_client_cidr(value: object) -> str:
+    try:
+        network = ipaddress.ip_network(_text(value, "client_cidr"), strict=False)
+    except ValueError as cause:
+        raise WorkbenchServiceError(
+            "RADIUS_CLIENT_CIDR_INVALID", "허용 NAS CIDR 형식이 올바르지 않습니다."
+        ) from cause
+    if network.is_multicast:
+        raise WorkbenchServiceError(
+            "RADIUS_CLIENT_CIDR_INVALID", "멀티캐스트 NAS 범위는 허용하지 않습니다."
+        )
+    return str(network)
 
 
 def _json_value(value: object) -> Any:

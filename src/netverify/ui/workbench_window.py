@@ -8,6 +8,7 @@ import io
 import ipaddress
 import json
 import os
+import posixpath
 import uuid
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping
@@ -17,7 +18,15 @@ from typing import Any
 from urllib.parse import quote
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal, Slot
-from PySide6.QtGui import QCloseEvent, QFont, QResizeEvent
+from PySide6.QtGui import (
+    QAction,
+    QCloseEvent,
+    QDragEnterEvent,
+    QDragMoveEvent,
+    QDropEvent,
+    QFont,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -31,6 +40,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -43,6 +53,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QSplitter,
     QStackedWidget,
+    QStyle,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -61,6 +72,75 @@ from .viewer_state import ViewerRow, ViewerSourceState
 
 
 _DEVICE_ID_ROLE = int(Qt.ItemDataRole.UserRole) + 1
+_SFTP_REMOTE_PATH_ROLE = int(Qt.ItemDataRole.UserRole) + 2
+_SFTP_DIRECTORY_ROLE = int(Qt.ItemDataRole.UserRole) + 3
+
+_NTP_BEGINNER_GUIDE = """NTP Lab 처음 사용자 매뉴얼
+
+1. 주소를 구분하기
+
+수신 주소
+  NetVerify가 NTP 요청을 받을 '이 Windows PC의 IP'입니다.
+  Wireshark 요청 패킷의 Destination이며, 예: 172.20.4.138
+  장비 IP를 입력하면 안 됩니다. 0.0.0.0보다 정확한 VPN/Lab NIC IP를 권장합니다.
+
+허용 장비 CIDR
+  NTP 요청을 보낼 '장비 IP 또는 대역'입니다.
+  Wireshark 요청 패킷의 Source입니다.
+  단일 장비 예: 172.100.101.172/32
+  대역 예: 172.100.101.0/24
+  여러 대역은 쉼표로 구분합니다. 너무 넓은 /8 대역은 피하세요.
+
+2. Windows Time(W32Time) 관리 - 관리자 PowerShell
+
+상태 확인:
+  Get-Service W32Time
+  w32tm /query /status
+  w32tm /query /source
+
+UDP 123 테스트 전 Windows Time 중지:
+  Stop-Service W32Time
+
+테스트 종료 후 NetVerify responder를 먼저 중지한 다음 복구:
+  Start-Service W32Time
+  w32tm /resync /rediscover
+
+동기화 확인:
+  w32tm /stripchart /computer:time.windows.com /dataonly /samples:5
+
+3. Windows 방화벽 UDP 123 - 관리자 PowerShell
+
+정확한 원격 장비와 로컬 IP만 허용하는 예:
+  New-NetFirewallRule -DisplayName "NetVerify NTP Lab" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 123 -LocalAddress 172.20.4.138 -RemoteAddress 172.100.101.172 -Profile Any
+
+규칙 확인:
+  Get-NetFirewallRule -DisplayName "NetVerify NTP Lab"
+
+테스트 종료 후 규칙 제거:
+  Remove-NetFirewallRule -DisplayName "NetVerify NTP Lab"
+
+4. 권장 실행 순서
+
+  1) ipconfig에서 이 PC의 VPN/Lab IP를 확인합니다.
+  2) W32Time을 중지합니다.
+  3) 정확한 로컬 IP/장비 IP로 UDP 123 방화벽 규칙을 만듭니다.
+  4) NetVerify 수신 주소, 허용 CIDR, UDP 123, Leap 0, Stratum 2를 설정합니다.
+  5) responder를 시작하고 실행 중 endpoint가 올바른지 확인합니다.
+  6) Wireshark에서 ntp 필터로 client/server 왕복을 확인합니다.
+  7) 테스트 후 responder 중지, 방화벽 규칙 제거, W32Time 복구를 순서대로 수행합니다.
+
+5. 자주 보는 증상
+
+received=0
+  수신 주소가 Wireshark Destination과 같은지, 방화벽과 허용 CIDR을 확인합니다.
+
+denied_cidr 증가
+  요청 Source IP가 허용 장비 CIDR에 포함되지 않습니다.
+
+UDP 123 점유 오류
+  Get-NetUDPEndpoint -LocalPort 123 | Select-Object LocalAddress,LocalPort,OwningProcess
+  W32Time 또는 기존 responder를 중지한 뒤 다시 시작합니다.
+"""
 
 
 _SNMP_READ_EXAMPLES: dict[str, tuple[str, str, str]] = {
@@ -156,6 +236,55 @@ class _ApiTask(QRunnable):
             self.signals.failed.emit(type(error).__name__, str(error) or "작업에 실패했습니다.")
 
 
+class _SftpBrowserTree(QTreeWidget):
+    filesDropped = Signal(object, str)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._current_remote_path = "/"
+        self.setAcceptDrops(True)
+        self.setDropIndicatorShown(True)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DropOnly)
+
+    def set_current_remote_path(self, path: str) -> None:
+        self._current_remote_path = path
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        if self._local_files(event):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
+        if self._local_files(event):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        paths = self._local_files(event)
+        if not paths:
+            event.ignore()
+            return
+        item = self.itemAt(event.position().toPoint())
+        remote_directory = self._current_remote_path
+        if item is not None and bool(item.data(0, _SFTP_DIRECTORY_ROLE)):
+            remote_directory = str(item.data(0, _SFTP_REMOTE_PATH_ROLE) or remote_directory)
+        self.filesDropped.emit(paths, remote_directory)
+        event.acceptProposedAction()
+
+    @staticmethod
+    def _local_files(event: QDragEnterEvent | QDragMoveEvent | QDropEvent) -> tuple[str, ...]:
+        mime = event.mimeData()
+        if not mime.hasUrls():
+            return ()
+        return tuple(
+            url.toLocalFile()
+            for url in mime.urls()
+            if url.isLocalFile() and Path(url.toLocalFile()).is_file()
+        )
+
+
 class WorkbenchWindow(QMainWindow):
     """Real product shell backed only by the authenticated loopback API."""
 
@@ -216,8 +345,23 @@ class WorkbenchWindow(QMainWindow):
         self.syslog_live_listener_stats: dict[str, tuple[int, int]] = {}
         self.file_servers: list[dict[str, Any]] = []
         self.file_receipts: list[dict[str, Any]] = []
+        self.file_sftp_targets: list[dict[str, Any]] = []
+        self.file_sftp_sessions: list[dict[str, Any]] = []
+        self.file_sftp_entries: list[dict[str, Any]] = []
+        self.file_sftp_directory: dict[str, Any] = {}
+        self.file_sftp_history: list[str] = []
+        self.file_sftp_history_index = -1
+        self.file_sftp_active_session_id: str | None = None
+        self.file_ftp_browser_credential_ref: str | None = None
+        self.file_ftp_browser_entries: list[dict[str, Any]] = []
+        self.file_ftp_browser_directory: dict[str, Any] = {}
+        self.file_ftp_browser_history: list[str] = []
+        self.file_ftp_browser_history_index = -1
+        self.file_ftp_browser_connected = False
+        self.file_ftp_browser_project_id: str | None = None
         self.flow_collectors: list[dict[str, Any]] = []
         self.flow_observations: list[dict[str, Any]] = []
+        self.flow_live_inflight = False
         self.flow_pcap_analysis: dict[str, Any] | None = None
         self.flow_pcap_items: list[dict[str, Any]] = []
         self.flow_pcap_page: dict[str, Any] = {}
@@ -225,6 +369,8 @@ class WorkbenchWindow(QMainWindow):
         self.flow_pcap_page_size = 200
         self.ntp_responders: list[dict[str, Any]] = []
         self.ntp_receipts: list[dict[str, Any]] = []
+        self.ntp_live_inflight = False
+        self.ntp_preferred_responder_id: str | None = None
         self.ntp_last_receipt: dict[str, Any] | None = None
         self.radius_credentials: list[dict[str, Any]] = []
         self.radius_servers: list[dict[str, Any]] = []
@@ -260,6 +406,7 @@ class WorkbenchWindow(QMainWindow):
         self._applying_netconf_example = False
         self._quick_target_initial_device_id: str | None = None
         self._pending_quick_target: dict[str, str] | None = None
+        self._quick_target_origin: str | None = None
         self._quick_target_approved_host_key: str | None = None
         self._quick_target_approved_endpoint: tuple[str, str, int] | None = None
         self._advanced_target_approved_host_key: str | None = None
@@ -281,6 +428,12 @@ class WorkbenchWindow(QMainWindow):
         self.syslog_live_timer = QTimer(self)
         self.syslog_live_timer.setInterval(1000)
         self.syslog_live_timer.timeout.connect(self._poll_syslog_live_viewer)
+        self.flow_live_timer = QTimer(self)
+        self.flow_live_timer.setInterval(1000)
+        self.flow_live_timer.timeout.connect(self._poll_flow_live)
+        self.ntp_live_timer = QTimer(self)
+        self.ntp_live_timer.setInterval(1000)
+        self.ntp_live_timer.timeout.connect(self._poll_ntp_live)
         self.analytics_backup_timer = QTimer(self)
         self.analytics_backup_timer.setInterval(500)
         self.analytics_backup_timer.timeout.connect(self._poll_analytics_backup)
@@ -291,6 +444,7 @@ class WorkbenchWindow(QMainWindow):
         self.setMinimumWidth(tokens.number("breakpoint", "minimum_window"))
         self.resize(1280, 820)
         self._build_shell()
+        self._build_help_menu()
         self._load_projects()
 
     def _build_shell(self) -> None:
@@ -407,6 +561,26 @@ class WorkbenchWindow(QMainWindow):
         activity_layout.addWidget(self.data_path_label)
         layout.addWidget(activity)
         self.setCentralWidget(root)
+
+    def _build_help_menu(self) -> None:
+        help_menu = self.menuBar().addMenu("도움말")
+        ntp_guide = QAction("NTP 처음 사용자 매뉴얼", self)
+        ntp_guide.triggered.connect(self._show_ntp_beginner_guide)
+        help_menu.addAction(ntp_guide)
+
+    def _show_ntp_beginner_guide(self) -> None:
+        dialog = QDialog(self)
+        dialog.setWindowTitle("NTP 처음 사용자 매뉴얼")
+        dialog.resize(820, 680)
+        layout = QVBoxLayout(dialog)
+        content = QPlainTextEdit()
+        content.setReadOnly(True)
+        content.setPlainText(_NTP_BEGINNER_GUIDE)
+        layout.addWidget(content, 1)
+        close_button = QPushButton("닫기")
+        close_button.clicked.connect(dialog.accept)
+        layout.addWidget(close_button)
+        dialog.exec()
 
     def _overview_page(self) -> QWidget:
         page = QWidget()
@@ -643,6 +817,20 @@ class WorkbenchWindow(QMainWindow):
         self.device_host.textChanged.connect(self._clear_advanced_target_host_key_approval)
         layout.addWidget(target_group)
 
+        delete_group = QGroupBox("등록 장비 관리")
+        delete_layout = QHBoxLayout(delete_group)
+        self.delete_device_combo = QComboBox()
+        self.delete_device_combo.setPlaceholderText("삭제할 장비를 선택하세요")
+        delete_layout.addWidget(self.delete_device_combo, 1)
+        self.delete_device_button = QPushButton("선택 장비 삭제")
+        self.delete_device_button.setEnabled(False)
+        self.delete_device_button.clicked.connect(self._delete_selected_device)
+        delete_layout.addWidget(self.delete_device_button)
+        layout.addWidget(delete_group)
+        self.device_project.currentIndexChanged.connect(
+            self._device_management_project_changed
+        )
+
         cli_group = QGroupBox("SSH / Telnet CLI 대상 등록")
         cli_form = QFormLayout(cli_group)
         self.cli_device_project = QComboBox()
@@ -706,7 +894,7 @@ class WorkbenchWindow(QMainWindow):
         )
         layout.addWidget(cli_group)
 
-        snmp_group = QGroupBox("SNMP v1/v2c/v3 루프백 Lab 대상 등록")
+        snmp_group = QGroupBox("SNMP v1/v2c/v3 Lab 대상 등록")
         self.snmp_device_group = snmp_group
         snmp_form = QFormLayout(snmp_group)
         self.snmp_device_form = snmp_form
@@ -714,7 +902,6 @@ class WorkbenchWindow(QMainWindow):
         self.snmp_device_name = QLineEdit()
         self.snmp_device_name.setPlaceholderText("예: local-snmp-agent")
         self.snmp_device_host = QLineEdit("127.0.0.1")
-        self.snmp_device_host.setReadOnly(True)
         self.snmp_device_port = QSpinBox()
         self.snmp_device_port.setRange(1, 65535)
         self.snmp_device_port.setValue(161)
@@ -757,7 +944,7 @@ class WorkbenchWindow(QMainWindow):
         ):
             snmp_form.addRow(label, widget)
         snmp_note = QLabel(
-            "테스트 안전 경계에 따라 UDP와 RFC 3430 TCP 모두 127.0.0.1만 허용합니다. "
+            "UDP와 RFC 3430 TCP에서 실제 Lab 장비 주소를 사용할 수 있습니다. "
             "Community와 USM 암호는 Windows 사용자 암호화 Vault에만 저장됩니다."
         )
         snmp_note.setWordWrap(True)
@@ -963,7 +1150,7 @@ class WorkbenchWindow(QMainWindow):
         self.snmp_preflight_label.setWordWrap(True)
         set_layout.addWidget(self.snmp_preflight_label)
         self.snmp_lab_opt_in = QCheckBox(
-            "127.0.0.1의 테스트 Lab 대상이며, 1회 SET과 필요 시 원상복구를 승인합니다."
+            "선택한 Lab 장비에 대한 1회 SET과 필요 시 원상복구를 승인합니다."
         )
         self.snmp_lab_opt_in.stateChanged.connect(self._update_snmp_set_enabled)
         set_layout.addWidget(self.snmp_lab_opt_in)
@@ -1526,7 +1713,7 @@ class WorkbenchWindow(QMainWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
-        layout.addWidget(_page_title("FTP · 명시적 FTPS · TFTP 파일 전송"))
+        layout.addWidget(_page_title("SFTP · FTP · 명시적 FTPS · TFTP 파일 전송"))
 
         selector = QHBoxLayout()
         selector.addWidget(QLabel("프로젝트"))
@@ -1537,6 +1724,20 @@ class WorkbenchWindow(QMainWindow):
         refresh.clicked.connect(self._load_file_transfer_data)
         selector.addWidget(refresh)
         layout.addLayout(selector)
+
+        self.file_mode_tabs = QTabWidget()
+        self.file_mode_tabs.addTab(self._sftp_explorer_tab(), "SFTP 탐색기")
+        self.file_mode_tabs.addTab(self._ftp_explorer_tab(), "FTP / FTPS 탐색기")
+        legacy_tab = QWidget()
+        legacy_layout = QVBoxLayout(legacy_tab)
+        legacy_layout.setContentsMargins(0, 0, 0, 0)
+        legacy_note = QLabel(
+            "TFTP는 프로토콜에 디렉터리 목록과 폴더 이동 기능이 없습니다. "
+            "TFTP와 고급 FTP/FTPS 작업은 경로를 직접 입력하여 실행합니다."
+        )
+        legacy_note.setObjectName("MutedText")
+        legacy_note.setWordWrap(True)
+        legacy_layout.addWidget(legacy_note)
 
         self.file_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.file_splitter.setChildrenCollapsible(False)
@@ -1621,7 +1822,7 @@ class WorkbenchWindow(QMainWindow):
         self.file_verify.setChecked(True)
         self.file_allow_overwrite = QCheckBox("기존 로컬/TFTP 대상 덮어쓰기 허용")
         self.file_lab_opt_in = QCheckBox(
-            "127.0.0.1 테스트 Lab에서 파일을 읽거나 쓰는 데 동의합니다."
+            "입력한 Lab 장비에서 FTP/FTPS/TFTP 파일을 읽거나 쓰는 데 동의합니다."
         )
         client_layout.addWidget(self.file_verify)
         client_layout.addWidget(self.file_allow_overwrite)
@@ -1640,6 +1841,8 @@ class WorkbenchWindow(QMainWindow):
         self.file_server_protocol.addItem("TFTP", "tftp")
         self.file_server_protocol.currentIndexChanged.connect(self._file_server_protocol_changed)
         self.file_server_root = QLineEdit()
+        self.file_server_bind_host = QLineEdit("127.0.0.1")
+        self.file_server_bind_host.setPlaceholderText("이 PC의 Lab NIC 주소")
         self.file_server_port = QSpinBox()
         self.file_server_port.setRange(0, 65535)
         self.file_server_port.setSpecialValueText("자동 할당")
@@ -1656,6 +1859,7 @@ class WorkbenchWindow(QMainWindow):
         self.file_passive_max.setRange(1024, 65535)
         self.file_passive_max.setValue(50100)
         server_form.addRow("프로토콜", self.file_server_protocol)
+        server_form.addRow("수신 주소", self.file_server_bind_host)
         server_form.addRow("서버 루트", self._file_directory_row(self.file_server_root))
         server_form.addRow("수신 포트", self.file_server_port)
         server_form.addRow("FTP 사용자", self.file_server_username)
@@ -1713,10 +1917,254 @@ class WorkbenchWindow(QMainWindow):
         self.file_splitter.setStretchFactor(0, 1)
         self.file_splitter.setStretchFactor(1, 1)
         self.file_splitter.setSizes([540, 540])
-        layout.addWidget(self.file_splitter, 1)
+        legacy_layout.addWidget(self.file_splitter, 1)
+        self.file_mode_tabs.addTab(legacy_tab, "고급 전송 / TFTP")
+        layout.addWidget(self.file_mode_tabs, 1)
         self._file_protocol_changed()
         self._file_server_protocol_changed()
         return page
+
+    def _sftp_explorer_tab(self) -> QWidget:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        target_row = QHBoxLayout()
+        target_row.addWidget(QLabel("SSH 장비"))
+        self.file_sftp_target = QComboBox()
+        self.file_sftp_target.currentIndexChanged.connect(self._sftp_target_changed)
+        target_row.addWidget(self.file_sftp_target, 1)
+        self.file_sftp_add_target = QPushButton("대상 추가")
+        self.file_sftp_add_target.clicked.connect(lambda: self._open_quick_target("sftp"))
+        target_row.addWidget(self.file_sftp_add_target)
+        layout.addLayout(target_row)
+
+        connection_row = QHBoxLayout()
+        self.file_sftp_status = QLabel("연결할 SSH 장비를 선택하세요.")
+        self.file_sftp_status.setWordWrap(True)
+        connection_row.addWidget(self.file_sftp_status, 1)
+        self.file_sftp_connect = QPushButton("연결")
+        self.file_sftp_connect.clicked.connect(self._connect_sftp)
+        connection_row.addWidget(self.file_sftp_connect)
+        self.file_sftp_disconnect = QPushButton("연결 끊기")
+        self.file_sftp_disconnect.clicked.connect(self._disconnect_sftp)
+        connection_row.addWidget(self.file_sftp_disconnect)
+        layout.addLayout(connection_row)
+
+        navigation = QHBoxLayout()
+        self.file_sftp_back = QPushButton("뒤로")
+        self.file_sftp_back.clicked.connect(self._sftp_go_back)
+        self.file_sftp_up = QPushButton("위로")
+        self.file_sftp_up.clicked.connect(self._sftp_go_up)
+        self.file_sftp_home = QPushButton("홈")
+        self.file_sftp_home.clicked.connect(self._sftp_go_home)
+        self.file_sftp_refresh = QPushButton("새로 고침")
+        self.file_sftp_refresh.clicked.connect(self._refresh_sftp_directory)
+        for button in (
+            self.file_sftp_back,
+            self.file_sftp_up,
+            self.file_sftp_home,
+            self.file_sftp_refresh,
+        ):
+            navigation.addWidget(button)
+        navigation.addStretch(1)
+        layout.addLayout(navigation)
+
+        path_row = QHBoxLayout()
+        path_row.addWidget(QLabel("경로"))
+        self.file_sftp_path = QLineEdit()
+        self.file_sftp_path.setPlaceholderText("연결 후 원격 경로가 표시됩니다.")
+        self.file_sftp_path.returnPressed.connect(self._sftp_go_to_path)
+        path_row.addWidget(self.file_sftp_path, 1)
+        self.file_sftp_go = QPushButton("이동")
+        self.file_sftp_go.clicked.connect(self._sftp_go_to_path)
+        path_row.addWidget(self.file_sftp_go)
+        layout.addLayout(path_row)
+
+        actions = QHBoxLayout()
+        self.file_sftp_upload = QPushButton("파일 선택 업로드")
+        self.file_sftp_upload.clicked.connect(self._choose_sftp_upload_files)
+        self.file_sftp_download = QPushButton("선택 다운로드")
+        self.file_sftp_download.clicked.connect(self._download_sftp_selection)
+        self.file_sftp_new_folder = QPushButton("새 폴더")
+        self.file_sftp_new_folder.clicked.connect(self._create_sftp_directory)
+        actions.addWidget(self.file_sftp_upload)
+        actions.addWidget(self.file_sftp_download)
+        actions.addWidget(self.file_sftp_new_folder)
+        actions.addStretch(1)
+        layout.addLayout(actions)
+
+        self.file_sftp_tree = _SftpBrowserTree()
+        self.file_sftp_tree.setHeaderLabels(["이름", "유형", "크기", "수정한 날짜", "권한"])
+        self.file_sftp_tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.file_sftp_tree.setAlternatingRowColors(True)
+        self.file_sftp_tree.setRootIsDecorated(False)
+        self.file_sftp_tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column in range(1, 5):
+            self.file_sftp_tree.header().setSectionResizeMode(
+                column, QHeaderView.ResizeMode.ResizeToContents
+            )
+        self.file_sftp_tree.itemDoubleClicked.connect(self._sftp_item_opened)
+        self.file_sftp_tree.itemSelectionChanged.connect(self._sftp_selection_changed)
+        self.file_sftp_tree.filesDropped.connect(self._upload_sftp_files)
+        layout.addWidget(self.file_sftp_tree, 1)
+
+        self.file_sftp_hint = QLabel(
+            "Windows 탐색기에서 파일을 이 목록 또는 원하는 폴더 행으로 끌어 업로드할 수 있습니다."
+        )
+        self.file_sftp_hint.setObjectName("MutedText")
+        self.file_sftp_hint.setWordWrap(True)
+        layout.addWidget(self.file_sftp_hint)
+        self._clear_sftp_directory()
+        return tab
+
+    def _ftp_explorer_tab(self) -> QWidget:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        connection = QGridLayout()
+        self.file_ftp_browser_protocol = QComboBox()
+        self.file_ftp_browser_protocol.addItem("FTP", "ftp")
+        self.file_ftp_browser_protocol.addItem("명시적 FTPS", "ftps-explicit")
+        self.file_ftp_browser_protocol.currentIndexChanged.connect(
+            self._ftp_browser_protocol_changed
+        )
+        self.file_ftp_browser_host = QLineEdit("127.0.0.1")
+        self.file_ftp_browser_port = QSpinBox()
+        self.file_ftp_browser_port.setRange(1, 65535)
+        self.file_ftp_browser_port.setValue(21)
+        self.file_ftp_browser_username = QLineEdit("operator")
+        self.file_ftp_browser_password = QLineEdit()
+        self.file_ftp_browser_password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.file_ftp_browser_password.setPlaceholderText("첫 연결 시 입력")
+        self.file_ftp_browser_username.textChanged.connect(
+            self._clear_ftp_browser_credential
+        )
+        self.file_ftp_browser_password.textChanged.connect(
+            self._clear_ftp_browser_credential
+        )
+        self.file_ftp_browser_protocol_label = QLabel("프로토콜")
+        self.file_ftp_browser_host_label = QLabel("대상 IP")
+        self.file_ftp_browser_port_label = QLabel("포트")
+        connection.addWidget(self.file_ftp_browser_protocol_label, 0, 0)
+        connection.addWidget(self.file_ftp_browser_protocol, 0, 1)
+        connection.addWidget(self.file_ftp_browser_host_label, 0, 2)
+        connection.addWidget(self.file_ftp_browser_host, 0, 3)
+        connection.addWidget(self.file_ftp_browser_port_label, 0, 4)
+        connection.addWidget(self.file_ftp_browser_port, 0, 5)
+        connection.addWidget(QLabel("사용자"), 1, 0)
+        connection.addWidget(self.file_ftp_browser_username, 1, 1)
+        connection.addWidget(QLabel("비밀번호"), 1, 2)
+        connection.addWidget(self.file_ftp_browser_password, 1, 3, 1, 3)
+        connection.setColumnStretch(3, 1)
+        layout.addLayout(connection)
+
+        self.file_ftp_browser_tls_group = QGroupBox("FTPS TLS 연결 정보")
+        tls = QFormLayout(self.file_ftp_browser_tls_group)
+        self.file_ftp_browser_ca = QLineEdit()
+        self.file_ftp_browser_identity = QLineEdit("localhost")
+        self.file_ftp_browser_pin = QLineEdit()
+        tls.addRow("신뢰 CA", self._file_path_row(self.file_ftp_browser_ca, save=False))
+        tls.addRow("예상 서버 identity", self.file_ftp_browser_identity)
+        tls.addRow("인증서 SHA-256 pin", self.file_ftp_browser_pin)
+        layout.addWidget(self.file_ftp_browser_tls_group)
+
+        consent_row = QHBoxLayout()
+        self.file_ftp_browser_lab = QCheckBox(
+            "입력한 Lab 장비에서 FTP/FTPS 파일을 읽거나 쓰는 데 동의합니다."
+        )
+        consent_row.addWidget(self.file_ftp_browser_lab, 1)
+        self.file_ftp_browser_connect = QPushButton("연결")
+        self.file_ftp_browser_connect.clicked.connect(self._connect_ftp_browser)
+        consent_row.addWidget(self.file_ftp_browser_connect)
+        self.file_ftp_browser_disconnect = QPushButton("연결 끊기")
+        self.file_ftp_browser_disconnect.clicked.connect(self._disconnect_ftp_browser)
+        consent_row.addWidget(self.file_ftp_browser_disconnect)
+        layout.addLayout(consent_row)
+
+        self.file_ftp_browser_status = QLabel("연결 정보를 입력하고 연결을 누르세요.")
+        self.file_ftp_browser_status.setWordWrap(True)
+        layout.addWidget(self.file_ftp_browser_status)
+
+        navigation = QHBoxLayout()
+        self.file_ftp_browser_back = QPushButton("뒤로")
+        self.file_ftp_browser_back.clicked.connect(self._ftp_browser_go_back)
+        self.file_ftp_browser_up = QPushButton("위로")
+        self.file_ftp_browser_up.clicked.connect(self._ftp_browser_go_up)
+        self.file_ftp_browser_home = QPushButton("홈")
+        self.file_ftp_browser_home.clicked.connect(self._ftp_browser_go_home)
+        self.file_ftp_browser_refresh = QPushButton("새로 고침")
+        self.file_ftp_browser_refresh.clicked.connect(self._refresh_ftp_browser)
+        for button in (
+            self.file_ftp_browser_back,
+            self.file_ftp_browser_up,
+            self.file_ftp_browser_home,
+            self.file_ftp_browser_refresh,
+        ):
+            navigation.addWidget(button)
+        navigation.addStretch(1)
+        layout.addLayout(navigation)
+
+        path_row = QHBoxLayout()
+        path_row.addWidget(QLabel("경로"))
+        self.file_ftp_browser_path = QLineEdit()
+        self.file_ftp_browser_path.setPlaceholderText("연결 후 원격 경로가 표시됩니다.")
+        self.file_ftp_browser_path.returnPressed.connect(self._ftp_browser_go_to_path)
+        path_row.addWidget(self.file_ftp_browser_path, 1)
+        self.file_ftp_browser_go = QPushButton("이동")
+        self.file_ftp_browser_go.clicked.connect(self._ftp_browser_go_to_path)
+        path_row.addWidget(self.file_ftp_browser_go)
+        layout.addLayout(path_row)
+
+        actions = QHBoxLayout()
+        self.file_ftp_browser_upload = QPushButton("파일 선택 업로드")
+        self.file_ftp_browser_upload.clicked.connect(self._choose_ftp_browser_upload)
+        self.file_ftp_browser_download = QPushButton("선택 다운로드")
+        self.file_ftp_browser_download.clicked.connect(self._download_ftp_browser_selection)
+        self.file_ftp_browser_new_folder = QPushButton("새 폴더")
+        self.file_ftp_browser_new_folder.clicked.connect(self._create_ftp_browser_directory)
+        actions.addWidget(self.file_ftp_browser_upload)
+        actions.addWidget(self.file_ftp_browser_download)
+        actions.addWidget(self.file_ftp_browser_new_folder)
+        actions.addStretch(1)
+        layout.addLayout(actions)
+
+        self.file_ftp_browser_tree = _SftpBrowserTree()
+        self.file_ftp_browser_tree.setHeaderLabels(
+            ["이름", "유형", "크기", "수정한 날짜", "권한"]
+        )
+        self.file_ftp_browser_tree.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection
+        )
+        self.file_ftp_browser_tree.setAlternatingRowColors(True)
+        self.file_ftp_browser_tree.setRootIsDecorated(False)
+        self.file_ftp_browser_tree.header().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.Stretch
+        )
+        for column in range(1, 5):
+            self.file_ftp_browser_tree.header().setSectionResizeMode(
+                column, QHeaderView.ResizeMode.ResizeToContents
+            )
+        self.file_ftp_browser_tree.itemDoubleClicked.connect(
+            self._ftp_browser_item_opened
+        )
+        self.file_ftp_browser_tree.itemSelectionChanged.connect(
+            self._ftp_browser_selection_changed
+        )
+        self.file_ftp_browser_tree.filesDropped.connect(
+            self._upload_ftp_browser_files
+        )
+        layout.addWidget(self.file_ftp_browser_tree, 1)
+
+        hint = QLabel(
+            "Windows 탐색기에서 파일을 이 목록 또는 원하는 폴더 행으로 끌어 업로드할 수 있습니다. "
+            "FTPS 상호 TLS 인증은 고급 전송 탭을 사용하세요."
+        )
+        hint.setObjectName("MutedText")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        self._ftp_browser_protocol_changed()
+        self._clear_ftp_browser()
+        return tab
 
     def _file_path_row(self, editor: QLineEdit, *, save: bool) -> QWidget:
         row = QWidget()
@@ -1743,7 +2191,7 @@ class WorkbenchWindow(QMainWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
-        layout.addWidget(_page_title("NetFlow / IPFIX 로컬 검증"))
+        layout.addWidget(_page_title("NetFlow / IPFIX 수집 및 검증"))
 
         selector = QHBoxLayout()
         selector.addWidget(QLabel("프로젝트"))
@@ -1753,10 +2201,20 @@ class WorkbenchWindow(QMainWindow):
         refresh = QPushButton("수집 상태 새로 고침")
         refresh.clicked.connect(self._load_flow_data)
         selector.addWidget(refresh)
+        self.flow_clear_button = QPushButton("수신 관측 지우기")
+        self.flow_clear_button.clicked.connect(self._clear_flow_observations)
+        selector.addWidget(self.flow_clear_button)
+        self.flow_expand_results_button = QPushButton("데이터 크게")
+        self.flow_expand_results_button.clicked.connect(self._expand_flow_results)
+        selector.addWidget(self.flow_expand_results_button)
+        self.flow_balance_button = QPushButton("균등 보기")
+        self.flow_balance_button.clicked.connect(self._balance_flow_panels)
+        selector.addWidget(self.flow_balance_button)
         layout.addLayout(selector)
 
         self.flow_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.flow_splitter.setChildrenCollapsible(False)
+        self.flow_splitter.setHandleWidth(8)
         tabs = QTabWidget()
         self.flow_tabs = tabs
 
@@ -1767,17 +2225,23 @@ class WorkbenchWindow(QMainWindow):
         self.flow_protocol.addItem("NetFlow v5", "netflow-v5")
         self.flow_protocol.addItem("NetFlow v9", "netflow-v9")
         self.flow_protocol.addItem("IPFIX", "ipfix")
+        self.flow_protocol.currentIndexChanged.connect(self._flow_protocol_changed)
         self.flow_port = QSpinBox()
         self.flow_port.setRange(0, 65_535)
         self.flow_port.setSpecialValueText("자동 할당")
+        self.flow_port.setValue(2055)
+        self.flow_bind_host = QLineEdit("0.0.0.0")
+        self.flow_bind_host.setPlaceholderText("0.0.0.0 또는 이 PC의 VPN/Lab NIC 주소")
         collector_form.addRow("프로토콜", self.flow_protocol)
+        collector_form.addRow("수신 주소", self.flow_bind_host)
         collector_form.addRow("UDP 포트", self.flow_port)
         collector_layout.addLayout(collector_form)
         self.flow_collector_lab = QCheckBox(
-            "이 수집기는 로컬 테스트용이며 UDP 수신 시작을 승인합니다."
+            "선택한 로컬 NIC에서 실제 Lab 장비의 UDP Flow 수신을 승인합니다. "
+            "장비 IP가 아니라 0.0.0.0 또는 이 PC의 VPN/Lab IP를 입력하세요."
         )
         collector_layout.addWidget(self.flow_collector_lab)
-        self.flow_start_button = QPushButton("로컬 수집기 시작")
+        self.flow_start_button = QPushButton("Flow 수집기 시작")
         self.flow_start_button.clicked.connect(self._start_flow_collector)
         collector_layout.addWidget(self.flow_start_button)
         collector_layout.addSpacing(8)
@@ -1893,14 +2357,27 @@ class WorkbenchWindow(QMainWindow):
         )
         self.flow_observation_table.currentCellChanged.connect(self._flow_observation_selected)
         observation_layout.addWidget(self.flow_observation_table, 2)
-        observation_layout.addWidget(QLabel("선택 관측 · 정규화 레코드 / 원본 wire 증적"))
+        observation_layout.addWidget(QLabel("선택 패킷 상세"))
+        self.flow_packet_tabs = QTabWidget()
+        self.flow_packet_tree = QTreeWidget()
+        self.flow_packet_tree.setHeaderLabels(["프로토콜 필드", "값"])
+        self.flow_packet_tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        self.flow_packet_tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.flow_packet_tree.setAlternatingRowColors(True)
+        self.flow_packet_tabs.addTab(self.flow_packet_tree, "패킷 구조")
+        self.flow_packet_hex = QPlainTextEdit()
+        self.flow_packet_hex.setReadOnly(True)
+        self.flow_packet_hex.setPlaceholderText("원본 패킷 바이트를 Hex / ASCII로 표시합니다.")
+        _monospace(self.flow_packet_hex)
+        self.flow_packet_tabs.addTab(self.flow_packet_hex, "패킷 바이트")
         self.flow_observation_detail = QPlainTextEdit()
         self.flow_observation_detail.setReadOnly(True)
         self.flow_observation_detail.setPlaceholderText(
             "관측을 선택하면 header, template event, 정규화 레코드, raw SHA-256/hex가 표시됩니다."
         )
         _monospace(self.flow_observation_detail)
-        observation_layout.addWidget(self.flow_observation_detail, 1)
+        self.flow_packet_tabs.addTab(self.flow_observation_detail, "정규화 JSON")
+        observation_layout.addWidget(self.flow_packet_tabs, 2)
         result_tabs.addTab(observations, "실시간 관측")
 
         pcap_results = QWidget()
@@ -1945,9 +2422,17 @@ class WorkbenchWindow(QMainWindow):
         self.flow_splitter.addWidget(result_tabs)
         self.flow_splitter.setStretchFactor(0, 1)
         self.flow_splitter.setStretchFactor(1, 2)
-        self.flow_splitter.setSizes([460, 720])
+        self.flow_splitter.setSizes([360, 820])
         layout.addWidget(self.flow_splitter, 1)
         return page
+
+    def _expand_flow_results(self) -> None:
+        total = max(self.flow_splitter.width(), 900)
+        self.flow_splitter.setSizes([max(240, total // 5), max(600, total * 4 // 5)])
+
+    def _balance_flow_panels(self) -> None:
+        total = max(self.flow_splitter.width(), 800)
+        self.flow_splitter.setSizes([total // 2, total // 2])
 
     def _ntp_page(self) -> QWidget:
         page = QWidget()
@@ -1973,6 +2458,10 @@ class WorkbenchWindow(QMainWindow):
         responder_tab = QWidget()
         responder_layout = QVBoxLayout(responder_tab)
         responder_form = QFormLayout()
+        self.ntp_bind_host = QLineEdit("127.0.0.1")
+        self.ntp_bind_host.setPlaceholderText("이 PC의 VPN/Lab IP, 예: 172.20.4.138")
+        self.ntp_client_cidrs = QLineEdit("127.0.0.0/8")
+        self.ntp_client_cidrs.setPlaceholderText("허용 장비 IP/CIDR, 쉼표 구분")
         self.ntp_port = QSpinBox()
         self.ntp_port.setRange(0, 65_535)
         self.ntp_port.setSpecialValueText("자동 할당")
@@ -2022,6 +2511,8 @@ class WorkbenchWindow(QMainWindow):
         self.ntp_malformed_every = QSpinBox()
         self.ntp_malformed_every.setRange(0, 100_000)
         self.ntp_malformed_every.setSpecialValueText("사용 안 함")
+        responder_form.addRow("수신 주소", self.ntp_bind_host)
+        responder_form.addRow("허용 장비 CIDR", self.ntp_client_cidrs)
         responder_form.addRow("UDP 포트", self.ntp_port)
         responder_form.addRow("실행 lease", self.ntp_lease)
         responder_form.addRow("요청 제한", self.ntp_rate_limit)
@@ -2036,7 +2527,10 @@ class WorkbenchWindow(QMainWindow):
         responder_form.addRow("N번째 요청 drop", self.ntp_drop_every)
         responder_form.addRow("N번째 응답 변조", self.ntp_malformed_every)
         responder_layout.addLayout(responder_form)
-        self.ntp_responder_lab = QCheckBox("로컬 Lab 가상 시각 responder 시작을 승인합니다.")
+        self.ntp_responder_lab = QCheckBox(
+            "선택한 Lab NIC와 UDP 포트의 Windows 방화벽 허용을 확인했으며 "
+            "가상 시각 responder 시작을 승인합니다."
+        )
         responder_layout.addWidget(self.ntp_responder_lab)
         self.ntp_start_button = QPushButton("가상 시계 responder 시작")
         self.ntp_start_button.clicked.connect(self._start_ntp_responder)
@@ -2057,7 +2551,7 @@ class WorkbenchWindow(QMainWindow):
         responder_scroll.setFrameShape(QFrame.Shape.NoFrame)
         responder_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         responder_scroll.setWidget(responder_tab)
-        controls.addTab(responder_scroll, "Responder")
+        controls.addTab(responder_scroll, "NTP 서버")
 
         query_tab = QWidget()
         query_layout = QVBoxLayout(query_tab)
@@ -2107,7 +2601,7 @@ class WorkbenchWindow(QMainWindow):
         query_scroll.setFrameShape(QFrame.Shape.NoFrame)
         query_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         query_scroll.setWidget(query_tab)
-        controls.addTab(query_scroll, "Client query")
+        controls.addTab(query_scroll, "NTP 클라이언트")
         self.ntp_controls = controls
         self.ntp_splitter.addWidget(controls)
 
@@ -2155,11 +2649,11 @@ class WorkbenchWindow(QMainWindow):
         )
         _monospace(self.ntp_sample_detail)
         result_layout.addWidget(self.ntp_sample_detail, 1)
-        results.addTab(query_result, "질의 결과")
+        results.addTab(query_result, "클라이언트 질의 결과")
 
         ledger_result = QWidget()
         ledger_layout = QVBoxLayout(ledger_result)
-        self.ntp_ledger_summary = QLabel("Responder ledger 0건")
+        self.ntp_ledger_summary = QLabel("서버 요청 기록 0건")
         ledger_layout.addWidget(self.ntp_ledger_summary)
         self.ntp_ledger_table = QTableWidget(0, 6)
         self.ntp_ledger_table.setHorizontalHeaderLabels(
@@ -2180,7 +2674,8 @@ class WorkbenchWindow(QMainWindow):
         )
         _monospace(self.ntp_ledger_detail)
         ledger_layout.addWidget(self.ntp_ledger_detail, 1)
-        results.addTab(ledger_result, "Responder ledger")
+        results.addTab(ledger_result, "서버 요청 기록")
+        results.setCurrentWidget(ledger_result)
         self.ntp_results = results
         self.ntp_splitter.addWidget(results)
         self.ntp_splitter.setStretchFactor(0, 1)
@@ -2240,6 +2735,10 @@ class WorkbenchWindow(QMainWindow):
         self.radius_server_port = QSpinBox()
         self.radius_server_port.setRange(0, 65_535)
         self.radius_server_port.setSpecialValueText("자동 할당")
+        self.radius_server_bind_host = QLineEdit("127.0.0.1")
+        self.radius_server_bind_host.setPlaceholderText("이 PC의 Lab NIC 주소")
+        self.radius_server_client_cidr = QLineEdit("127.0.0.0/8")
+        self.radius_server_client_cidr.setPlaceholderText("허용 NAS CIDR")
         self.radius_server_username = QLineEdit("alice")
         self.radius_server_password = QLineEdit("radius-lab-password")
         self.radius_server_password.setEchoMode(QLineEdit.EchoMode.Password)
@@ -2265,6 +2764,8 @@ class WorkbenchWindow(QMainWindow):
         self.radius_server_drop.setRange(0, 100_000)
         self.radius_server_drop.setSpecialValueText("사용 안 함")
         for label, widget in (
+            ("수신 주소", self.radius_server_bind_host),
+            ("허용 NAS CIDR", self.radius_server_client_cidr),
             ("UDP 포트", self.radius_server_port),
             ("테스트 사용자", self.radius_server_username),
             ("사용자 암호", self.radius_server_password),
@@ -2277,7 +2778,7 @@ class WorkbenchWindow(QMainWindow):
         ):
             server_form.addRow(label, widget)
         server_layout.addLayout(server_form)
-        self.radius_server_lab = QCheckBox("RADIUS/UDP 로컬 Lab 서버 시작을 승인합니다.")
+        self.radius_server_lab = QCheckBox("선택한 NIC와 NAS 범위에서 RADIUS 서버 시작을 승인합니다.")
         server_layout.addWidget(self.radius_server_lab)
         self.radius_server_start_button = QPushButton("AAA 서버 시작")
         self.radius_server_start_button.clicked.connect(self._start_radius_server)
@@ -2578,6 +3079,10 @@ class WorkbenchWindow(QMainWindow):
         self.tacacs_server_port = QSpinBox()
         self.tacacs_server_port.setRange(0, 65_535)
         self.tacacs_server_port.setSpecialValueText("자동 할당")
+        self.tacacs_server_bind_host = QLineEdit("127.0.0.1")
+        self.tacacs_server_bind_host.setPlaceholderText("이 PC의 Lab NIC 주소")
+        self.tacacs_server_client_cidr = QLineEdit("127.0.0.0/8")
+        self.tacacs_server_client_cidr.setPlaceholderText("허용 클라이언트 CIDR")
         self.tacacs_server_username = QLineEdit("alice")
         self.tacacs_server_password = QLineEdit("tacacs-lab-password")
         self.tacacs_server_password.setEchoMode(QLineEdit.EchoMode.Password)
@@ -2614,6 +3119,8 @@ class WorkbenchWindow(QMainWindow):
         self.tacacs_server_disconnect.setRange(0, 100_000)
         self.tacacs_server_disconnect.setSpecialValueText("사용 안 함")
         for label, widget in (
+            ("수신 주소", self.tacacs_server_bind_host),
+            ("허용 Client CIDR", self.tacacs_server_client_cidr),
             ("TCP 포트", self.tacacs_server_port),
             ("테스트 사용자", self.tacacs_server_username),
             ("사용자 비밀번호", self.tacacs_server_password),
@@ -2631,7 +3138,7 @@ class WorkbenchWindow(QMainWindow):
         ):
             server_form.addRow(label, widget)
         server_layout.addLayout(server_form)
-        self.tacacs_server_lab = QCheckBox("TACACS+/TCP 로컬 Lab 서버 시작에 동의합니다.")
+        self.tacacs_server_lab = QCheckBox("선택한 NIC와 클라이언트 범위에서 TACACS+ 서버 시작을 승인합니다.")
         server_layout.addWidget(self.tacacs_server_lab)
         self.tacacs_server_start_button = QPushButton("AAA 서버 시작")
         self.tacacs_server_start_button.clicked.connect(self._start_tacacs_server)
@@ -6882,8 +7389,14 @@ class WorkbenchWindow(QMainWindow):
             self._load_file_transfer_data()
         if index == 6:
             self._load_flow_data()
+            self.flow_live_timer.start()
+        else:
+            self.flow_live_timer.stop()
         if index == 7:
             self._load_ntp_data()
+            self.ntp_live_timer.start()
+        else:
+            self.ntp_live_timer.stop()
         if index == 8:
             self._load_radius_data()
         if index == 9:
@@ -6976,6 +7489,7 @@ class WorkbenchWindow(QMainWindow):
             project_combo = {
                 "netconf": self.netconf_project,
                 "cli": self.cli_project,
+                "sftp": self.file_project,
                 "snmp": self.snmp_project,
             }.get(pending.get("category"))
             if project_combo is not None:
@@ -7195,6 +7709,8 @@ class WorkbenchWindow(QMainWindow):
             item for item in response.body.get("items", []) if isinstance(item, dict)
         ]
         self._render_shared_target_choices(project_id)
+        if str(self.device_project.currentData() or "") == project_id:
+            self._render_device_management_choices(project_id)
         if (
             self.quick_target_dialog is not None
             and str(self.quick_target_project.currentData() or "") == project_id
@@ -7206,6 +7722,63 @@ class WorkbenchWindow(QMainWindow):
     ) -> None:
         self._project_device_loads.discard(project_id)
         self.status_label.setText(f"! {code}: 공용 장비 목록을 불러오지 못했습니다. {message}")
+
+    def _device_management_project_changed(self, *_: object) -> None:
+        project_id = str(self.device_project.currentData() or "")
+        self._render_device_management_choices(project_id)
+        if project_id:
+            self._load_project_devices(project_id)
+
+    def _render_device_management_choices(self, project_id: str) -> None:
+        current = self.delete_device_combo.currentData()
+        self.delete_device_combo.clear()
+        devices = self.project_devices.get(project_id, [])
+        for device in devices:
+            label = f"{device.get('name', '-')} · {device.get('mgmt_host', '-')}"
+            self.delete_device_combo.addItem(label, device.get("id"))
+        if not devices:
+            self.delete_device_combo.addItem("등록된 장비 없음", None)
+        index = self.delete_device_combo.findData(current)
+        if index >= 0:
+            self.delete_device_combo.setCurrentIndex(index)
+        self.delete_device_combo.setEnabled(bool(devices))
+        self.delete_device_button.setEnabled(bool(devices))
+
+    def _delete_selected_device(self) -> None:
+        device_id = self.delete_device_combo.currentData()
+        project_id = str(self.device_project.currentData() or "")
+        if not device_id or not project_id:
+            self._show_error("DEVICE_REQUIRED", "삭제할 장비를 선택하세요.")
+            return
+        name = self.delete_device_combo.currentText()
+        answer = QMessageBox.question(
+            self,
+            "장비 삭제 확인",
+            f"'{name}' 장비와 연결 설정을 삭제하시겠습니까?\n"
+            "저장된 인증정보와 기존 실행 증적은 삭제되지 않습니다.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        encoded = quote(str(device_id), safe="")
+        self._start(
+            "장비 삭제",
+            lambda: self.client.request(
+                "DELETE", f"/v1/devices/{encoded}", payload={}, mutation=True
+            ),
+            lambda response: self._device_deleted(project_id, response),
+            self.delete_device_button,
+        )
+
+    def _device_deleted(self, project_id: str, response: CliApiResponse) -> None:
+        device = response.body.get("device", {})
+        name = device.get("name", "장비") if isinstance(device, dict) else "장비"
+        self.project_devices.pop(project_id, None)
+        self._render_device_management_choices(project_id)
+        self._load_project_devices(project_id)
+        self._load_projects()
+        self.status_label.setText(f"● {name} 장비와 Endpoint를 삭제했습니다")
 
     def _render_shared_target_choices(self, project_id: str) -> None:
         if str(self.netconf_project.currentData() or "") == project_id:
@@ -7224,6 +7797,7 @@ class WorkbenchWindow(QMainWindow):
         combo = {
             "netconf": self.target_combo,
             "ssh": self.cli_target_combo,
+            "sftp": self.file_sftp_target,
             "telnet": self.cli_target_combo,
             "snmp-v1": self.snmp_target_combo,
             "snmp-v2c": self.snmp_target_combo,
@@ -7241,6 +7815,7 @@ class WorkbenchWindow(QMainWindow):
         self._quick_target_initial_device_id = self._initial_quick_target_device_id(
             initial_protocol
         )
+        self._quick_target_origin = initial_protocol
         dialog = QDialog(self)
         dialog.setWindowTitle("빠른 대상 추가")
         dialog.setModal(True)
@@ -7274,6 +7849,7 @@ class WorkbenchWindow(QMainWindow):
         current_project = {
             "netconf": self.netconf_project.currentData(),
             "ssh": self.cli_project.currentData(),
+            "sftp": self.file_project.currentData(),
             "telnet": self.cli_project.currentData(),
             "snmp-v1": self.snmp_project.currentData(),
             "snmp-v2c": self.snmp_project.currentData(),
@@ -7295,7 +7871,9 @@ class WorkbenchWindow(QMainWindow):
             ("SNMP v3", "snmp-v3"),
         ):
             self.quick_target_protocol.addItem(label, value)
-        protocol_index = self.quick_target_protocol.findData(initial_protocol)
+        protocol_index = self.quick_target_protocol.findData(
+            "ssh" if initial_protocol == "sftp" else initial_protocol
+        )
         self.quick_target_protocol.setCurrentIndex(max(0, protocol_index))
 
         self.quick_target_name = QLineEdit()
@@ -7382,6 +7960,7 @@ class WorkbenchWindow(QMainWindow):
             self.quick_target_dialog.deleteLater()
         self.quick_target_dialog = None
         self._quick_target_initial_device_id = None
+        self._quick_target_origin = None
         self._clear_quick_target_host_key_approval()
 
     def _clear_quick_target_host_key_approval(self, *_: object) -> None:
@@ -7613,6 +8192,7 @@ class WorkbenchWindow(QMainWindow):
             "auth_passphrase": self.quick_target_auth_passphrase.text(),
             "privacy_passphrase": self.quick_target_privacy_passphrase.text(),
             "timeout_ms": self.quick_target_timeout.value(),
+            "origin": self._quick_target_origin,
         }
         if not host:
             self._show_error("INPUT_REQUIRED", "관리 주소를 입력하세요.")
@@ -7684,7 +8264,7 @@ class WorkbenchWindow(QMainWindow):
                 trust_policy: dict[str, object] = {
                     "version": version,
                     "transport": values["transport"],
-                    "scope": "loopback-lab" if host == "127.0.0.1" else "remote-read",
+                    "scope": "loopback-lab" if host == "127.0.0.1" else "remote-lab",
                 }
                 if version == "v3":
                     credential_payload = {
@@ -7782,8 +8362,14 @@ class WorkbenchWindow(QMainWindow):
             endpoint_id = endpoint.body.get("endpoint", {}).get("id")
             if not endpoint_id:
                 raise ValueError("생성한 Endpoint ID가 응답에 없습니다.")
-            category = "snmp" if protocol.startswith("snmp-") else (
-                "cli" if protocol in {"ssh", "telnet"} else "netconf"
+            category = (
+                "sftp"
+                if values["origin"] == "sftp" and protocol == "ssh"
+                else "snmp"
+                if protocol.startswith("snmp-")
+                else "cli"
+                if protocol in {"ssh", "telnet"}
+                else "netconf"
             )
             return {
                 "project_id": str(selected_project_id),
@@ -8094,7 +8680,7 @@ class WorkbenchWindow(QMainWindow):
         values = {
             "project_id": project_id,
             "name": self.snmp_device_name.text().strip(),
-            "host": "127.0.0.1",
+            "host": self.snmp_device_host.text().strip(),
             "port": self.snmp_device_port.value(),
             "version": version,
             "transport": self.snmp_transport.currentText(),
@@ -8105,9 +8691,16 @@ class WorkbenchWindow(QMainWindow):
             "context_name": self.snmp_usm_context.text(),
             "timeout_ms": self.snmp_timeout.value(),
         }
-        required = ("project_id", "name", "usm_user", "auth_passphrase", "privacy_passphrase")
+        required = (
+            "project_id",
+            "name",
+            "host",
+            "usm_user",
+            "auth_passphrase",
+            "privacy_passphrase",
+        )
         if version != "v3":
-            required = ("project_id", "name", "community")
+            required = ("project_id", "name", "host", "community")
         if not all(values[key] for key in required):
             self._show_error(
                 "INPUT_REQUIRED",
@@ -8124,7 +8717,7 @@ class WorkbenchWindow(QMainWindow):
             trust_policy = {
                 "version": values["version"],
                 "transport": values["transport"],
-                "scope": "loopback-lab",
+                "scope": "loopback-lab" if values["host"] == "127.0.0.1" else "remote-lab",
             }
             if values["version"] == "v3":
                 credential_payload = {
@@ -8225,6 +8818,533 @@ class WorkbenchWindow(QMainWindow):
     def _clear_file_client_credential(self, *_: object) -> None:
         self.file_client_credential_ref = None
 
+    def _clear_ftp_browser_credential(self, *_: object) -> None:
+        self.file_ftp_browser_credential_ref = None
+
+    def _ftp_browser_protocol_changed(self, *_: object) -> None:
+        is_ftps = self.file_ftp_browser_protocol.currentData() == "ftps-explicit"
+        self.file_ftp_browser_tls_group.setVisible(is_ftps)
+        if not self.file_ftp_browser_connected:
+            self.file_ftp_browser_port.setValue(21)
+        self._clear_ftp_browser_credential()
+
+    def _ftp_browser_values(self) -> dict[str, object] | None:
+        project_id = self.file_project.currentData()
+        protocol = str(self.file_ftp_browser_protocol.currentData() or "")
+        username = self.file_ftp_browser_username.text().strip()
+        password = self.file_ftp_browser_password.text()
+        if not project_id:
+            self._show_error("PROJECT_REQUIRED", "프로젝트를 선택하세요.")
+            return None
+        if not self.file_ftp_browser_lab.isChecked():
+            self._show_error(
+                "FILE_TRANSFER_LAB_OPT_IN_REQUIRED",
+                "FTP/FTPS 탐색을 시작하려면 입력한 Lab 장비에 대한 동의가 필요합니다.",
+            )
+            return None
+        if not self.file_ftp_browser_credential_ref and (not username or not password):
+            self._show_error(
+                "CREDENTIAL_REQUIRED", "FTP/FTPS 사용자와 비밀번호를 입력하세요."
+            )
+            return None
+        if protocol == "ftps-explicit" and not self.file_ftp_browser_ca.text().strip():
+            self._show_error("FTPS_TRUST_STORE_REQUIRED", "FTPS 신뢰 CA 파일을 선택하세요.")
+            return None
+        return {
+            "project_id": str(project_id),
+            "protocol": protocol,
+            "host": self.file_ftp_browser_host.text().strip(),
+            "port": self.file_ftp_browser_port.value(),
+            "username": username,
+            "password": password,
+            "trust_store_path": self.file_ftp_browser_ca.text().strip(),
+            "expected_server_identity": self.file_ftp_browser_identity.text().strip(),
+            "pinned_certificate_sha256": self.file_ftp_browser_pin.text().strip(),
+        }
+
+    def _ftp_browser_request(
+        self,
+        values: Mapping[str, object],
+        credential_ref: str | None,
+        *,
+        operation: str,
+        remote_path: str,
+        local_path: str = "",
+        allow_overwrite: bool = False,
+    ) -> tuple[CliApiResponse, str]:
+        actual_ref = credential_ref
+        if actual_ref is None:
+            created = self.client.request(
+                "POST",
+                "/v1/credentials",
+                payload={
+                    "kind": "FILE_TRANSFER_PASSWORD",
+                    "label": f"{values['protocol']} explorer {values['username']}",
+                    "username": values["username"],
+                    "password": values["password"],
+                },
+                mutation=True,
+            )
+            _require_ok(created)
+            actual_ref = str(created.body["credential"]["credential_id"])
+        response = self.client.request(
+            "POST",
+            "/v1/file-transfer/execute",
+            payload={
+                "project_id": values["project_id"],
+                "protocol": values["protocol"],
+                "host": values["host"],
+                "port": values["port"],
+                "operation": operation,
+                "credential_ref_id": actual_ref,
+                "remote_path": remote_path,
+                "secondary_remote_path": "",
+                "local_path": local_path,
+                "secondary_local_path": "",
+                "data_mode": "passive",
+                "transfer_mode": "image",
+                "verify_redownload": True,
+                "allow_overwrite": allow_overwrite,
+                "trust_store_path": values["trust_store_path"],
+                "expected_server_identity": values["expected_server_identity"],
+                "cipher_allowlist": [
+                    "TLS_AES_256_GCM_SHA384",
+                    "TLS_AES_128_GCM_SHA256",
+                    "ECDHE-RSA-AES256-GCM-SHA384",
+                    "ECDHE-RSA-AES128-GCM-SHA256",
+                ],
+                "pinned_certificate_sha256": values["pinned_certificate_sha256"],
+                "client_certificate_path": "",
+                "client_private_key_path": "",
+                "client_private_key_password": "",
+                "lab_opt_in": True,
+            },
+            mutation=True,
+        )
+        _require_ok(response)
+        return response, actual_ref
+
+    def _connect_ftp_browser(self) -> None:
+        values = self._ftp_browser_values()
+        if values is None:
+            return
+        self._set_ftp_browser_tree_state("FTP/FTPS 연결 및 루트 폴더 불러오는 중...")
+        credential_ref = self.file_ftp_browser_credential_ref
+        self._start(
+            "FTP/FTPS 탐색기 연결",
+            lambda: self._ftp_browser_request(
+                values,
+                credential_ref,
+                operation="list",
+                remote_path="/",
+            ),
+            lambda result: self._ftp_browser_directory_loaded(result, history="push"),
+            self.file_ftp_browser_connect,
+            failure=self._ftp_browser_failed,
+        )
+
+    def _disconnect_ftp_browser(self) -> None:
+        self.file_ftp_browser_connected = False
+        self.file_ftp_browser_project_id = None
+        self._clear_ftp_browser()
+        self.file_ftp_browser_status.setText("FTP/FTPS 탐색 연결을 종료했습니다.")
+        self.status_label.setText("● FTP/FTPS 탐색 연결 종료")
+
+    def _accept_ftp_browser_credential(self, credential_ref: str) -> None:
+        self.file_ftp_browser_credential_ref = credential_ref
+        self.file_ftp_browser_password.blockSignals(True)
+        self.file_ftp_browser_password.clear()
+        self.file_ftp_browser_password.blockSignals(False)
+
+    def _browse_ftp_browser_path(self, path: str, *, history: str = "push") -> None:
+        if not self.file_ftp_browser_connected or not path.strip():
+            return
+        values = self._ftp_browser_values()
+        if values is None:
+            return
+        credential_ref = self.file_ftp_browser_credential_ref
+        self._set_ftp_browser_tree_state("원격 폴더 불러오는 중...")
+        self._start(
+            "FTP/FTPS 폴더 불러오기",
+            lambda: self._ftp_browser_request(
+                values,
+                credential_ref,
+                operation="list",
+                remote_path=path,
+            ),
+            lambda result: self._ftp_browser_directory_loaded(result, history=history),
+            announce=False,
+            failure=self._ftp_browser_failed,
+        )
+
+    def _ftp_browser_directory_loaded(
+        self,
+        result: tuple[CliApiResponse, str],
+        *,
+        history: str,
+    ) -> None:
+        response, credential_ref = result
+        self._accept_ftp_browser_credential(credential_ref)
+        receipt = response.body.get("receipt", {})
+        result_body = receipt.get("result", {}) if isinstance(receipt, dict) else {}
+        directory = result_body.get("directory", {}) if isinstance(result_body, dict) else {}
+        if not isinstance(directory, dict):
+            self._ftp_browser_failed(
+                "FTP_DIRECTORY_RESPONSE_INVALID", "FTP/FTPS 폴더 응답이 없습니다."
+            )
+            return
+        self.file_ftp_browser_connected = True
+        self.file_ftp_browser_project_id = str(self.file_project.currentData() or "")
+        self.file_result.setPlainText(json.dumps(receipt, ensure_ascii=False, indent=2))
+        self._render_ftp_browser_directory(directory, history=history)
+        self.status_label.setText("● FTP/FTPS 폴더 불러오기 완료")
+        self._load_file_transfer_data()
+
+    def _ftp_browser_failed(self, code: str, message: str) -> None:
+        if not self.file_ftp_browser_connected:
+            self._clear_ftp_browser()
+        else:
+            self._set_ftp_browser_tree_state("원격 폴더를 표시할 수 없습니다.")
+        self._show_error(code, message)
+
+    def _render_ftp_browser_directory(
+        self, directory: dict[str, Any], *, history: str
+    ) -> None:
+        path = str(directory.get("path", "/"))
+        entries = [
+            item for item in directory.get("entries", []) if isinstance(item, dict)
+        ]
+        self.file_ftp_browser_directory = directory
+        self.file_ftp_browser_entries = entries
+        self.file_ftp_browser_path.setText(path)
+        self.file_ftp_browser_tree.set_current_remote_path(path)
+        if history == "push":
+            self.file_ftp_browser_history = self.file_ftp_browser_history[
+                : self.file_ftp_browser_history_index + 1
+            ]
+            if not self.file_ftp_browser_history or self.file_ftp_browser_history[-1] != path:
+                self.file_ftp_browser_history.append(path)
+            self.file_ftp_browser_history_index = len(self.file_ftp_browser_history) - 1
+        self.file_ftp_browser_tree.clear()
+        directory_icon = self.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon)
+        file_icon = self.style().standardIcon(QStyle.StandardPixmap.SP_FileIcon)
+        for entry in entries:
+            is_directory = bool(entry.get("is_directory"))
+            item = QTreeWidgetItem(
+                [
+                    str(entry.get("name", "")),
+                    "폴더"
+                    if is_directory
+                    else "링크"
+                    if entry.get("kind") == "symlink"
+                    else "파일",
+                    "" if is_directory else _format_file_size(entry.get("size")),
+                    str(entry.get("modified_at") or "-"),
+                    str(entry.get("permissions") or "-"),
+                ]
+            )
+            item.setIcon(0, directory_icon if is_directory else file_icon)
+            item.setData(0, _SFTP_REMOTE_PATH_ROLE, entry.get("path"))
+            item.setData(0, _SFTP_DIRECTORY_ROLE, is_directory)
+            self.file_ftp_browser_tree.addTopLevelItem(item)
+        if not entries:
+            item = QTreeWidgetItem(["폴더가 비어 있습니다.", "", "", "", ""])
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsSelectable)
+            self.file_ftp_browser_tree.addTopLevelItem(item)
+        protocol = self.file_ftp_browser_protocol.currentText()
+        host = self.file_ftp_browser_host.text().strip()
+        port = self.file_ftp_browser_port.value()
+        self.file_ftp_browser_status.setText(
+            f"연결됨: {protocol} {host}:{port} | 현재 폴더 {path} | {len(entries)}개 항목"
+        )
+        self._set_ftp_browser_connected_state(True)
+
+    def _set_ftp_browser_tree_state(self, message: str) -> None:
+        self.file_ftp_browser_tree.clear()
+        item = QTreeWidgetItem([message, "", "", "", ""])
+        item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsSelectable)
+        self.file_ftp_browser_tree.addTopLevelItem(item)
+
+    def _clear_ftp_browser(self) -> None:
+        self.file_ftp_browser_entries = []
+        self.file_ftp_browser_directory = {}
+        self.file_ftp_browser_history = []
+        self.file_ftp_browser_history_index = -1
+        if not hasattr(self, "file_ftp_browser_tree"):
+            return
+        self.file_ftp_browser_path.clear()
+        self.file_ftp_browser_tree.set_current_remote_path("/")
+        self._set_ftp_browser_tree_state(
+            "FTP 또는 FTPS 연결 후 원격 폴더가 표시됩니다."
+        )
+        self._set_ftp_browser_connected_state(False)
+
+    def _set_ftp_browser_connected_state(self, connected: bool) -> None:
+        self.file_ftp_browser_connected = connected
+        for widget in (
+            self.file_ftp_browser_protocol,
+            self.file_ftp_browser_host,
+            self.file_ftp_browser_port,
+            self.file_ftp_browser_username,
+            self.file_ftp_browser_password,
+            self.file_ftp_browser_ca,
+            self.file_ftp_browser_identity,
+            self.file_ftp_browser_pin,
+            self.file_ftp_browser_lab,
+        ):
+            widget.setEnabled(not connected)
+        self.file_ftp_browser_connect.setEnabled(not connected)
+        self.file_ftp_browser_disconnect.setEnabled(connected)
+        for widget in (
+            self.file_ftp_browser_up,
+            self.file_ftp_browser_home,
+            self.file_ftp_browser_refresh,
+            self.file_ftp_browser_path,
+            self.file_ftp_browser_go,
+            self.file_ftp_browser_upload,
+            self.file_ftp_browser_new_folder,
+            self.file_ftp_browser_tree,
+        ):
+            widget.setEnabled(connected)
+        self.file_ftp_browser_back.setEnabled(
+            connected and self.file_ftp_browser_history_index > 0
+        )
+        self._ftp_browser_selection_changed()
+
+    def _ftp_browser_item_opened(self, item: QTreeWidgetItem, _column: int) -> None:
+        if bool(item.data(0, _SFTP_DIRECTORY_ROLE)):
+            self._browse_ftp_browser_path(
+                str(item.data(0, _SFTP_REMOTE_PATH_ROLE) or "")
+            )
+
+    def _ftp_browser_selection_changed(self) -> None:
+        selected = self.file_ftp_browser_tree.currentItem()
+        downloadable = (
+            self.file_ftp_browser_connected
+            and selected is not None
+            and bool(selected.data(0, _SFTP_REMOTE_PATH_ROLE))
+            and not bool(selected.data(0, _SFTP_DIRECTORY_ROLE))
+        )
+        self.file_ftp_browser_download.setEnabled(downloadable)
+
+    def _ftp_browser_go_to_path(self) -> None:
+        self._browse_ftp_browser_path(self.file_ftp_browser_path.text())
+
+    def _ftp_browser_go_back(self) -> None:
+        if self.file_ftp_browser_history_index <= 0:
+            return
+        self.file_ftp_browser_history_index -= 1
+        self._browse_ftp_browser_path(
+            self.file_ftp_browser_history[self.file_ftp_browser_history_index],
+            history="stay",
+        )
+
+    def _ftp_browser_go_up(self) -> None:
+        parent = str(self.file_ftp_browser_directory.get("parent_path", ""))
+        if parent:
+            self._browse_ftp_browser_path(parent)
+
+    def _ftp_browser_go_home(self) -> None:
+        self._browse_ftp_browser_path("/")
+
+    def _refresh_ftp_browser(self) -> None:
+        path = str(self.file_ftp_browser_directory.get("path", ""))
+        if path:
+            self._browse_ftp_browser_path(path, history="stay")
+
+    def _choose_ftp_browser_upload(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(self, "FTP/FTPS 업로드 파일 선택")
+        if paths:
+            self._upload_ftp_browser_files(
+                tuple(paths), self.file_ftp_browser_path.text()
+            )
+
+    def _upload_ftp_browser_files(self, paths: object, remote_directory: str) -> None:
+        local_paths = (
+            tuple(str(path) for path in paths)
+            if isinstance(paths, (tuple, list))
+            else ()
+        )
+        if not self.file_ftp_browser_connected or not local_paths:
+            return
+        values = self._ftp_browser_values()
+        if values is None:
+            return
+        credential_ref = self.file_ftp_browser_credential_ref
+        self._start(
+            "FTP/FTPS 업로드 확인",
+            lambda: self._ftp_browser_request(
+                values,
+                credential_ref,
+                operation="list",
+                remote_path=remote_directory,
+            ),
+            lambda result: self._ftp_browser_upload_preflight_finished(
+                local_paths, remote_directory, values, result
+            ),
+            announce=False,
+            failure=self._ftp_browser_failed,
+        )
+
+    def _ftp_browser_upload_preflight_finished(
+        self,
+        local_paths: tuple[str, ...],
+        remote_directory: str,
+        values: Mapping[str, object],
+        result: tuple[CliApiResponse, str],
+    ) -> None:
+        response, credential_ref = result
+        self._accept_ftp_browser_credential(credential_ref)
+        receipt = response.body.get("receipt", {})
+        result_body = receipt.get("result", {}) if isinstance(receipt, dict) else {}
+        directory = result_body.get("directory", {}) if isinstance(result_body, dict) else {}
+        entries = directory.get("entries", []) if isinstance(directory, dict) else []
+        remote_names = {
+            str(item.get("name", "")).casefold()
+            for item in entries
+            if isinstance(item, dict)
+        }
+        conflicts = [
+            Path(path).name
+            for path in local_paths
+            if Path(path).name.casefold() in remote_names
+        ]
+        allow_overwrite = False
+        if conflicts:
+            answer = QMessageBox.question(
+                self,
+                "같은 이름의 파일",
+                "다음 원격 파일이 이미 있습니다. 덮어쓸까요?\n\n"
+                + "\n".join(conflicts[:10]),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            allow_overwrite = True
+        self._submit_ftp_browser_upload(
+            local_paths,
+            remote_directory,
+            values,
+            credential_ref,
+            allow_overwrite,
+        )
+
+    def _submit_ftp_browser_upload(
+        self,
+        local_paths: tuple[str, ...],
+        remote_directory: str,
+        values: Mapping[str, object],
+        credential_ref: str,
+        allow_overwrite: bool,
+    ) -> None:
+        def operation() -> tuple[list[CliApiResponse], str]:
+            responses: list[CliApiResponse] = []
+            actual_ref = credential_ref
+            for local_path in local_paths:
+                remote_path = posixpath.join(
+                    remote_directory.rstrip("/") or "/", Path(local_path).name
+                )
+                response, actual_ref = self._ftp_browser_request(
+                    values,
+                    actual_ref,
+                    operation="upload",
+                    remote_path=remote_path,
+                    local_path=local_path,
+                    allow_overwrite=allow_overwrite,
+                )
+                responses.append(response)
+            return responses, actual_ref
+
+        self._start(
+            f"FTP/FTPS 파일 {len(local_paths)}개 업로드",
+            operation,
+            lambda result: self._ftp_browser_transfer_finished(result, "업로드"),
+            self.file_ftp_browser_upload,
+        )
+
+    def _download_ftp_browser_selection(self) -> None:
+        item = self.file_ftp_browser_tree.currentItem()
+        if item is None or bool(item.data(0, _SFTP_DIRECTORY_ROLE)):
+            return
+        remote_path = str(item.data(0, _SFTP_REMOTE_PATH_ROLE) or "")
+        suggested = str(Path.home() / Path(remote_path).name)
+        local_path, _ = QFileDialog.getSaveFileName(
+            self, "FTP/FTPS 파일 저장", suggested
+        )
+        if not local_path:
+            return
+        allow_overwrite = False
+        if Path(local_path).exists():
+            answer = QMessageBox.question(
+                self,
+                "로컬 파일 덮어쓰기",
+                "같은 이름의 로컬 파일이 있습니다. 덮어쓸까요?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            allow_overwrite = True
+        values = self._ftp_browser_values()
+        if values is None:
+            return
+        credential_ref = self.file_ftp_browser_credential_ref
+        self._start(
+            "FTP/FTPS 다운로드",
+            lambda: self._ftp_browser_request(
+                values,
+                credential_ref,
+                operation="download",
+                remote_path=remote_path,
+                local_path=local_path,
+                allow_overwrite=allow_overwrite,
+            ),
+            lambda result: self._ftp_browser_transfer_finished(([result[0]], result[1]), "다운로드"),
+            self.file_ftp_browser_download,
+        )
+
+    def _create_ftp_browser_directory(self) -> None:
+        name, accepted = QInputDialog.getText(self, "새 원격 폴더", "폴더 이름")
+        if not accepted or not name.strip():
+            return
+        if any(character in name for character in ("/", "\\", "\r", "\n", "\x00")):
+            self._show_error(
+                "FTP_DIRECTORY_NAME_INVALID",
+                "새 폴더 이름은 경로 구분자 없는 한 항목이어야 합니다.",
+            )
+            return
+        values = self._ftp_browser_values()
+        if values is None:
+            return
+        remote_path = posixpath.join(
+            self.file_ftp_browser_path.text().rstrip("/") or "/", name.strip()
+        )
+        credential_ref = self.file_ftp_browser_credential_ref
+        self._start(
+            "FTP/FTPS 새 폴더 만들기",
+            lambda: self._ftp_browser_request(
+                values,
+                credential_ref,
+                operation="mkdir",
+                remote_path=remote_path,
+            ),
+            lambda result: self._ftp_browser_transfer_finished(([result[0]], result[1]), "새 폴더 생성"),
+            self.file_ftp_browser_new_folder,
+        )
+
+    def _ftp_browser_transfer_finished(
+        self, result: tuple[list[CliApiResponse], str], label: str
+    ) -> None:
+        responses, credential_ref = result
+        self._accept_ftp_browser_credential(credential_ref)
+        if responses:
+            receipt = responses[-1].body.get("receipt", {})
+            self.file_result.setPlainText(json.dumps(receipt, ensure_ascii=False, indent=2))
+        self.status_label.setText(f"● FTP/FTPS {label} 완료")
+        self._refresh_ftp_browser()
+        self._load_file_transfer_data()
+
     def _clear_file_server_credential(self, *_: object) -> None:
         self.file_server_credential_ref = None
 
@@ -8282,35 +9402,73 @@ class WorkbenchWindow(QMainWindow):
         if not hasattr(self, "file_project"):
             return
         project_id = self.file_project.currentData()
+        if (
+            self.file_ftp_browser_connected
+            and self.file_ftp_browser_project_id != str(project_id or "")
+        ):
+            self._disconnect_ftp_browser()
         if not project_id:
             self.file_servers = []
             self.file_receipts = []
+            self.file_sftp_targets = []
+            self.file_sftp_sessions = []
+            self.file_sftp_active_session_id = None
+            self._clear_sftp_directory()
             self._render_file_transfer_data()
             return
         encoded = quote(str(project_id), safe="")
 
-        def operation() -> tuple[CliApiResponse, CliApiResponse]:
+        def operation() -> tuple[
+            CliApiResponse, CliApiResponse, CliApiResponse, CliApiResponse
+        ]:
             servers = self.client.request("GET", f"/v1/file-transfer/servers?project_id={encoded}")
             _require_ok(servers)
             receipts = self.client.request(
                 "GET", f"/v1/file-transfer/receipts?project_id={encoded}"
             )
             _require_ok(receipts)
-            return servers, receipts
+            targets = self.client.request(
+                "GET", f"/v1/file-transfer/sftp/targets?project_id={encoded}"
+            )
+            _require_ok(targets)
+            sessions = self.client.request(
+                "GET", f"/v1/file-transfer/sftp/sessions?project_id={encoded}"
+            )
+            _require_ok(sessions)
+            return servers, receipts, targets, sessions
 
         self._start("파일 전송 상태 불러오기", operation, self._file_transfer_data_loaded)
 
-    def _file_transfer_data_loaded(self, responses: tuple[CliApiResponse, CliApiResponse]) -> None:
-        servers, receipts = responses
+    def _file_transfer_data_loaded(
+        self,
+        responses: tuple[CliApiResponse, CliApiResponse, CliApiResponse, CliApiResponse],
+    ) -> None:
+        servers, receipts, targets, sessions = responses
         self.file_servers = [
             item for item in servers.body.get("items", []) if isinstance(item, dict)
         ]
         self.file_receipts = [
             item for item in receipts.body.get("items", []) if isinstance(item, dict)
         ]
+        self.file_sftp_targets = [
+            item for item in targets.body.get("items", []) if isinstance(item, dict)
+        ]
+        self.file_sftp_sessions = [
+            item for item in sessions.body.get("items", []) if isinstance(item, dict)
+        ]
+        active_ids = {
+            str(item.get("session_id", "")) for item in self.file_sftp_sessions
+        }
+        if self.file_sftp_active_session_id not in active_ids:
+            self.file_sftp_active_session_id = (
+                str(self.file_sftp_sessions[0].get("session_id"))
+                if self.file_sftp_sessions
+                else None
+            )
         self._render_file_transfer_data()
 
     def _render_file_transfer_data(self) -> None:
+        self._render_sftp_targets()
         current = self.file_server_combo.currentData()
         self.file_server_combo.blockSignals(True)
         self.file_server_combo.clear()
@@ -8356,6 +9514,449 @@ class WorkbenchWindow(QMainWindow):
             f"{selected.get('host')}:{selected.get('port')}\n루트: {selected.get('root')}"
         )
 
+    def _render_sftp_targets(self) -> None:
+        current_endpoint = self.file_sftp_target.currentData()
+        session = self._active_sftp_session()
+        if session is not None:
+            current_endpoint = session.get("endpoint_id")
+        self.file_sftp_target.blockSignals(True)
+        self.file_sftp_target.clear()
+        for target in self.file_sftp_targets:
+            fingerprint = str(target.get("host_key_fingerprint") or "")
+            key_id = fingerprint.removeprefix("SHA256:")[:8]
+            label = (
+                f"{target.get('device_name', '이름 없음')}  "
+                f"{target.get('host')}:{target.get('port')}"
+                + (f"  |  키 {key_id}…" if key_id else "")
+            )
+            self.file_sftp_target.addItem(label, target.get("endpoint_id"))
+            index = self.file_sftp_target.count() - 1
+            self.file_sftp_target.setItemData(index, target.get("device_id"), _DEVICE_ID_ROLE)
+        if not self.file_sftp_targets:
+            self.file_sftp_target.addItem("등록된 SSH 장비 없음", None)
+        selected_index = self.file_sftp_target.findData(current_endpoint)
+        if selected_index >= 0:
+            self.file_sftp_target.setCurrentIndex(selected_index)
+        self.file_sftp_target.blockSignals(False)
+        self._select_pending_quick_target("sftp", self.file_sftp_target)
+        self._set_sftp_connected_state(session is not None)
+        if session is not None:
+            self.file_sftp_status.setText(
+                f"연결됨: {session.get('username')}@{session.get('host')}:{session.get('port')}\n"
+                f"SSH 키: {session.get('host_key_fingerprint')} | "
+                f"암호화: {session.get('send_cipher')}"
+            )
+        else:
+            self._sftp_target_changed()
+
+    def _sftp_target_changed(self, *_: object) -> None:
+        if self._active_sftp_session() is not None:
+            return
+        endpoint_id = self.file_sftp_target.currentData()
+        target = next(
+            (item for item in self.file_sftp_targets if item.get("endpoint_id") == endpoint_id),
+            None,
+        )
+        if target is None:
+            self.file_sftp_status.setText(
+                "등록된 SSH 장비가 없습니다. 대상 추가에서 장비 주소와 계정을 저장하세요."
+            )
+            return
+        trust = "SSH 서버 키 저장됨" if target.get("host_key_saved") else "SSH 서버 키 확인 필요"
+        self.file_sftp_status.setText(
+            f"연결 준비: {target.get('device_name')} ({target.get('host')}:{target.get('port')})\n"
+            f"{trust}"
+        )
+
+    def _active_sftp_session(self) -> dict[str, Any] | None:
+        return next(
+            (
+                item
+                for item in self.file_sftp_sessions
+                if str(item.get("session_id", "")) == self.file_sftp_active_session_id
+            ),
+            None,
+        )
+
+    def _set_sftp_connected_state(self, connected: bool) -> None:
+        self.file_sftp_target.setEnabled(not connected and bool(self.file_sftp_targets))
+        self.file_sftp_add_target.setEnabled(not connected)
+        self.file_sftp_connect.setEnabled(not connected and bool(self.file_sftp_targets))
+        self.file_sftp_disconnect.setEnabled(connected)
+        for widget in (
+            self.file_sftp_up,
+            self.file_sftp_home,
+            self.file_sftp_refresh,
+            self.file_sftp_path,
+            self.file_sftp_go,
+            self.file_sftp_upload,
+            self.file_sftp_new_folder,
+            self.file_sftp_tree,
+        ):
+            widget.setEnabled(connected)
+        self.file_sftp_back.setEnabled(
+            connected and self.file_sftp_history_index > 0
+        )
+        self._sftp_selection_changed()
+
+    def _connect_sftp(self) -> None:
+        project_id = self.file_project.currentData()
+        endpoint_id = self.file_sftp_target.currentData()
+        if not project_id or not endpoint_id:
+            self._show_error("SFTP_TARGET_REQUIRED", "연결할 SSH 장비를 선택하세요.")
+            return
+        self._set_sftp_tree_state("SFTP 연결 및 홈 폴더 불러오는 중...")
+        self._start(
+            "SFTP 연결",
+            lambda: self.client.request(
+                "POST",
+                "/v1/file-transfer/sftp/connect",
+                payload={"project_id": str(project_id), "endpoint_id": str(endpoint_id)},
+                mutation=True,
+            ),
+            self._sftp_connected,
+            self.file_sftp_connect,
+            failure=self._sftp_connection_failed,
+        )
+
+    def _sftp_connected(self, response: CliApiResponse) -> None:
+        _require_ok(response)
+        connection = response.body.get("connection", {})
+        if not isinstance(connection, dict):
+            self._sftp_connection_failed("SFTP_RESPONSE_INVALID", "SFTP 연결 응답이 없습니다.")
+            return
+        session = connection.get("session", {})
+        directory = connection.get("directory", {})
+        if not isinstance(session, dict) or not isinstance(directory, dict):
+            self._sftp_connection_failed("SFTP_RESPONSE_INVALID", "SFTP 연결 응답이 없습니다.")
+            return
+        self.file_sftp_active_session_id = str(session.get("session_id", "")) or None
+        self.file_sftp_sessions = [
+            item
+            for item in self.file_sftp_sessions
+            if item.get("session_id") != self.file_sftp_active_session_id
+        ]
+        self.file_sftp_sessions.append(session)
+        self.file_sftp_history = []
+        self.file_sftp_history_index = -1
+        self._render_sftp_directory(directory, history="push")
+        self._render_sftp_targets()
+        self.status_label.setText("● SFTP 연결 완료")
+
+    def _sftp_connection_failed(self, code: str, message: str) -> None:
+        self._clear_sftp_directory()
+        self._set_sftp_tree_state("연결에 실패했습니다. 장비와 SSH 서버 키를 확인하세요.")
+        self._show_error(code, message)
+
+    def _disconnect_sftp(self) -> None:
+        session_id = self.file_sftp_active_session_id
+        if not session_id:
+            return
+        self._start(
+            "SFTP 연결 종료",
+            lambda: self.client.request(
+                "POST",
+                f"/v1/file-transfer/sftp/sessions/{session_id}/disconnect",
+                payload={},
+                mutation=True,
+            ),
+            self._sftp_disconnected,
+            self.file_sftp_disconnect,
+        )
+
+    def _sftp_disconnected(self, response: CliApiResponse) -> None:
+        _require_ok(response)
+        session_id = self.file_sftp_active_session_id
+        self.file_sftp_sessions = [
+            item for item in self.file_sftp_sessions if item.get("session_id") != session_id
+        ]
+        self.file_sftp_active_session_id = None
+        self._clear_sftp_directory()
+        self._render_sftp_targets()
+        self.status_label.setText("● SFTP 연결 종료")
+
+    def _browse_sftp_path(self, path: str, *, history: str = "push") -> None:
+        session_id = self.file_sftp_active_session_id
+        if not session_id or not path.strip():
+            return
+        encoded = quote(path.strip(), safe="")
+        self._set_sftp_tree_state("원격 폴더 불러오는 중...")
+        self._start(
+            "SFTP 폴더 불러오기",
+            lambda: self.client.request(
+                "GET",
+                f"/v1/file-transfer/sftp/sessions/{session_id}/entries?path={encoded}",
+            ),
+            lambda response: self._sftp_directory_loaded(response, history=history),
+            announce=False,
+            failure=self._sftp_browse_failed,
+        )
+
+    def _sftp_directory_loaded(self, response: CliApiResponse, *, history: str) -> None:
+        _require_ok(response)
+        directory = response.body.get("directory", {})
+        if not isinstance(directory, dict):
+            self._sftp_browse_failed("SFTP_RESPONSE_INVALID", "원격 폴더 응답이 없습니다.")
+            return
+        self._render_sftp_directory(directory, history=history)
+
+    def _sftp_browse_failed(self, code: str, message: str) -> None:
+        self._set_sftp_tree_state("원격 폴더를 표시할 수 없습니다.")
+        self._show_error(code, message)
+
+    def _render_sftp_directory(self, directory: dict[str, Any], *, history: str) -> None:
+        path = str(directory.get("path", ""))
+        entries = [
+            item for item in directory.get("entries", []) if isinstance(item, dict)
+        ]
+        self.file_sftp_directory = directory
+        self.file_sftp_entries = entries
+        self.file_sftp_path.setText(path)
+        self.file_sftp_tree.set_current_remote_path(path)
+        if history == "push" and path:
+            self.file_sftp_history = self.file_sftp_history[
+                : self.file_sftp_history_index + 1
+            ]
+            if not self.file_sftp_history or self.file_sftp_history[-1] != path:
+                self.file_sftp_history.append(path)
+            self.file_sftp_history_index = len(self.file_sftp_history) - 1
+        self.file_sftp_tree.clear()
+        directory_icon = self.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon)
+        file_icon = self.style().standardIcon(QStyle.StandardPixmap.SP_FileIcon)
+        for entry in entries:
+            is_directory = bool(entry.get("is_directory"))
+            item = QTreeWidgetItem(
+                [
+                    str(entry.get("name", "")),
+                    "폴더" if is_directory else "링크" if entry.get("kind") == "symlink" else "파일",
+                    "" if is_directory else _format_file_size(entry.get("size")),
+                    str(entry.get("modified_at") or "-"),
+                    str(entry.get("permissions") or "-"),
+                ]
+            )
+            item.setIcon(0, directory_icon if is_directory else file_icon)
+            item.setData(0, _SFTP_REMOTE_PATH_ROLE, entry.get("path"))
+            item.setData(0, _SFTP_DIRECTORY_ROLE, is_directory)
+            self.file_sftp_tree.addTopLevelItem(item)
+        if not entries:
+            item = QTreeWidgetItem(["폴더가 비어 있습니다.", "", "", "", ""])
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsSelectable)
+            self.file_sftp_tree.addTopLevelItem(item)
+        session = self._active_sftp_session()
+        username = session.get("username") if session is not None else "-"
+        self.file_sftp_status.setText(
+            f"연결됨: {username} | 현재 폴더 {path} | {len(entries)}개 항목"
+        )
+        self._set_sftp_connected_state(True)
+
+    def _set_sftp_tree_state(self, message: str) -> None:
+        self.file_sftp_tree.clear()
+        item = QTreeWidgetItem([message, "", "", "", ""])
+        item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsSelectable)
+        self.file_sftp_tree.addTopLevelItem(item)
+
+    def _clear_sftp_directory(self) -> None:
+        self.file_sftp_entries = []
+        self.file_sftp_directory = {}
+        self.file_sftp_history = []
+        self.file_sftp_history_index = -1
+        if hasattr(self, "file_sftp_path"):
+            self.file_sftp_path.clear()
+            self.file_sftp_tree.set_current_remote_path("/")
+            self._set_sftp_tree_state("SFTP 연결 후 원격 폴더가 표시됩니다.")
+            self._set_sftp_connected_state(False)
+
+    def _sftp_item_opened(self, item: QTreeWidgetItem, _column: int) -> None:
+        if bool(item.data(0, _SFTP_DIRECTORY_ROLE)):
+            self._browse_sftp_path(str(item.data(0, _SFTP_REMOTE_PATH_ROLE) or ""))
+
+    def _sftp_selection_changed(self) -> None:
+        selected = self.file_sftp_tree.currentItem()
+        downloadable = (
+            self.file_sftp_active_session_id is not None
+            and selected is not None
+            and bool(selected.data(0, _SFTP_REMOTE_PATH_ROLE))
+            and not bool(selected.data(0, _SFTP_DIRECTORY_ROLE))
+        )
+        self.file_sftp_download.setEnabled(downloadable)
+
+    def _sftp_go_to_path(self) -> None:
+        self._browse_sftp_path(self.file_sftp_path.text())
+
+    def _sftp_go_back(self) -> None:
+        if self.file_sftp_history_index <= 0:
+            return
+        self.file_sftp_history_index -= 1
+        self._browse_sftp_path(
+            self.file_sftp_history[self.file_sftp_history_index], history="stay"
+        )
+
+    def _sftp_go_up(self) -> None:
+        parent = str(self.file_sftp_directory.get("parent_path", ""))
+        if parent:
+            self._browse_sftp_path(parent)
+
+    def _sftp_go_home(self) -> None:
+        home = str(self.file_sftp_directory.get("home_path", ""))
+        if home:
+            self._browse_sftp_path(home)
+
+    def _refresh_sftp_directory(self) -> None:
+        path = str(self.file_sftp_directory.get("path", ""))
+        if path:
+            self._browse_sftp_path(path, history="stay")
+
+    def _choose_sftp_upload_files(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(self, "SFTP 업로드 파일 선택")
+        if paths:
+            self._upload_sftp_files(tuple(paths), self.file_sftp_path.text())
+
+    def _upload_sftp_files(self, paths: object, remote_directory: str) -> None:
+        local_paths = (
+            tuple(str(path) for path in paths)
+            if isinstance(paths, (tuple, list))
+            else ()
+        )
+        session_id = self.file_sftp_active_session_id
+        if not session_id or not local_paths:
+            return
+        encoded = quote(remote_directory, safe="")
+        self._start(
+            "SFTP 업로드 확인",
+            lambda: self.client.request(
+                "GET",
+                f"/v1/file-transfer/sftp/sessions/{session_id}/entries?path={encoded}",
+            ),
+            lambda response: self._sftp_upload_preflight_finished(
+                local_paths, remote_directory, response
+            ),
+            announce=False,
+        )
+
+    def _sftp_upload_preflight_finished(
+        self,
+        local_paths: tuple[str, ...],
+        remote_directory: str,
+        response: CliApiResponse,
+    ) -> None:
+        _require_ok(response)
+        directory = response.body.get("directory", {})
+        entries = directory.get("entries", []) if isinstance(directory, dict) else []
+        remote_names = {
+            str(item.get("name", "")).casefold()
+            for item in entries
+            if isinstance(item, dict)
+        }
+        conflicts = [
+            Path(path).name
+            for path in local_paths
+            if Path(path).name.casefold() in remote_names
+        ]
+        allow_overwrite = False
+        if conflicts:
+            answer = QMessageBox.question(
+                self,
+                "같은 이름의 파일",
+                "다음 원격 파일이 이미 있습니다. 덮어쓸까요?\n\n"
+                + "\n".join(conflicts[:10]),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            allow_overwrite = True
+        self._submit_sftp_upload(local_paths, remote_directory, allow_overwrite)
+
+    def _submit_sftp_upload(
+        self,
+        local_paths: tuple[str, ...],
+        remote_directory: str,
+        allow_overwrite: bool,
+    ) -> None:
+        session_id = self.file_sftp_active_session_id
+        if not session_id:
+            return
+        self._start(
+            f"SFTP 파일 {len(local_paths)}개 업로드",
+            lambda: self.client.request(
+                "POST",
+                f"/v1/file-transfer/sftp/sessions/{session_id}/upload",
+                payload={
+                    "local_paths": list(local_paths),
+                    "remote_directory": remote_directory,
+                    "allow_overwrite": allow_overwrite,
+                },
+                mutation=True,
+            ),
+            lambda response: self._sftp_transfer_finished(response, "업로드"),
+            self.file_sftp_upload,
+        )
+
+    def _download_sftp_selection(self) -> None:
+        item = self.file_sftp_tree.currentItem()
+        if item is None or bool(item.data(0, _SFTP_DIRECTORY_ROLE)):
+            return
+        remote_path = str(item.data(0, _SFTP_REMOTE_PATH_ROLE) or "")
+        suggested = str(Path.home() / Path(remote_path).name)
+        local_path, _ = QFileDialog.getSaveFileName(self, "SFTP 파일 저장", suggested)
+        if not local_path:
+            return
+        allow_overwrite = False
+        if Path(local_path).exists():
+            answer = QMessageBox.question(
+                self,
+                "로컬 파일 덮어쓰기",
+                "같은 이름의 로컬 파일이 있습니다. 덮어쓸까요?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            allow_overwrite = True
+        session_id = self.file_sftp_active_session_id
+        if not session_id:
+            return
+        self._start(
+            "SFTP 다운로드",
+            lambda: self.client.request(
+                "POST",
+                f"/v1/file-transfer/sftp/sessions/{session_id}/download",
+                payload={
+                    "remote_path": remote_path,
+                    "local_path": local_path,
+                    "allow_overwrite": allow_overwrite,
+                },
+                mutation=True,
+            ),
+            lambda response: self._sftp_transfer_finished(response, "다운로드"),
+            self.file_sftp_download,
+        )
+
+    def _create_sftp_directory(self) -> None:
+        name, accepted = QInputDialog.getText(self, "새 원격 폴더", "폴더 이름")
+        session_id = self.file_sftp_active_session_id
+        if not accepted or not name.strip() or not session_id:
+            return
+        self._start(
+            "SFTP 새 폴더 만들기",
+            lambda: self.client.request(
+                "POST",
+                f"/v1/file-transfer/sftp/sessions/{session_id}/directories",
+                payload={"parent_path": self.file_sftp_path.text(), "name": name.strip()},
+                mutation=True,
+            ),
+            lambda response: self._sftp_transfer_finished(response, "새 폴더 생성"),
+            self.file_sftp_new_folder,
+        )
+
+    def _sftp_transfer_finished(self, response: CliApiResponse, label: str) -> None:
+        _require_ok(response)
+        receipt = response.body.get("receipt", {})
+        self.file_result.setPlainText(json.dumps(receipt, ensure_ascii=False, indent=2))
+        self.status_label.setText(f"● SFTP {label} 완료")
+        self._refresh_sftp_directory()
+        self._load_file_transfer_data()
+
     def _start_file_server(self) -> None:
         project_id = self.file_project.currentData()
         protocol = str(self.file_server_protocol.currentData() or "")
@@ -8371,6 +9972,7 @@ class WorkbenchWindow(QMainWindow):
         payload = {
             "project_id": str(project_id),
             "protocol": protocol,
+            "bind_host": self.file_server_bind_host.text().strip(),
             "root_path": self.file_server_root.text().strip(),
             "port": self.file_server_port.value(),
             "allow_overwrite": self.file_server_overwrite.isChecked(),
@@ -8587,6 +10189,63 @@ class WorkbenchWindow(QMainWindow):
         self._render_flow_data()
         self.status_label.setText("● Flow 수집 상태를 불러왔습니다")
 
+    def _poll_flow_live(self) -> None:
+        if (
+            self.pages.currentIndex() != 6
+            or self.flow_live_inflight
+            or self.portability_runtime_closed
+        ):
+            return
+        project_id = self.flow_project.currentData()
+        if not project_id:
+            return
+        project_id = str(project_id)
+        encoded = quote(project_id, safe="")
+        self.flow_live_inflight = True
+
+        def operation() -> dict[str, object]:
+            collectors = self.client.request("GET", f"/v1/flow/collectors?project_id={encoded}")
+            _require_ok(collectors)
+            observations = self.client.request(
+                "GET", f"/v1/flow/observations?project_id={encoded}&limit=200"
+            )
+            _require_ok(observations)
+            return {
+                "project_id": project_id,
+                "collectors": collectors.body.get("items", []),
+                "observations": observations.body.get("items", []),
+            }
+
+        self._start(
+            "Flow 실시간 갱신",
+            operation,
+            self._flow_live_loaded,
+            announce=False,
+            failure=self._flow_live_failed,
+        )
+
+    def _flow_live_loaded(self, payload: Mapping[str, object]) -> None:
+        self.flow_live_inflight = False
+        if (
+            self.pages.currentIndex() != 6
+            or str(self.flow_project.currentData() or "") != payload.get("project_id")
+        ):
+            return
+        collectors = [
+            item for item in payload.get("collectors", []) if isinstance(item, dict)
+        ]
+        observations = [
+            item for item in payload.get("observations", []) if isinstance(item, dict)
+        ]
+        if collectors == self.flow_collectors and observations == self.flow_observations:
+            return
+        self.flow_collectors = collectors
+        self.flow_observations = observations
+        self._render_flow_data()
+
+    def _flow_live_failed(self, _code: str, _message: str) -> None:
+        self.flow_live_inflight = False
+
     def _render_flow_data(self) -> None:
         selected_collector = self.flow_collector_combo.currentData()
         selected_generator = self.flow_generator_collector.currentData()
@@ -8656,6 +10315,8 @@ class WorkbenchWindow(QMainWindow):
         if self.flow_observations:
             self.flow_observation_table.selectRow(len(self.flow_observations) - 1)
         else:
+            self.flow_packet_tree.clear()
+            self.flow_packet_hex.clear()
             self.flow_observation_detail.clear()
 
     def _flow_collector_selection_changed(self, *_: object) -> None:
@@ -8673,11 +10334,24 @@ class WorkbenchWindow(QMainWindow):
             if isinstance(stats, dict)
             else "-"
         )
+        host = str(collector.get("host", "-"))
+        receive_hint = ""
+        if isinstance(stats, dict) and int(stats.get("datagrams_received", 0) or 0) == 0:
+            receive_hint = (
+                "\n아직 UDP 패킷이 도착하지 않았습니다. 장비의 collector 대상은 이 PC의 "
+                f"VPN/Lab IP와 UDP/{collector.get('port')}여야 하며 Windows 방화벽도 확인하세요."
+            )
         self.flow_collector_status.setText(
             f"RUNNING · {str(collector.get('protocol', '')).upper()} · "
-            f"127.0.0.1:{collector.get('port')}\n"
-            f"통계: {stats_text}"
+            f"{host}:{collector.get('port')}\n"
+            f"통계: {stats_text}{receive_hint}"
         )
+
+    def _flow_protocol_changed(self, *_: object) -> None:
+        current = self.flow_port.value()
+        if current not in {0, 2055, 4739}:
+            return
+        self.flow_port.setValue(4739 if self.flow_protocol.currentData() == "ipfix" else 2055)
 
     def _flow_generator_selection_changed(self, *_: object) -> None:
         collector_id = self.flow_generator_collector.currentData()
@@ -8703,6 +10377,7 @@ class WorkbenchWindow(QMainWindow):
         payload = {
             "project_id": project_id,
             "protocol": self.flow_protocol.currentData(),
+            "bind_host": self.flow_bind_host.text().strip(),
             "port": self.flow_port.value(),
             "lab_opt_in": self.flow_collector_lab.isChecked(),
         }
@@ -8961,9 +10636,50 @@ class WorkbenchWindow(QMainWindow):
     def _flow_observation_selected(self, row: int, *_: object) -> None:
         if not 0 <= row < len(self.flow_observations):
             return
-        self.flow_observation_detail.setPlainText(
-            json.dumps(self.flow_observations[row], ensure_ascii=False, indent=2)
+        observation = self.flow_observations[row]
+        _populate_flow_packet_tree(self.flow_packet_tree, observation)
+        self.flow_packet_hex.setPlainText(_flow_hex_dump(str(observation.get("raw_hex", ""))))
+        self.flow_observation_detail.setPlainText(json.dumps(observation, ensure_ascii=False, indent=2))
+
+    def _clear_flow_observations(self) -> None:
+        project_id = self.flow_project.currentData()
+        if not project_id:
+            self._show_error("PROJECT_REQUIRED", "먼저 프로젝트를 선택하세요.")
+            return
+        if not self.flow_observations:
+            self.status_label.setText("● 지울 Flow 수신 관측이 없습니다")
+            return
+        answer = QMessageBox.question(
+            self,
+            "수신 관측 지우기",
+            "현재 프로젝트의 저장된 Flow/IPFIX 수신 관측을 모두 지우시겠습니까?\n"
+            "실행 중인 수집기는 계속 수신합니다.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
         )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        self._start(
+            "Flow 수신 관측 지우기",
+            lambda: self.client.request(
+                "POST",
+                "/v1/flow/observations/clear",
+                payload={"project_id": str(project_id)},
+                mutation=True,
+            ),
+            self._flow_observations_cleared,
+            self.flow_clear_button,
+        )
+
+    def _flow_observations_cleared(self, response: CliApiResponse) -> None:
+        result = response.body.get("result", {})
+        deleted = result.get("deleted_count", 0) if isinstance(result, dict) else 0
+        self.flow_observations = []
+        self._render_flow_data()
+        self.flow_packet_tree.clear()
+        self.flow_packet_hex.clear()
+        self.flow_observation_detail.clear()
+        self.status_label.setText(f"● Flow/IPFIX 수신 관측 {deleted}건을 지웠습니다")
 
     def _load_ntp_data(self, *_: object) -> None:
         if not hasattr(self, "ntp_project"):
@@ -8996,8 +10712,65 @@ class WorkbenchWindow(QMainWindow):
         self._render_ntp_data()
         self.status_label.setText("● NTP 상태를 불러왔습니다")
 
+    def _poll_ntp_live(self) -> None:
+        if (
+            self.pages.currentIndex() != 7
+            or self.ntp_live_inflight
+            or self.portability_runtime_closed
+        ):
+            return
+        project_id = self.ntp_project.currentData()
+        if not project_id:
+            return
+        project_id = str(project_id)
+        encoded = quote(project_id, safe="")
+        self.ntp_live_inflight = True
+
+        def operation() -> dict[str, object]:
+            responders = self.client.request("GET", f"/v1/ntp/responders?project_id={encoded}")
+            _require_ok(responders)
+            receipts = self.client.request("GET", f"/v1/ntp/receipts?project_id={encoded}")
+            _require_ok(receipts)
+            return {
+                "project_id": project_id,
+                "responders": responders.body.get("items", []),
+                "receipts": receipts.body.get("items", []),
+            }
+
+        self._start(
+            "NTP 실시간 갱신",
+            operation,
+            self._ntp_live_loaded,
+            announce=False,
+            failure=self._ntp_live_failed,
+        )
+
+    def _ntp_live_loaded(self, payload: Mapping[str, object]) -> None:
+        self.ntp_live_inflight = False
+        if (
+            self.pages.currentIndex() != 7
+            or str(self.ntp_project.currentData() or "") != payload.get("project_id")
+        ):
+            return
+        responders = [
+            item for item in payload.get("responders", []) if isinstance(item, dict)
+        ]
+        receipts = [
+            item for item in payload.get("receipts", []) if isinstance(item, dict)
+        ]
+        if responders == self.ntp_responders and receipts == self.ntp_receipts:
+            return
+        self.ntp_responders = responders
+        self.ntp_receipts = receipts
+        self._render_ntp_data()
+
+    def _ntp_live_failed(self, _code: str, _message: str) -> None:
+        self.ntp_live_inflight = False
+
     def _render_ntp_data(self) -> None:
-        selected_responder = self.ntp_responder_combo.currentData()
+        selected_responder = (
+            self.ntp_preferred_responder_id or self.ntp_responder_combo.currentData()
+        )
         selected_query = self.ntp_query_responder.currentData()
         for combo in (self.ntp_responder_combo, self.ntp_query_responder):
             combo.blockSignals(True)
@@ -9005,7 +10778,10 @@ class WorkbenchWindow(QMainWindow):
             for responder in self.ntp_responders:
                 profile = responder.get("profile", {})
                 offset_ns = profile.get("offset_ns", 0) if isinstance(profile, dict) else 0
-                label = f"127.0.0.1:{responder.get('port')} · offset {_format_ns(offset_ns)}"
+                label = (
+                    f"{responder.get('host', '-')}:{responder.get('port')} · "
+                    f"offset {_format_ns(offset_ns)}"
+                )
                 combo.addItem(label, responder.get("responder_id"))
             combo.blockSignals(False)
         for combo, previous in (
@@ -9019,6 +10795,8 @@ class WorkbenchWindow(QMainWindow):
         self.ntp_stop_button.setEnabled(bool(self.ntp_responders))
         self._ntp_responder_selection_changed()
         self._ntp_query_responder_changed()
+        if self.ntp_responder_combo.currentData() == self.ntp_preferred_responder_id:
+            self.ntp_preferred_responder_id = None
         self.ntp_count.setText(
             f"responder {len(self.ntp_responders)}개 / 질의 {len(self.ntp_receipts)}건"
         )
@@ -9031,7 +10809,7 @@ class WorkbenchWindow(QMainWindow):
         )
         if responder is None:
             self.ntp_responder_status.setText("실행 중인 responder가 없습니다.")
-            self.ntp_ledger_summary.setText("Responder ledger 0건")
+            self.ntp_ledger_summary.setText("서버 요청 기록 0건")
             self.ntp_ledger_table.setRowCount(0)
             self.ntp_ledger_detail.clear()
             return
@@ -9044,12 +10822,13 @@ class WorkbenchWindow(QMainWindow):
         )
         offset_ns = profile.get("offset_ns", 0) if isinstance(profile, dict) else 0
         self.ntp_responder_status.setText(
-            f"RUNNING · 127.0.0.1:{responder.get('port')} · offset {_format_ns(offset_ns)}\n"
+            f"RUNNING · {responder.get('host', '-')}:{responder.get('port')} · "
+            f"offset {_format_ns(offset_ns)}\n"
             f"통계: {stats_text}"
         )
         ledger = responder.get("ledger", [])
         entries = ledger if isinstance(ledger, list) else []
-        self.ntp_ledger_summary.setText(f"Responder ledger {len(entries)}건")
+        self.ntp_ledger_summary.setText(f"서버 요청 기록 {len(entries)}건")
         self.ntp_ledger_table.setRowCount(len(entries))
         for row, entry in enumerate(entries):
             client = entry.get("client_endpoint", [])
@@ -9087,6 +10866,8 @@ class WorkbenchWindow(QMainWindow):
         kiss_code = self.ntp_kiss_code.text().strip()
         payload = {
             "project_id": project_id,
+            "host": self.ntp_bind_host.text().strip(),
+            "client_cidrs": _comma_values(self.ntp_client_cidrs.text()),
             "port": self.ntp_port.value(),
             "lease_seconds": self.ntp_lease.value(),
             "max_requests_per_second": self.ntp_rate_limit.value(),
@@ -9113,8 +10894,10 @@ class WorkbenchWindow(QMainWindow):
 
     def _ntp_responder_started(self, response: CliApiResponse) -> None:
         responder = response.body.get("responder", {})
+        if isinstance(responder, dict) and responder.get("responder_id"):
+            self.ntp_preferred_responder_id = str(responder["responder_id"])
         self.status_label.setText(
-            f"● NTP responder가 127.0.0.1:"
+            f"● NTP responder가 {getattr(responder, 'get', lambda *_: '-')('host', '-')}:"
             f"{getattr(responder, 'get', lambda *_: '-')('port', '-')}에서 시작되었습니다"
         )
         self._load_ntp_data()
@@ -9400,6 +11183,8 @@ class WorkbenchWindow(QMainWindow):
             return
         payload = {
             "project_id": project_id,
+            "bind_host": self.radius_server_bind_host.text().strip(),
+            "client_cidr": self.radius_server_client_cidr.text().strip(),
             "port": self.radius_server_port.value(),
             "credential_ref_id": credential_ref_id,
             "username": self.radius_server_username.text().strip(),
@@ -9850,6 +11635,8 @@ class WorkbenchWindow(QMainWindow):
             return
         payload = {
             "project_id": project_id,
+            "bind_host": self.tacacs_server_bind_host.text().strip(),
+            "client_cidr": self.tacacs_server_client_cidr.text().strip(),
             "port": self.tacacs_server_port.value(),
             "credential_ref_id": credential_ref_id,
             "username": self.tacacs_server_username.text().strip(),
@@ -10721,22 +12508,17 @@ class WorkbenchWindow(QMainWindow):
         self.syslog_listener_combo.clear()
         self.syslog_generator_listener.blockSignals(True)
         self.syslog_generator_listener.clear()
-        loopback_listeners: list[dict[str, Any]] = []
+        generator_listeners: list[dict[str, Any]] = []
         for listener in self.syslog_listeners:
             label = (
                 f"{str(listener.get('transport', '')).upper()} · "
                 f"{listener.get('host')}:{listener.get('port')} · {listener.get('framing')}"
             )
             self.syslog_listener_combo.addItem(label, listener.get("listener_id"))
-            try:
-                is_loopback = ipaddress.ip_address(str(listener.get("host", ""))).is_loopback
-            except ValueError:
-                is_loopback = False
-            if is_loopback:
-                loopback_listeners.append(listener)
-                self.syslog_generator_listener.addItem(label, listener.get("listener_id"))
-        if not loopback_listeners:
-            self.syslog_generator_listener.addItem("실행 중인 루프백 수신기 없음", None)
+            generator_listeners.append(listener)
+            self.syslog_generator_listener.addItem(label, listener.get("listener_id"))
+        if not generator_listeners:
+            self.syslog_generator_listener.addItem("실행 중인 수신기 없음", None)
         self.syslog_listener_combo.blockSignals(False)
         self.syslog_generator_listener.blockSignals(False)
         listener_index = self.syslog_listener_combo.findData(current_listener)
@@ -10746,9 +12528,9 @@ class WorkbenchWindow(QMainWindow):
         if generator_index >= 0:
             self.syslog_generator_listener.setCurrentIndex(generator_index)
         self.syslog_listener_combo.setEnabled(bool(self.syslog_listeners))
-        self.syslog_generator_listener.setEnabled(bool(loopback_listeners))
+        self.syslog_generator_listener.setEnabled(bool(generator_listeners))
         self.syslog_stop_button.setEnabled(bool(self.syslog_listeners))
-        self.syslog_generate_button.setEnabled(bool(loopback_listeners))
+        self.syslog_generate_button.setEnabled(bool(generator_listeners))
         self._syslog_listener_selection_changed()
         self.syslog_count.setText(
             f"수신기 {len(self.syslog_listeners)}개 / 이벤트 {len(self.syslog_events)}건"
@@ -13244,6 +15026,33 @@ class WorkbenchWindow(QMainWindow):
             self.file_splitter.setOrientation(
                 Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
             )
+        if hasattr(self, "file_sftp_tree"):
+            self.file_sftp_tree.setColumnHidden(1, compact)
+            self.file_sftp_tree.setColumnHidden(2, compact)
+            self.file_sftp_tree.setColumnHidden(3, vertical)
+            self.file_sftp_tree.setColumnHidden(4, vertical)
+            self.file_sftp_add_target.setText("추가" if compact else "대상 추가")
+            self.file_sftp_refresh.setText("갱신" if compact else "새로 고침")
+            self.file_sftp_upload.setText("업로드" if compact else "파일 선택 업로드")
+            self.file_sftp_download.setText("다운로드" if compact else "선택 다운로드")
+        if hasattr(self, "file_ftp_browser_tree"):
+            self.file_ftp_browser_tree.setColumnHidden(1, compact)
+            self.file_ftp_browser_tree.setColumnHidden(2, compact)
+            self.file_ftp_browser_tree.setColumnHidden(3, vertical)
+            self.file_ftp_browser_tree.setColumnHidden(4, vertical)
+            self.file_ftp_browser_refresh.setText("갱신" if compact else "새로 고침")
+            self.file_ftp_browser_upload.setText(
+                "업로드" if compact else "파일 선택 업로드"
+            )
+            self.file_ftp_browser_download.setText(
+                "다운로드" if compact else "선택 다운로드"
+            )
+            self.file_ftp_browser_host.setCursorPosition(0)
+            self.file_ftp_browser_lab.setText(
+                "Lab 장비 파일 전송 동의"
+                if compact
+                else "입력한 Lab 장비에서 FTP/FTPS 파일을 읽거나 쓰는 데 동의합니다."
+            )
         if hasattr(self, "flow_splitter"):
             self.flow_splitter.setOrientation(
                 Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
@@ -13412,6 +15221,17 @@ def _comma_values(value: str) -> tuple[str, ...]:
     return values
 
 
+def _format_file_size(value: object) -> str:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return "-"
+    size = float(value)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if size < 1024 or unit == "TB":
+            return f"{int(size)} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    return "-"
+
+
 def _optional_non_negative_int(value: str, label: str) -> int | None:
     text = value.strip()
     if not text:
@@ -13477,6 +15297,197 @@ cleanup:
     with:
       phase: cleanup
 """
+
+
+_FLOW_FIELD_LABELS = {
+    "received_at_ns": "수신 시각",
+    "wire_protocol": "프로토콜",
+    "exporter_address": "Exporter 주소",
+    "exporter_port": "Exporter 포트",
+    "exporter_scope": "Exporter 범위",
+    "sequence": "Sequence 분석",
+    "header": "프로토콜 Header",
+    "records": "Flow Records",
+    "record_count": "Record 개수",
+    "template_events": "Template Events",
+    "quarantine_events": "격리 Events",
+    "raw_sha256": "원본 SHA-256",
+    "version": "Version",
+    "count": "Count",
+    "sys_uptime_ms": "System Uptime (ms)",
+    "unix_seconds": "Export UNIX Seconds",
+    "sequence_number": "Sequence Number",
+    "source_id": "Source ID",
+    "template_id": "Template ID",
+    "observation_domain_id": "Observation Domain ID",
+    "source_address": "Source Address",
+    "destination_address": "Destination Address",
+    "source_port": "Source Port",
+    "destination_port": "Destination Port",
+    "protocol": "IP Protocol",
+    "packet_count": "Packets",
+    "octet_count": "Bytes",
+    "input_interface": "Input Interface",
+    "output_interface": "Output Interface",
+    "start_time": "Flow Start",
+    "end_time": "Flow End",
+    "name": "필드 이름",
+    "value": "값",
+    "length": "길이",
+    "hex": "Hex",
+}
+
+
+def _populate_flow_packet_tree(tree: QTreeWidget, observation: Mapping[str, Any]) -> None:
+    tree.clear()
+    raw_hex = str(observation.get("raw_hex", ""))
+    try:
+        wire_length = len(bytes.fromhex(raw_hex))
+    except ValueError:
+        wire_length = 0
+    frame = QTreeWidgetItem(tree, ["Frame", f"{wire_length} bytes on wire"])
+    _add_flow_tree_value(frame, "수신 시각", _timestamp_ns(observation.get("received_at_ns")))
+    _add_flow_tree_value(frame, "원본 SHA-256", observation.get("raw_sha256", "-"))
+    exporter = QTreeWidgetItem(
+        tree,
+        [
+            "Exporter",
+            f"{observation.get('exporter_address', '-')}:{observation.get('exporter_port', '-')}",
+        ],
+    )
+    _add_flow_tree_value(exporter, "exporter_scope", observation.get("exporter_scope", {}))
+    protocol = str(observation.get("wire_protocol", "Flow")).upper()
+    protocol_item = QTreeWidgetItem(tree, [protocol, "Decoded packet"])
+    records = observation.get("records", [])
+    if isinstance(records, list) and records:
+        conversation = QTreeWidgetItem(tree, ["통신 요약", f"{len(records)} records"])
+        for index, record in enumerate(records, 1):
+            if isinstance(record, Mapping):
+                _add_flow_conversation(conversation, index, record)
+        conversation.setExpanded(True)
+    _add_flow_tree_value(protocol_item, "header", observation.get("header", {}))
+    _add_flow_tree_value(protocol_item, "sequence", observation.get("sequence", {}))
+    _add_flow_tree_value(
+        protocol_item, "template_events", observation.get("template_events", [])
+    )
+    _add_flow_tree_value(protocol_item, "records", observation.get("records", []))
+    quarantines = observation.get("quarantine_events", [])
+    if quarantines:
+        _add_flow_tree_value(protocol_item, "quarantine_events", quarantines)
+    for item in (frame, exporter, protocol_item):
+        item.setExpanded(True)
+
+
+def _add_flow_conversation(parent: QTreeWidgetItem, index: int, record: Mapping[str, Any]) -> None:
+    values = _flow_record_values(record)
+    source_ip = _flow_value(values, "sourceaddress", "sourceipv4address", "sourceipv6address")
+    destination_ip = _flow_value(
+        values, "destinationaddress", "destinationipv4address", "destinationipv6address"
+    )
+    source_port = _flow_value(values, "sourceport", "sourcetransportport")
+    destination_port = _flow_value(values, "destinationport", "destinationtransportport")
+    source_mac = _flow_value(values, "sourcemac", "sourcemacaddress")
+    destination_mac = _flow_value(values, "destinationmac", "destinationmacaddress")
+    protocol = _flow_value(values, "protocol", "protocolidentifier", "ipprotocol")
+    protocol_text = _flow_protocol_text(protocol)
+    source = _flow_endpoint_text(source_ip, source_port)
+    destination = _flow_endpoint_text(destination_ip, destination_port)
+    summary = QTreeWidgetItem(parent, [f"Flow {index}", f"{source}  →  {destination}"])
+    source_item = QTreeWidgetItem(summary, ["출발지 (SRC)", source])
+    QTreeWidgetItem(source_item, ["MAC", str(source_mac or "-")])
+    QTreeWidgetItem(source_item, ["IP", str(source_ip or "-")])
+    QTreeWidgetItem(source_item, ["포트", str(source_port or "-")])
+    destination_item = QTreeWidgetItem(summary, ["목적지 (DST)", destination])
+    QTreeWidgetItem(destination_item, ["MAC", str(destination_mac or "-")])
+    QTreeWidgetItem(destination_item, ["IP", str(destination_ip or "-")])
+    QTreeWidgetItem(destination_item, ["포트", str(destination_port or "-")])
+    QTreeWidgetItem(summary, ["프로토콜", protocol_text])
+    summary.setExpanded(True)
+    source_item.setExpanded(True)
+    destination_item.setExpanded(True)
+
+
+def _flow_record_values(record: Mapping[str, Any]) -> dict[str, object]:
+    values = {
+        "".join(character for character in str(key).lower() if character.isalnum()): value
+        for key, value in record.items()
+        if key != "fields"
+    }
+    fields = record.get("fields", [])
+    if isinstance(fields, list):
+        for field in fields:
+            if not isinstance(field, Mapping):
+                continue
+            name = "".join(
+                character
+                for character in str(field.get("name", "")).lower()
+                if character.isalnum()
+            )
+            if name:
+                values[name] = field.get("value")
+    return values
+
+
+def _flow_value(values: Mapping[str, object], *names: str) -> object | None:
+    for name in names:
+        value = values.get(name)
+        if value is not None and value != "":
+            return value
+    return None
+
+
+def _flow_endpoint_text(address: object | None, port: object | None) -> str:
+    host = str(address or "-")
+    return f"{host}:{port}" if port not in {None, ""} else host
+
+
+def _flow_protocol_text(value: object | None) -> str:
+    names = {1: "ICMP", 6: "TCP", 17: "UDP", 47: "GRE", 50: "ESP", 58: "ICMPv6"}
+    try:
+        number = int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return str(value or "-")
+    name = names.get(number)
+    return f"{name} ({number})" if name else str(number)
+
+
+def _add_flow_tree_value(parent: QTreeWidgetItem, key: str, value: object) -> None:
+    label = _FLOW_FIELD_LABELS.get(key, key.replace("_", " "))
+    if isinstance(value, Mapping):
+        item = QTreeWidgetItem(parent, [label, f"{len(value)} fields"])
+        for child_key, child_value in value.items():
+            if child_key == "raw_hex":
+                continue
+            _add_flow_tree_value(item, str(child_key), child_value)
+        return
+    if isinstance(value, list | tuple):
+        item = QTreeWidgetItem(parent, [label, f"{len(value)} items"])
+        for index, child_value in enumerate(value, 1):
+            _add_flow_tree_value(item, f"Record {index}", child_value)
+        return
+    if isinstance(value, bool):
+        display = "Yes" if value else "No"
+    elif value is None:
+        display = "-"
+    else:
+        display = str(value)
+    QTreeWidgetItem(parent, [label, display])
+
+
+def _flow_hex_dump(raw_hex: str) -> str:
+    try:
+        payload = bytes.fromhex(raw_hex)
+    except ValueError:
+        return "원본 패킷 Hex 데이터가 올바르지 않습니다."
+    if not payload:
+        return "원본 패킷 바이트가 없습니다."
+    lines = ["Offset    Hex bytes                                         ASCII"]
+    for offset in range(0, len(payload), 16):
+        chunk = payload[offset : offset + 16]
+        hexadecimal = " ".join(f"{byte:02X}" for byte in chunk)
+        ascii_text = "".join(chr(byte) if 32 <= byte <= 126 else "." for byte in chunk)
+        lines.append(f"{offset:08X}  {hexadecimal:<47}  {ascii_text}")
+    return "\n".join(lines)
 
 
 def _monospace(widget: QWidget) -> None:

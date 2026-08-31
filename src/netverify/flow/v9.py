@@ -968,8 +968,9 @@ class NetFlowV9Collector:
         processor: NetFlowV9Processor | None = None,
         event_queue_size: int = 200,
     ) -> NetFlowV9Collector:
-        if host != "127.0.0.1":
-            raise ValueError("NetFlow v9 collector is restricted to 127.0.0.1")
+        address = ipaddress.ip_address(host)
+        if address.version != 4 or address.is_multicast:
+            raise ValueError("NetFlow v9 collector host must be an IPv4 unicast address")
         if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
             raise ValueError("port must be from 0 through 65535")
         collector = cls(listener_instance, processor=processor, event_queue_size=event_queue_size)

@@ -144,7 +144,7 @@ _ACTION_HELP: dict[str, dict[str, object]] = {
     "flow.collector.start": {
         "target": None,
         "required_inputs": [],
-        "optional_inputs": ["protocol", "port"],
+        "optional_inputs": ["protocol", "bind_host", "port"],
     },
     "flow.collector.stop": {
         "target": "collector ID",
@@ -550,6 +550,7 @@ class _ProtocolActionAdapter:
                     self._flow.start_collector,
                     project_id=self._project_id(request),
                     protocol=str(request.inputs.get("protocol", "ipfix")),
+                    bind_host=str(request.inputs.get("bind_host", "127.0.0.1")),
                     port=_bounded_int(request.inputs.get("port", 0), 0, 65_535),
                     lab_opt_in=True,
                 )

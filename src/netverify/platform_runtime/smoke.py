@@ -40,6 +40,15 @@ class _MemoryObservationStore:
             if item.project_id == project_id and (protocol is None or item.protocol == protocol)
         )[:limit]
 
+    def delete_observations(self, project_id: str, *, protocol: str) -> int:
+        before = len(self.observations)
+        self.observations = [
+            item
+            for item in self.observations
+            if not (item.project_id == project_id and item.protocol == protocol)
+        ]
+        return before - len(self.observations)
+
 
 def cli_smoke_payload() -> dict[str, object]:
     probe = capture_runtime_probe()

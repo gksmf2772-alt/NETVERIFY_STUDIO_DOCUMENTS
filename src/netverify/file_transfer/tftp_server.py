@@ -104,7 +104,7 @@ class TftpFirewallLeaseBackend(Protocol):
 
 
 class LoopbackTftpFirewallLeaseBackend:
-    """No OS mutation: a lease proof valid only for loopback-only traffic."""
+    """No OS mutation: an interactive Lab traffic lease proof backend."""
 
     def __init__(self) -> None:
         self._active: dict[str, TftpFirewallLease] = {}
@@ -117,13 +117,12 @@ class LoopbackTftpFirewallLeaseBackend:
         local_port: int,
         remote_address: str,
     ) -> TftpFirewallLease:
-        if (
-            not ipaddress.ip_address(local_address).is_loopback
-            or not ipaddress.ip_address(remote_address).is_loopback
-        ):
+        local = ipaddress.ip_address(local_address)
+        remote = ipaddress.ip_address(remote_address)
+        if local.is_multicast or local.is_unspecified or remote.is_multicast or remote.is_unspecified:
             raise TftpServerError(
                 "tftp_firewall_backend",
-                "loopback firewall backend cannot authorize non-loopback traffic",
+                "TFTP Lab lease requires exact unicast local and remote addresses",
             )
         lease = TftpFirewallLease(
             lease_id=secrets.token_hex(16),
@@ -348,14 +347,6 @@ class TftpServer:
     async def start(self) -> tuple[str, int]:
         if self._transport is not None:
             return self.endpoint
-        if (
-            isinstance(self.firewall_backend, LoopbackTftpFirewallLeaseBackend)
-            and not ipaddress.ip_address(self.config.host).is_loopback
-        ):
-            raise TftpServerError(
-                "tftp_firewall_backend",
-                "non-loopback listener requires an external firewall lease backend",
-            )
         loop = asyncio.get_running_loop()
         transport, protocol = await loop.create_datagram_endpoint(
             lambda: _MainProtocol(self),

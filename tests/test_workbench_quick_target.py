@@ -14,7 +14,6 @@ from netverify.device_cli import CliHostKeyObservation
 from netverify.ui.app import build_workbench_window
 from netverify.ui.tokens import apply_theme, load_design_tokens
 from netverify.workbench import WorkbenchRuntime, WorkbenchRuntimeConfig
-from netverify.workbench.netconf_service import WorkbenchServiceError
 
 
 @unittest.skipUnless(os.name == "nt", "Workbench quick target requires Windows")
@@ -24,6 +23,100 @@ class WorkbenchQuickTargetTests(unittest.TestCase):
         cls.application = QApplication.instance() or QApplication([])
         cls.tokens = load_design_tokens()
         apply_theme(cls.application, cls.tokens, dark=False, high_contrast=False)
+
+    @patch("netverify.workbench.cli_service.observe_cli_host_key", new_callable=AsyncMock)
+    def test_sftp_quick_target_selects_new_key_when_old_endpoint_exists(
+        self, observe_host_key: AsyncMock
+    ) -> None:
+        new_observation = self._observation("192.0.2.60", 22)
+        observe_host_key.return_value = new_observation
+        old_key = asyncssh.generate_private_key("ssh-ed25519")
+        with tempfile.TemporaryDirectory(dir=".codex-tmp") as directory:
+            runtime = WorkbenchRuntime(
+                WorkbenchRuntimeConfig(
+                    Path(directory).resolve(),
+                    Path("docs/requirements/build-capability-manifest.json").resolve(),
+                )
+            )
+            client = runtime.client()
+            project = client.request(
+                "POST",
+                "/v1/projects",
+                payload={"name": "SFTP Lab", "owner": "local", "timezone": "Asia/Seoul"},
+                mutation=True,
+            ).body["project"]
+            old_credential = client.request(
+                "POST",
+                "/v1/credentials",
+                payload={
+                    "kind": "CLI_PASSWORD",
+                    "label": "old-login",
+                    "username": "admin",
+                    "password": "old-password",
+                },
+                mutation=True,
+            ).body["credential"]
+            device = client.request(
+                "POST",
+                f"/v1/projects/{project['id']}/devices",
+                payload={"name": "SR12e", "mgmt_host": "192.0.2.60"},
+                mutation=True,
+            ).body["device"]
+            old_endpoint = client.request(
+                "POST",
+                f"/v1/devices/{device['id']}/endpoints",
+                payload={
+                    "protocol": "ssh",
+                    "role": "management",
+                    "host": "192.0.2.60",
+                    "port": 22,
+                    "transport": "ssh",
+                    "address_family": "auto",
+                    "timeout_ms": 15000,
+                    "trust_policy": {
+                        "mode": "pinned-sha256",
+                        "pinned_sha256": old_key.get_fingerprint("sha256"),
+                        "prompt_pattern": "[>#] ?$",
+                        "encoding": "utf-8",
+                    },
+                    "credential_ref_id": old_credential["credential_id"],
+                },
+                mutation=True,
+            ).body["endpoint"]
+            window = build_workbench_window(runtime, close_runtime=False)
+            try:
+                self._wait_for_tasks(window)
+                self.assertEqual(window.file_sftp_target.currentData(), old_endpoint["id"])
+
+                window._open_quick_target("sftp")
+                self.application.processEvents()
+                self.assertEqual(window.quick_target_device.currentData(), device["id"])
+                window.quick_target_username.setText("admin")
+                window.quick_target_password.setText("new-password")
+                with patch.object(
+                    window, "_confirm_quick_target_host_key", return_value=True
+                ):
+                    window._save_quick_target()
+                    self._wait_for_tasks(window)
+
+                new_target = next(
+                    item
+                    for item in window.file_sftp_targets
+                    if item.get("host_key_fingerprint")
+                    == new_observation.sha256_fingerprint
+                )
+                self.assertEqual(window.file_sftp_target.currentData(), new_target["endpoint_id"])
+                self.assertNotEqual(window.file_sftp_target.currentData(), old_endpoint["id"])
+                self.assertIn(
+                    new_observation.sha256_fingerprint.removeprefix("SHA256:")[:8],
+                    window.file_sftp_target.currentText(),
+                )
+                self.assertIsNone(window._pending_quick_target)
+            finally:
+                self._stop_timers(window)
+                self._wait_for_tasks(window)
+                window.close()
+                runtime.close()
 
     @patch("netverify.workbench.cli_service.observe_cli_host_key", new_callable=AsyncMock)
     def test_netconf_quick_target_creates_default_project_and_selects_endpoint(
@@ -261,14 +354,14 @@ class WorkbenchQuickTargetTests(unittest.TestCase):
                     runtime._snmp._target(snmp_endpoint_id).endpoint.host,
                     "192.0.2.20",
                 )
-                with self.assertRaises(WorkbenchServiceError) as raised:
-                    runtime._snmp.preflight_set(
-                        endpoint_id=snmp_endpoint_id,
-                        oid="1.3.6.1.2.1.1.5.0",
-                        value_type="OCTET_STRING",
-                        value="blocked-remote-write",
-                    )
-                self.assertEqual(raised.exception.code, "SNMP_LOOPBACK_REQUIRED")
+                set_preflight = runtime._snmp.preflight_set(
+                    endpoint_id=snmp_endpoint_id,
+                    oid="1.3.6.1.2.1.1.5.0",
+                    value_type="OCTET_STRING",
+                    value="approved-remote-lab-write",
+                )
+                self.assertEqual(set_preflight["endpoint_id"], snmp_endpoint_id)
+                self.assertIn("Lab device OID", set_preflight["impact_plan"])
                 inventory = window.client.request(
                     "GET", f"/v1/projects/{window.projects[0]['id']}/devices?limit=200"
                 )

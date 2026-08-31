@@ -133,8 +133,9 @@ class SnmpNotificationPlan:
             raise ValueError("notification kind is unsupported")
         if self.version == "v1" and self.kind != "trap":
             raise ValueError("SNMP v1 supports Trap but not Inform")
-        if self.target_host != "127.0.0.1":
-            raise ValueError("local notification target is restricted to 127.0.0.1")
+        target = ipaddress.ip_address(self.target_host)
+        if target.is_unspecified or target.is_multicast:
+            raise ValueError("notification target must be a unicast IP address")
         if (
             isinstance(self.target_port, bool)
             or not isinstance(self.target_port, int)
@@ -334,8 +335,9 @@ class SnmpNotificationReceiver:
         observation_id_factory: Callable[[], str] = new_uuid7,
         clock_ns: Callable[[], int] = time.time_ns,
     ) -> SnmpNotificationReceiver:
-        if host != "127.0.0.1":
-            raise ValueError("notification receiver is restricted to 127.0.0.1")
+        address = ipaddress.ip_address(host)
+        if address.version != 4 or address.is_multicast:
+            raise ValueError("notification receiver host must be an IPv4 bind address")
         if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
             raise ValueError("notification receiver port must be from 0 through 65535")
         receiver = cls(

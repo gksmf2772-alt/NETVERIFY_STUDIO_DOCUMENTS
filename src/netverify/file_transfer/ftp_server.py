@@ -512,6 +512,8 @@ class _FtpSession:
                 await self.command_rnto(argument)
             elif verb == "DELE":
                 await self.command_dele(argument)
+            elif verb == "MKD":
+                await self.command_mkd(argument)
             else:
                 await self.reply(502, "command not implemented")
 
@@ -705,6 +707,16 @@ class _FtpSession:
                 )
         payload = ("\r\n".join(lines) + ("\r\n" if lines else "")).encode("utf-8")
         await self.send_payload(command, path, payload, opened_path=str(opened_directory))
+
+    async def command_mkd(self, argument: str) -> None:
+        self.require_permission(FtpPermission.WRITE)
+        path, virtual = self.resolve_path(argument)
+        if path.exists() or not path.parent.is_dir():
+            await self.reply(550, "directory unavailable")
+            return
+        verify_existing_path(path.parent, self.user.root, directory=True)
+        path.mkdir()
+        await self.reply(257, f'"{virtual}" created')
 
     async def command_retr(self, argument: str) -> None:
         self.require_permission(FtpPermission.READ)

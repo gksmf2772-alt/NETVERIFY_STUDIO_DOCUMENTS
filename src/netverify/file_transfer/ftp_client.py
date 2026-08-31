@@ -557,6 +557,12 @@ class FtpClient:
             self._expect(reply, {250}, "delete")
             return reply
 
+    async def make_directory(self, remote_path: str) -> FtpReply:
+        async with self._operation_lock:
+            reply = await self._command("MKD", _validate_path(remote_path))
+            self._expect(reply, {257}, "make directory")
+            return reply
+
     async def _receive_operation(
         self,
         *,

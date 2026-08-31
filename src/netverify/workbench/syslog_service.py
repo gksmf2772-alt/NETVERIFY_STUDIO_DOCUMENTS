@@ -550,15 +550,6 @@ class SyslogWorkbenchService:
             raise WorkbenchServiceError(
                 "SYSLOG_LISTENER_NOT_FOUND", "실행 중인 Syslog 수신기를 선택하세요.", status=404
             )
-        try:
-            generator_target_is_loopback = ipaddress.ip_address(listener.host).is_loopback
-        except ValueError:
-            generator_target_is_loopback = False
-        if not generator_target_is_loopback:
-            raise WorkbenchServiceError(
-                "SYSLOG_GENERATOR_LOOPBACK_REQUIRED",
-                "내장 Syslog 테스트 생성기는 루프백 수신기에만 전송할 수 있습니다.",
-            )
         mode = _replay_mode(replay_mode)
         transport = SyslogGeneratorTransport(listener.transport)
         destination = SyslogDestination(transport, listener.host, listener.port)
@@ -585,7 +576,7 @@ class SyslogWorkbenchService:
         plan = SyslogGeneratorPlan(
             seed=seed,
             destination=destination,
-            source_host="127.0.0.1",
+            source_host="0.0.0.0",
             source_port=0,
             count=count,
             rate_per_second=rate_per_second,
@@ -599,7 +590,7 @@ class SyslogWorkbenchService:
         policy = SyslogGeneratorPolicy(
             policy_id=new_uuid7(),
             allowed_destinations=(destination,),
-            allowed_source_hosts=("127.0.0.1",),
+            allowed_source_hosts=("0.0.0.0",),
             max_count=count,
             max_rate_per_second=rate_per_second,
             issued_at_ns=now,

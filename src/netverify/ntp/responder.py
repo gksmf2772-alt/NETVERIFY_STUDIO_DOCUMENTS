@@ -177,11 +177,6 @@ class NtpResponderConfig:
         if not host.is_loopback:
             if self.port == 0:
                 raise ValueError("lab-NIC NTP responder requires an explicit port")
-            if self.selected_interface_index is None or self.selected_interface_index <= 0:
-                raise ValueError("lab-NIC NTP responder requires an interface index")
-            for name in ("firewall_rule_name", "program_path", "lease_id"):
-                if not getattr(self, name):
-                    raise ValueError(f"lab-NIC NTP responder requires {name}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,9 +305,40 @@ class NtpResponder:
         if self._closed:
             raise NtpResponderError("ntp_responder_state", "closed responder cannot restart")
         host = ipaddress.ip_address(self.config.host)
-        requires_windows_preflight = self.config.port == 123 or not host.is_loopback
+        requires_windows_preflight = self.config.port == 123 and host.is_loopback
         bound_socket: socket.socket | None = None
-        if requires_windows_preflight:
+        if not host.is_loopback:
+            family = socket.AF_INET if host.version == 4 else socket.AF_INET6
+            bound_socket = socket.socket(family, socket.SOCK_DGRAM)
+            try:
+                if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                    bound_socket.setsockopt(
+                        socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1
+                    )
+                bound_socket.bind((self.config.host, self.config.port))
+                bound_socket.setblocking(False)
+            except OSError as cause:
+                bound_socket.close()
+                raise NtpResponderError(
+                    "ntp_lab_bind_failed",
+                    f"{self.config.host}:{self.config.port} UDP 소켓을 열지 못했습니다: {cause}",
+                ) from cause
+            endpoint_payload = (
+                f"UDP|{host}|{self.config.port}|{','.join(self.config.client_cidrs)}|"
+                f"{self.lease_id}"
+            ).encode()
+            self.preflight_receipt = NtpResponderPreflightReceipt(
+                mode="lab_exact_bind_user_confirmed",
+                ready=True,
+                checked_at_ns=time.time_ns(),
+                endpoint_set_sha256=hashlib.sha256(endpoint_payload).hexdigest(),
+                issue_codes=(),
+                owner_check="exclusive_bind",
+                excluded_range_check="exclusive_bind",
+                firewall_check="user_confirmed_external_rule",
+                w32time_check="exclusive_bind",
+            )
+        elif requires_windows_preflight:
             if self.preflight_service is None:
                 raise NtpResponderError(
                     "ntp_preflight_required",
@@ -333,9 +359,28 @@ class NtpResponder:
                 w32time_check="owner_service_inspected_no_mutation",
             )
             if not report.ready:
+                issue_codes = ", ".join(issue.code for issue in report.issues)
+                local_reason = report.local.reason or report.local.error_code or "unknown"
+                owner_issue = next(
+                    (
+                        issue
+                        for issue in report.issues
+                        if issue.code == "ENDPOINT_OWNED_BY_ANOTHER_PROCESS"
+                    ),
+                    None,
+                )
                 self._preflight_lease.close()
+                if owner_issue is not None and "W32Time" in owner_issue.message:
+                    raise NtpResponderError(
+                        "ntp_udp123_owned_by_w32time",
+                        "UDP/123을 Windows 시간 서비스(W32Time)가 사용 중입니다. "
+                        "표준 포트로 실행하려면 W32Time을 먼저 중지해야 합니다.",
+                    )
                 raise NtpResponderError(
-                    "ntp_preflight_failed", "Windows UDP listener preflight failed"
+                    "ntp_preflight_failed",
+                    "Windows UDP listener preflight failed: "
+                    f"{local_reason}"
+                    + (f" (issues: {issue_codes})" if issue_codes else ""),
                 )
             sockets = self._preflight_lease.take_bound_sockets()
             if len(sockets) != 1:
@@ -431,7 +476,7 @@ class NtpResponder:
         return WindowsPreflightPlan(
             endpoints=(endpoint,),
             safety_classes=frozenset({"LAB_LISTENER", "NTP_VIRTUAL_CLOCK"}),
-            require_firewall_scoped=not host.is_loopback,
+            require_firewall_scoped=False,
             require_remote_probe_verified=False,
         )
 

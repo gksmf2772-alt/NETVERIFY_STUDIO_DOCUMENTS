@@ -1153,6 +1153,7 @@ cleanup: []
                         payload={
                             "project_id": project["id"],
                             "protocol": protocol,
+                            "bind_host": "0.0.0.0",
                             "port": 0,
                             "lab_opt_in": True,
                         },
@@ -1204,6 +1205,18 @@ cleanup: []
                         mutation=True,
                     )
                     self.assertEqual(stopped.body["collector"]["state"], "STOPPED")
+                cleared = client.request(
+                    "POST",
+                    "/v1/flow/observations/clear",
+                    payload={"project_id": project["id"]},
+                    mutation=True,
+                )
+                self.assertEqual(cleared.status, 200)
+                self.assertGreater(cleared.body["result"]["deleted_count"], 0)
+                empty = client.request(
+                    "GET", f"/v1/flow/observations?project_id={project['id']}&limit=200"
+                )
+                self.assertEqual(empty.body["items"], [])
             finally:
                 runtime.close()
 
@@ -1301,6 +1314,64 @@ cleanup: []
                     },
                     mutation=True,
                 )
+                ftp_directory = ftp_listing.body["receipt"]["result"]["directory"]
+                ftp_mkdir = client.request(
+                    "POST",
+                    "/v1/file-transfer/execute",
+                    payload={
+                        "project_id": project["id"],
+                        "protocol": "ftp",
+                        "host": "127.0.0.1",
+                        "port": ftp_server["port"],
+                        "operation": "mkdir",
+                        "credential_ref_id": credential["credential_id"],
+                        "remote_path": "/archive",
+                        "data_mode": "passive",
+                        "transfer_mode": "image",
+                        "cipher_allowlist": [],
+                        "lab_opt_in": True,
+                    },
+                    mutation=True,
+                )
+                ftp_listing_after_mkdir = client.request(
+                    "POST",
+                    "/v1/file-transfer/execute",
+                    payload={
+                        "project_id": project["id"],
+                        "protocol": "ftp",
+                        "host": "127.0.0.1",
+                        "port": ftp_server["port"],
+                        "operation": "list",
+                        "credential_ref_id": credential["credential_id"],
+                        "remote_path": "/",
+                        "data_mode": "passive",
+                        "transfer_mode": "image",
+                        "cipher_allowlist": [],
+                        "lab_opt_in": True,
+                    },
+                    mutation=True,
+                )
+                ftp_download_path = root / "ftp-downloaded.bin"
+                ftp_download = client.request(
+                    "POST",
+                    "/v1/file-transfer/execute",
+                    payload={
+                        "project_id": project["id"],
+                        "protocol": "ftp",
+                        "host": "127.0.0.1",
+                        "port": ftp_server["port"],
+                        "operation": "download",
+                        "credential_ref_id": credential["credential_id"],
+                        "remote_path": "/ftp-upload.bin",
+                        "local_path": str(ftp_download_path),
+                        "data_mode": "passive",
+                        "transfer_mode": "image",
+                        "allow_overwrite": False,
+                        "cipher_allowlist": [],
+                        "lab_opt_in": True,
+                    },
+                    mutation=True,
+                )
 
                 tftp_server = client.request(
                     "POST",
@@ -1362,6 +1433,17 @@ cleanup: []
 
                 self.assertEqual(ftp_upload.status, 200)
                 self.assertIn("ftp-upload.bin", ftp_listing.body["receipt"]["result"]["listing"])
+                self.assertEqual(ftp_directory["path"], "/")
+                self.assertEqual(ftp_directory["entries"][0]["name"], "ftp-upload.bin")
+                self.assertFalse(ftp_directory["entries"][0]["is_directory"])
+                self.assertEqual(ftp_mkdir.status, 200)
+                entries_after_mkdir = ftp_listing_after_mkdir.body["receipt"]["result"][
+                    "directory"
+                ]["entries"]
+                self.assertEqual(entries_after_mkdir[0]["name"], "archive")
+                self.assertTrue(entries_after_mkdir[0]["is_directory"])
+                self.assertEqual(ftp_download.status, 200)
+                self.assertEqual(ftp_download_path.read_bytes(), source.read_bytes())
                 self.assertEqual(tftp_upload.status, 200)
                 self.assertEqual(downloaded.read_bytes(), source.read_bytes())
                 self.assertEqual(

@@ -859,6 +859,21 @@ class CliSshSession:
     def evidence(self) -> CliSshSessionEvidence:
         return self._evidence
 
+    async def open_sftp_client(self) -> Any:
+        """Open an SFTP subsystem on this already authenticated SSH connection."""
+
+        if self._closed:
+            raise CliSshError("CLI_SSH_SESSION_CLOSED", "The CLI SSH session is closed.")
+        try:
+            return await self._connection.start_sftp_client()
+        except asyncio.CancelledError:
+            raise
+        except Exception as cause:
+            raise CliSshError(
+                "CLI_SSH_SFTP_OPEN_FAILED",
+                "The authenticated SSH peer could not open the SFTP subsystem.",
+            ) from cause
+
     @property
     def banner(self) -> str:
         return self._banner

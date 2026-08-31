@@ -1703,3 +1703,41 @@
   `.superloopy/evidence/frontend/2026-08-28-netconf-run-state/VISUAL_QA.md`에 기록했다.
 - 남은 검증: 전체 suite는 사용자가 요청한 마지막 Ultra 검증 범위로 유지한다. 현재 변경은 아직
   커밋하지 않았다.
+
+## 2026-08-31 실장비 프로토콜 워크벤치 통합 개선
+
+- 공통 장비: CLI에서 등록한 장비를 SNMP, NETCONF, SFTP 등 다른 화면에서
+  재사용하며, 프로토콜 Endpoint가 없으면 연결 설정 필요를 표시한다. 프로젝트별 등록
+  장비를 GUI에서 선택 삭제하는 경로도 추가했다.
+- SSH 신뢰: CLI, NETCONF, SFTP의 최초 접속에서 인증정보 전송 전 서버 키를 관찰하고
+  사용자가 승인한 SHA-256 지문을 저장한다. 이후 키 변경은 차단하며 SFTP와 CLI가 같은
+  host-key identity를 사용하도록 정렬했다.
+- NETCONF: Nokia SR OS 실장비에서 capability, get/get-config, XML 구조 보기와
+  candidate edit-config/validate/commit을 확인했다. candidate lock 없이 다른 Global 사용자와 공유하는
+  Nokia Global 쓰기 모드, confirmed-commit 보호, 장비 반영 후 후속 응답 판정과 실행 상태
+  표시를 개선했다.
+- SNMP/Syslog: Nokia v2c GET 실장비 성공을 확인했고 VarBind를 사람이 읽기 쉬운 표와
+  예제 OID로 표시한다. Syslog 수신/생성은 loopback 제한을 풀고 실제 Lab NIC와 장비를
+  사용할 수 있다.
+- 파일 전송: SFTP와 FTP/명시적 FTPS에 Windows 탐색기 형식의 원격 디렉터리 목록,
+  뒤로/위로/홈/경로 이동, 업로드·다운로드, 폴더 생성과 Windows 파일 drag-and-drop을
+  추가했다. 장비 FTP LIST 형식 차이와 다운로드 파일명 파싱을 보정했고 FTP/FTPS/TFTP
+  외부 Lab 주소를 허용했다.
+- Flow/IPFIX: NetFlow v5/v9·IPFIX collector를 실제 NIC의 명시 주소 또는 0.0.0.0에
+  bind하고 표준 포트 2055/4739를 사용할 수 있다. 수집 화면은 1초 자동 갱신,
+  수신 관측 삭제, 조절 가능한 결과 패널, Wireshark 형식의 패킷 트리·hex/ASCII·JSON과
+  SRC/DST MAC·IP·port·protocol 요약을 제공한다.
+- NTP: Windows W32Time과 UDP/123 점유 상태를 읽기 전용으로 사전 점검하고, 정확한
+  VPN/Lab NIC 수신 주소와 허용 장비 CIDR에 NTPv4 virtual-clock responder를 실행한다.
+  Nokia 장비 `172.100.101.172`와 PC `172.20.4.138:123` 간 48-byte 요청/응답을 Wireshark와
+  장비, 서버 요청 기록에서 확인했다. 통계·ledger는 1초 자동 갱신하고 `도움말 →
+  NTP 처음 사용자 매뉴얼`에 W32Time, 방화벽, 수신 주소/CIDR 절차를 정리했다.
+- 기타 외부 Lab 서비스: RADIUS, TACACS+, SNMP agent/notification, TFTP, Syslog generator의
+  loopback-only 경로를 명시적 Lab 동의와 bind/client 범위를 사용하는 실장비 테스 경로로
+  확장했다.
+- 검증: 각 기능 구현 중 관련 `compileall`, `git diff --check`와 NETCONF/SNMP/파일
+  전송/Flow/NTP 집중 테스를 수행했다. 실장비에서 NETCONF 읽기·쓰기, SNMP GET,
+  SFTP, NetFlow v9, NTP 요청/응답을 사용자가 확인했다. 전체 suite·장시간·Ultra 검증은
+  사용자 요청대로 마지막 통합 검증 범위로 남겨 두었다.
+- Git: 본 스냅샷은 `feature/bootstrap-netconf-write` 브랜치에 커밋한다. 현재 로컬
+  저장소에 remote URL이 설정되어 있지 않아 push는 remote 추가 후 수행해야 한다.

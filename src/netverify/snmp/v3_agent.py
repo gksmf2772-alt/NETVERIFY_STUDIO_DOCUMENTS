@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import hashlib
 import math
 import time
@@ -169,8 +170,9 @@ class SnmpV3MockAgent:
         max_replay_entries: int = 4096,
         clock_seconds: Callable[[], float] = time.monotonic,
     ) -> SnmpV3MockAgent:
-        if host != "127.0.0.1":
-            raise ValueError("E1 SNMPv3 mock agent is restricted to 127.0.0.1")
+        address = ipaddress.ip_address(host)
+        if address.is_unspecified or address.is_multicast:
+            raise ValueError("SNMPv3 mock agent requires one exact unicast listener address")
         if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
             raise ValueError("port must be from 0 through 65535")
         agent = cls(

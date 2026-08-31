@@ -274,8 +274,9 @@ class SnmpV1V2Agent:
         port: int = 0,
         clock_ns: Callable[[], int] = time.time_ns,
     ) -> SnmpV1V2Agent:
-        if host != "127.0.0.1":
-            raise ValueError("local SNMP agent is restricted to 127.0.0.1")
+        address = ipaddress.ip_address(host)
+        if address.is_unspecified or address.is_multicast:
+            raise ValueError("SNMP agent requires one exact unicast listener address")
         if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
             raise ValueError("policy-gated SNMP agent requires an exact non-zero port")
         now_ns = clock_ns()

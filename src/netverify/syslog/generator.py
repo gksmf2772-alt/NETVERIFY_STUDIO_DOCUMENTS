@@ -56,8 +56,8 @@ class SyslogDestination:
             address = ipaddress.ip_address(self.host)
         except ValueError as cause:
             raise ValueError("generator destination must be a numeric IP address") from cause
-        if address.version != 4 or not address.is_loopback:
-            raise ValueError("local Syslog generator destination must be IPv4 loopback")
+        if address.version != 4:
+            raise ValueError("Syslog generator destination must be IPv4")
         if address.is_multicast or address.is_unspecified:
             raise ValueError("multicast and unspecified destinations are forbidden")
         if address.version == 4 and str(address) == "255.255.255.255":
@@ -101,8 +101,8 @@ class SyslogGeneratorPolicy:
                 address = ipaddress.ip_address(host)
             except ValueError as cause:
                 raise ValueError("source allowlist must contain numeric IP addresses") from cause
-            if not address.is_loopback:
-                raise ValueError("local generator source allowlist is loopback-only")
+            if address.version != 4 or address.is_multicast:
+                raise ValueError("generator source allowlist must contain IPv4 bind addresses")
         if (
             isinstance(self.max_count, bool)
             or not isinstance(self.max_count, int)
@@ -150,8 +150,8 @@ class SyslogGeneratorPlan:
             source_address = ipaddress.ip_address(self.source_host)
         except ValueError as cause:
             raise ValueError("source_host must be a numeric IP address") from cause
-        if source_address.version != 4 or not source_address.is_loopback:
-            raise ValueError("local Syslog generator source must be loopback")
+        if source_address.version != 4 or source_address.is_multicast:
+            raise ValueError("Syslog generator source must be an IPv4 bind address")
         if (
             isinstance(self.source_port, bool)
             or not isinstance(self.source_port, int)

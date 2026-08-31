@@ -296,6 +296,18 @@ class LocalApiTests(unittest.TestCase):
         self.assertEqual(wrong_scope_status, 400)
         self.assertEqual(wrong_scope_body["error"]["code"], "CURSOR_INVALID")
 
+        delete_status, delete_body, _ = self._request(
+            "DELETE",
+            f"/v1/devices/{device_id}",
+            headers=self._mutation_headers(5),
+        )
+        self.assertEqual(delete_status, 200)
+        self.assertTrue(delete_body["deleted"])
+        self.assertEqual(delete_body["device"]["id"], device_id)
+        missing_status, missing_body, _ = self._request("GET", f"/v1/devices/{device_id}")
+        self.assertEqual(missing_status, 404)
+        self.assertEqual(missing_body["error"]["code"], "DEVICE_NOT_FOUND")
+
     def test_run_and_step_routes_apply_cas_and_return_exact_replays(self) -> None:
         _, project_body, _ = self._create_project(10)
         project_id = project_body["project"]["id"]

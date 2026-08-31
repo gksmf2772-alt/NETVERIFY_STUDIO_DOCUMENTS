@@ -1,4 +1,4 @@
-"""Product-facing loopback FTP, explicit FTPS, and TFTP workflows."""
+"""Product-facing FTP, explicit FTPS, and TFTP Lab workflows."""
 
 from __future__ import annotations
 
@@ -7,15 +7,30 @@ import hashlib
 import ipaddress
 import json
 import os
+import posixpath
+import re
+import stat
 import threading
 import time
 from collections.abc import Coroutine
 from concurrent.futures import Future
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
+import asyncssh
+
+from netverify.device_cli import (
+    CliHostTrustMode,
+    CliHostTrustPolicy,
+    CliPasswordCredential,
+    CliSshEndpoint,
+    CliSshError,
+    CliSshSession,
+    DeviceCliProfile,
+)
 from netverify.engine import ProjectDeviceService
 from netverify.file_transfer import (
     ExplicitFtpsClient,
@@ -45,18 +60,37 @@ from netverify.security import (
     SecretValue,
     VaultAccessPurpose,
 )
-from netverify.storage import new_uuid7
+from netverify.storage import DeviceRecord, EndpointRecord, new_uuid7
 
 from .netconf_service import WorkbenchServiceError
 
 _RECEIPT_SCHEMA = "file-transfer-workbench-receipt/v1"
 _EVIDENCE_SCHEMA = "file-transfer-workbench-evidence/v1"
 _MAX_RECEIPTS = 10_000
+_MAX_SFTP_ENTRIES = 5_000
+_MAX_SFTP_UPLOAD_FILES = 64
+_MAX_SFTP_UPLOAD_BYTES = 512 * 1024 * 1024
 _DEFAULT_CIPHERS = (
     "TLS_AES_256_GCM_SHA384",
     "TLS_AES_128_GCM_SHA256",
     "ECDHE-RSA-AES256-GCM-SHA384",
     "ECDHE-RSA-AES128-GCM-SHA256",
+)
+_FTP_UNIX_LISTING = re.compile(
+    r"^(?P<permissions>[bcdlps-][rwxStTs-]{9})\s+\d+\s+"
+    r"(?P<owner>\S+)\s+(?P<group>\S+)\s+(?P<size>\d+)\s+"
+    r"(?P<month>\S+)\s+(?P<day>\d{1,2})\s+(?P<clock>\S+)\s+(?P<name>.+)$"
+)
+_FTP_DOS_LISTING = re.compile(
+    r"^(?P<date>\d{1,2}[-/]\d{1,2}[-/]\d{2,4})\s+"
+    r"(?P<clock>\d{1,2}:\d{2}\s*[AP](?:M)?)\s+"
+    r"(?P<size_or_dir><DIR>|\d+)\s+(?P<name>.+)$",
+    re.IGNORECASE,
+)
+_FTP_LISTING_NOISE = re.compile(
+    r"^(?:directory\s+of\s+.+|volume\s+in\s+drive\s+.+|"
+    r"\d+\s+file\(s\).+|\d+\s+dir\(s\).+)$",
+    re.IGNORECASE,
 )
 
 
@@ -175,8 +209,44 @@ class _LocalServer:
     server: FtpServer | TftpServer
 
 
+@dataclass(slots=True)
+class _SftpSession:
+    session_id: str
+    project_id: str
+    device: DeviceRecord
+    endpoint: EndpointRecord
+    home_path: str
+    connected_at_ns: int
+    ssh_session: CliSshSession
+    client: Any
+
+
+class _SftpCredentialResolver:
+    def __init__(self, vault: InteractiveCredentialVault) -> None:
+        self._vault = vault
+
+    async def resolve(self, credential_ref: str) -> CliPasswordCredential:
+        metadata = self._vault.get_metadata(credential_ref)
+        if metadata.kind is CredentialKind.CLI_PASSWORD:
+            purpose = VaultAccessPurpose.CLI_AUTH
+        elif metadata.kind is CredentialKind.FILE_TRANSFER_PASSWORD:
+            purpose = VaultAccessPurpose.FILE_TRANSFER_AUTH
+        else:
+            raise WorkbenchServiceError(
+                "SFTP_CREDENTIAL_KIND_INVALID",
+                "SFTP에는 SSH 또는 파일 전송 비밀번호 자격 증명이 필요합니다.",
+            )
+        resolved = self._vault.resolve(credential_ref, purpose=purpose)
+        try:
+            username = _text(resolved.metadata.public_fields.get("username"), "username")
+            password = resolved.take_secret("password")
+            return CliPasswordCredential(username, password)
+        finally:
+            resolved.clear()
+
+
 class FileTransferWorkbenchService:
-    """Execute bounded file transfers and own loopback-only test servers."""
+    """Execute bounded Lab transfers and own explicitly approved test servers."""
 
     def __init__(
         self,
@@ -191,6 +261,7 @@ class FileTransferWorkbenchService:
         self._receipts = _ReceiptStore(receipts_root)
         self._async = _AsyncRuntime()
         self._servers: dict[str, _LocalServer] = {}
+        self._sftp_sessions: dict[str, _SftpSession] = {}
         self._closed = False
 
     def create_password_credential(
@@ -224,11 +295,424 @@ class FileTransferWorkbenchService:
             if server.project_id == project_id
         )
 
+    def list_sftp_targets(self, project_id: str) -> tuple[dict[str, object], ...]:
+        project_id = _text(project_id, "project_id")
+        inventory = self._inventory.get_project_inventory(project_id)
+        if inventory is None:
+            raise WorkbenchServiceError(
+                "PROJECT_NOT_FOUND", "선택한 프로젝트를 찾을 수 없습니다.", status=404
+            )
+        targets: list[dict[str, object]] = []
+        for item in inventory.devices:
+            for endpoint in item.endpoints:
+                if endpoint.protocol.casefold() != "ssh":
+                    continue
+                targets.append(_sftp_target_json(item.device, endpoint))
+        targets.sort(key=lambda target: str(target["endpoint_id"]), reverse=True)
+        return tuple(targets)
+
+    def list_sftp_sessions(self, project_id: str) -> tuple[dict[str, object], ...]:
+        self._project(project_id)
+        return tuple(
+            _sftp_session_json(record)
+            for record in self._sftp_sessions.values()
+            if record.project_id == project_id
+        )
+
+    def connect_sftp(self, *, project_id: str, endpoint_id: str) -> dict[str, object]:
+        self._require_open()
+        project_id = _text(project_id, "project_id")
+        device, endpoint, settings = self._sftp_target(project_id, endpoint_id)
+        session_id = new_uuid7()
+        try:
+            record, directory = self._async.submit(
+                self._connect_sftp_async(
+                    session_id=session_id,
+                    project_id=project_id,
+                    device=device,
+                    endpoint=endpoint,
+                    settings=settings,
+                )
+            )
+        except WorkbenchServiceError:
+            raise
+        except Exception as cause:
+            raise _sftp_failure(cause, "SFTP 연결을 완료하지 못했습니다.") from cause
+        self._sftp_sessions[session_id] = record
+        return {"session": _sftp_session_json(record), "directory": directory}
+
+    def disconnect_sftp(self, session_id: str) -> dict[str, object]:
+        self._require_open()
+        record = self._sftp_session(session_id, remove=True)
+        try:
+            self._async.submit(self._close_sftp_session(record))
+        except Exception as cause:
+            raise _sftp_failure(cause, "SFTP 연결을 완전히 종료하지 못했습니다.") from cause
+        return {**_sftp_session_json(record), "state": "DISCONNECTED"}
+
+    def browse_sftp(self, *, session_id: str, path: str) -> dict[str, object]:
+        self._require_open()
+        record = self._sftp_session(session_id)
+        try:
+            return self._async.submit(self._browse_sftp_async(record, path))
+        except WorkbenchServiceError:
+            raise
+        except Exception as cause:
+            raise _sftp_failure(cause, "원격 디렉터리를 불러오지 못했습니다.") from cause
+
+    def upload_sftp(
+        self,
+        *,
+        session_id: str,
+        local_paths: tuple[str, ...],
+        remote_directory: str,
+        allow_overwrite: bool,
+    ) -> dict[str, object]:
+        self._require_open()
+        record = self._sftp_session(session_id)
+        sources, total_bytes = _sftp_upload_sources(local_paths)
+        started_at_ns = time.time_ns()
+        try:
+            result = self._async.submit(
+                self._upload_sftp_async(
+                    record,
+                    sources,
+                    remote_directory,
+                    allow_overwrite=allow_overwrite,
+                ),
+                timeout=3600,
+            )
+        except WorkbenchServiceError:
+            raise
+        except Exception as cause:
+            raise _sftp_failure(cause, "SFTP 업로드를 완료하지 못했습니다.") from cause
+        ended_at_ns = time.time_ns()
+        result["total_bytes"] = total_bytes
+        return self._commit_receipt(
+            project_id=record.project_id,
+            protocol="sftp",
+            endpoint=f"{record.endpoint.host}:{record.endpoint.port}",
+            operation="upload",
+            request={
+                "local_paths": [str(path) for path in sources],
+                "remote_directory": remote_directory,
+                "allow_overwrite": allow_overwrite,
+            },
+            result=result,
+            started_at_ns=started_at_ns,
+            ended_at_ns=ended_at_ns,
+            device_id=record.device.id,
+            device_name=record.device.name,
+            endpoint_id=record.endpoint.id,
+        )
+
+    def download_sftp(
+        self,
+        *,
+        session_id: str,
+        remote_path: str,
+        local_path: str,
+        allow_overwrite: bool,
+    ) -> dict[str, object]:
+        self._require_open()
+        record = self._sftp_session(session_id)
+        destination = _sftp_download_destination(local_path, allow_overwrite=allow_overwrite)
+        started_at_ns = time.time_ns()
+        try:
+            result = self._async.submit(
+                self._download_sftp_async(record, remote_path, destination), timeout=3600
+            )
+        except WorkbenchServiceError:
+            raise
+        except Exception as cause:
+            raise _sftp_failure(cause, "SFTP 다운로드를 완료하지 못했습니다.") from cause
+        ended_at_ns = time.time_ns()
+        result["sha256"] = _sha256_file(destination)
+        return self._commit_receipt(
+            project_id=record.project_id,
+            protocol="sftp",
+            endpoint=f"{record.endpoint.host}:{record.endpoint.port}",
+            operation="download",
+            request={"remote_path": remote_path, "local_path": str(destination)},
+            result=result,
+            started_at_ns=started_at_ns,
+            ended_at_ns=ended_at_ns,
+            device_id=record.device.id,
+            device_name=record.device.name,
+            endpoint_id=record.endpoint.id,
+        )
+
+    def create_sftp_directory(
+        self, *, session_id: str, parent_path: str, name: str
+    ) -> dict[str, object]:
+        self._require_open()
+        record = self._sftp_session(session_id)
+        directory_name = _sftp_component(name)
+        started_at_ns = time.time_ns()
+        try:
+            result = self._async.submit(
+                self._create_sftp_directory_async(record, parent_path, directory_name)
+            )
+        except WorkbenchServiceError:
+            raise
+        except Exception as cause:
+            raise _sftp_failure(cause, "원격 디렉터리를 만들지 못했습니다.") from cause
+        ended_at_ns = time.time_ns()
+        return self._commit_receipt(
+            project_id=record.project_id,
+            protocol="sftp",
+            endpoint=f"{record.endpoint.host}:{record.endpoint.port}",
+            operation="mkdir",
+            request={"parent_path": parent_path, "name": directory_name},
+            result=result,
+            started_at_ns=started_at_ns,
+            ended_at_ns=ended_at_ns,
+            device_id=record.device.id,
+            device_name=record.device.name,
+            endpoint_id=record.endpoint.id,
+        )
+
+    async def _connect_sftp_async(
+        self,
+        *,
+        session_id: str,
+        project_id: str,
+        device: DeviceRecord,
+        endpoint: EndpointRecord,
+        settings: dict[str, Any],
+    ) -> tuple[_SftpSession, dict[str, object]]:
+        timeout = max(1.0, min(120.0, endpoint.timeout_ms / 1000))
+        trust = CliHostTrustPolicy(
+            policy_id=f"sftp:{endpoint.id}",
+            mode=CliHostTrustMode.PINNED_SHA256,
+            pinned_sha256=_text(settings.get("pinned_sha256"), "pinned_sha256"),
+        )
+        ssh_endpoint = CliSshEndpoint(
+            endpoint_id=endpoint.id,
+            remote_host=endpoint.host,
+            remote_port=endpoint.port,
+            credential_ref=_text(endpoint.credential_ref_id, "credential_ref_id"),
+            trust=trust,
+            connect_timeout_seconds=timeout,
+            login_timeout_seconds=timeout,
+        )
+        profile = DeviceCliProfile(
+            profile_id=f"sftp:{endpoint.id}",
+            prompt_pattern="[>#] ?$",
+            command_timeout_seconds=timeout,
+            read_timeout_seconds=timeout,
+        )
+        ssh_session = await CliSshSession.connect(
+            ssh_endpoint,
+            profile,
+            _SftpCredentialResolver(self._vault),
+        )
+        try:
+            client = await ssh_session.open_sftp_client()
+            # SFTP servers aren't required to advertise a current directory.
+            # Resolving "." gives us the authenticated user's real home/root on
+            # OpenSSH, network appliances, and the local test server alike.
+            home_path = _sftp_text(await client.realpath("."))
+            record = _SftpSession(
+                session_id=session_id,
+                project_id=project_id,
+                device=device,
+                endpoint=endpoint,
+                home_path=home_path,
+                connected_at_ns=time.time_ns(),
+                ssh_session=ssh_session,
+                client=client,
+            )
+            directory = await self._browse_sftp_async(record, home_path)
+            return record, directory
+        except Exception:
+            await ssh_session.close()
+            raise
+
+    async def _browse_sftp_async(
+        self, record: _SftpSession, path: str
+    ) -> dict[str, object]:
+        requested = path.strip() or record.home_path
+        canonical = _sftp_text(await record.client.realpath(requested))
+        if not await record.client.isdir(canonical):
+            raise WorkbenchServiceError(
+                "SFTP_NOT_A_DIRECTORY", "선택한 원격 경로는 디렉터리가 아닙니다."
+            )
+        entries: list[dict[str, object]] = []
+        async for entry in record.client.scandir(canonical):
+            filename = _sftp_text(entry.filename)
+            if filename in {".", ".."}:
+                continue
+            if len(entries) >= _MAX_SFTP_ENTRIES:
+                raise WorkbenchServiceError(
+                    "SFTP_DIRECTORY_LIMIT",
+                    f"한 디렉터리에서 최대 {_MAX_SFTP_ENTRIES}개 항목만 표시할 수 있습니다.",
+                )
+            kind, is_directory = _sftp_entry_kind(entry.attrs)
+            modified_at = (
+                datetime.fromtimestamp(entry.attrs.mtime).astimezone().isoformat(timespec="seconds")
+                if entry.attrs.mtime is not None
+                else None
+            )
+            permissions = (
+                stat.filemode(entry.attrs.permissions)
+                if entry.attrs.permissions is not None
+                else None
+            )
+            entries.append(
+                {
+                    "name": filename,
+                    "path": _sftp_join(canonical, filename),
+                    "kind": kind,
+                    "is_directory": is_directory,
+                    "size": None if is_directory else entry.attrs.size,
+                    "modified_at": modified_at,
+                    "permissions": permissions,
+                    "owner": entry.attrs.owner,
+                    "group": entry.attrs.group,
+                }
+            )
+        entries.sort(
+            key=lambda item: (
+                not bool(item["is_directory"]),
+                str(item["name"]).casefold(),
+            )
+        )
+        parent = posixpath.dirname(canonical.rstrip("/")) or "/"
+        return {
+            "session_id": record.session_id,
+            "path": canonical,
+            "parent_path": parent,
+            "home_path": record.home_path,
+            "entry_count": len(entries),
+            "entries": entries,
+        }
+
+    async def _upload_sftp_async(
+        self,
+        record: _SftpSession,
+        sources: tuple[Path, ...],
+        remote_directory: str,
+        *,
+        allow_overwrite: bool,
+    ) -> dict[str, object]:
+        canonical = _sftp_text(await record.client.realpath(_text(remote_directory, "remote")))
+        if not await record.client.isdir(canonical):
+            raise WorkbenchServiceError(
+                "SFTP_NOT_A_DIRECTORY", "업로드 대상 원격 경로는 디렉터리가 아닙니다."
+            )
+        uploaded: list[dict[str, object]] = []
+        for source in sources:
+            remote_path = _sftp_join(canonical, source.name)
+            if await record.client.exists(remote_path):
+                if await record.client.isdir(remote_path):
+                    raise WorkbenchServiceError(
+                        "SFTP_DESTINATION_IS_DIRECTORY",
+                        f"같은 이름의 원격 디렉터리가 있습니다: {source.name}",
+                    )
+                if not allow_overwrite:
+                    raise WorkbenchServiceError(
+                        "SFTP_OVERWRITE_APPROVAL_REQUIRED",
+                        f"같은 이름의 원격 파일이 있습니다: {source.name}",
+                    )
+            await record.client.put(str(source), remote_path, preserve=True)
+            uploaded.append(
+                {"name": source.name, "remote_path": remote_path, "size": source.stat().st_size}
+            )
+        return {"remote_directory": canonical, "file_count": len(uploaded), "files": uploaded}
+
+    async def _download_sftp_async(
+        self, record: _SftpSession, remote_path: str, destination: Path
+    ) -> dict[str, object]:
+        canonical = _sftp_text(await record.client.realpath(_text(remote_path, "remote_path")))
+        if await record.client.isdir(canonical):
+            raise WorkbenchServiceError(
+                "SFTP_DOWNLOAD_DIRECTORY_UNSUPPORTED",
+                "현재 탐색기 다운로드는 파일 한 개를 선택해야 합니다.",
+            )
+        await record.client.get(canonical, str(destination), preserve=True)
+        return {
+            "remote_path": canonical,
+            "local_path": str(destination),
+            "size": destination.stat().st_size,
+        }
+
+    async def _create_sftp_directory_async(
+        self, record: _SftpSession, parent_path: str, name: str
+    ) -> dict[str, object]:
+        parent = _sftp_text(await record.client.realpath(_text(parent_path, "parent_path")))
+        if not await record.client.isdir(parent):
+            raise WorkbenchServiceError(
+                "SFTP_NOT_A_DIRECTORY", "새 폴더의 상위 원격 경로가 디렉터리가 아닙니다."
+            )
+        path = _sftp_join(parent, name)
+        if await record.client.exists(path):
+            raise WorkbenchServiceError(
+                "SFTP_DIRECTORY_EXISTS", "같은 이름의 원격 항목이 이미 있습니다."
+            )
+        await record.client.mkdir(path)
+        return {"path": path, "parent_path": parent, "name": name}
+
+    async def _close_sftp_session(self, record: _SftpSession) -> None:
+        try:
+            record.client.exit()
+            await record.client.wait_closed()
+        finally:
+            await record.ssh_session.close()
+
+    def _sftp_session(self, session_id: str, *, remove: bool = False) -> _SftpSession:
+        session_id = _text(session_id, "session_id")
+        try:
+            return (
+                self._sftp_sessions.pop(session_id)
+                if remove
+                else self._sftp_sessions[session_id]
+            )
+        except KeyError as cause:
+            raise WorkbenchServiceError(
+                "SFTP_SESSION_NOT_FOUND", "실행 중인 SFTP 연결을 찾을 수 없습니다.", status=404
+            ) from cause
+
+    def _sftp_target(
+        self, project_id: str, endpoint_id: str
+    ) -> tuple[DeviceRecord, EndpointRecord, dict[str, Any]]:
+        endpoint = self._inventory.get_endpoint(_text(endpoint_id, "endpoint_id"))
+        if endpoint is None:
+            raise WorkbenchServiceError(
+                "ENDPOINT_NOT_FOUND", "선택한 SSH endpoint를 찾을 수 없습니다.", status=404
+            )
+        if endpoint.protocol.casefold() != "ssh":
+            raise WorkbenchServiceError(
+                "SFTP_ENDPOINT_PROTOCOL_INVALID", "SFTP에는 SSH endpoint가 필요합니다."
+            )
+        device = self._inventory.get_device(endpoint.device_id)
+        if device is None or device.project_id != project_id:
+            raise WorkbenchServiceError(
+                "SFTP_ENDPOINT_PROJECT_MISMATCH",
+                "선택한 SSH endpoint가 현재 프로젝트에 속하지 않습니다.",
+            )
+        if not endpoint.credential_ref_id:
+            raise WorkbenchServiceError(
+                "SFTP_CREDENTIAL_REQUIRED", "선택한 SSH endpoint에 자격 증명이 없습니다."
+            )
+        try:
+            settings = json.loads(endpoint.trust_policy_json)
+        except json.JSONDecodeError as cause:
+            raise WorkbenchServiceError(
+                "SFTP_TRUST_POLICY_INVALID", "SSH 서버 키 신뢰 정책을 읽을 수 없습니다."
+            ) from cause
+        if not isinstance(settings, dict) or settings.get("mode") != "pinned-sha256":
+            raise WorkbenchServiceError(
+                "SFTP_TRUST_POLICY_INVALID", "SFTP는 저장된 SHA-256 SSH 서버 키가 필요합니다."
+            )
+        return device, endpoint, settings
+
     def start_server(
         self,
         *,
         project_id: str,
         protocol: str,
+        bind_host: str,
         root_path: str,
         port: int,
         credential_ref_id: str = "",
@@ -240,6 +724,7 @@ class FileTransferWorkbenchService:
         self._require_open()
         self._project(project_id)
         selected = _protocol(protocol, server=True)
+        bind_host = _file_transfer_target(bind_host)
         if not lab_opt_in:
             raise WorkbenchServiceError(
                 "FILE_TRANSFER_LAB_OPT_IN_REQUIRED",
@@ -272,14 +757,14 @@ class FileTransferWorkbenchService:
                 )
                 server: FtpServer | TftpServer = FtpServer(
                     FtpServerConfig(
-                        host="127.0.0.1",
+                        host=bind_host,
                         port=port,
                         users=(user,),
                         cleartext_policy=FtpLegacyCleartextPolicy(
                             enabled=True,
                             expires_unix=int(time.time()) + 60 * 60,
                             approval_id=server_id,
-                            reason="interactive loopback Lab server",
+                            reason="interactive Lab server",
                         ),
                         passive_port_min=passive_port_min,
                         passive_port_max=passive_port_max,
@@ -290,7 +775,7 @@ class FileTransferWorkbenchService:
                 server = TftpServer(
                     TftpServerConfig(
                         root=root,
-                        host="127.0.0.1",
+                        host=bind_host,
                         port=port,
                         allow_overwrite=allow_overwrite,
                     )
@@ -359,7 +844,7 @@ class FileTransferWorkbenchService:
         self._require_open()
         self._project(project_id)
         selected = _protocol(protocol, server=False)
-        address = _loopback_host(host)
+        address = _file_transfer_target(host)
         if not 1 <= port <= 65535:
             raise WorkbenchServiceError(
                 "FILE_TRANSFER_PORT_INVALID", "대상 포트가 올바르지 않습니다."
@@ -367,7 +852,7 @@ class FileTransferWorkbenchService:
         if not lab_opt_in:
             raise WorkbenchServiceError(
                 "FILE_TRANSFER_LAB_OPT_IN_REQUIRED",
-                "루프백 파일 전송 실행에는 Lab 대상 동의가 필요합니다.",
+                "FTP/FTPS/TFTP 대상 파일 전송에는 Lab 대상 동의가 필요합니다.",
             )
         started_at_ns = time.time_ns()
         request = {
@@ -427,6 +912,7 @@ class FileTransferWorkbenchService:
                             client_certificate_path,
                             client_private_key_path,
                             key_password,
+                            allow_overwrite,
                         )
                     )
                 finally:
@@ -473,6 +959,7 @@ class FileTransferWorkbenchService:
         client_certificate_path: str,
         client_private_key_path: str,
         client_private_key_password: SecretValue | None,
+        allow_overwrite: bool,
     ) -> dict[str, object]:
         config = FtpClientConfig(host=host, port=port)
         if protocol == "ftps-explicit":
@@ -498,15 +985,24 @@ class FileTransferWorkbenchService:
         transfer = FtpTransferMode(transfer_mode)
         try:
             if operation == "list":
-                listed = await client.list(remote_path or None, data_mode=mode)
+                directory_path = _ftp_remote_path(remote_path or "/")
+                listed = await client.list(directory_path, data_mode=mode)
+                listing = listed.data.decode("utf-8", errors="replace")
                 result: dict[str, object] = {
-                    "listing": listed.data.decode("utf-8", errors="replace"),
+                    "listing": listing,
+                    "directory": _ftp_directory_json(listing, directory_path),
                     "ledger": _json_value(asdict(listed.ledger)),
                 }
             elif operation == "download":
+                destination = _path(local_path, "local_path")
+                if destination.exists() and not allow_overwrite:
+                    raise WorkbenchServiceError(
+                        "FTP_LOCAL_OVERWRITE_APPROVAL_REQUIRED",
+                        "같은 이름의 로컬 파일이 있습니다. 덮어쓰기를 승인하세요.",
+                    )
                 ledger = await client.download_file(
-                    _text(remote_path, "remote_path"),
-                    _path(local_path, "local_path"),
+                    _ftp_remote_path(remote_path),
+                    destination,
                     transfer_mode=transfer,
                     data_mode=mode,
                 )
@@ -520,14 +1016,36 @@ class FileTransferWorkbenchService:
                 )
                 result = {"ledger": _json_value(asdict(ledger))}
             elif operation == "upload":
+                source = _file(local_path, "upload source")
+                destination = _ftp_remote_path(remote_path)
+                parent = posixpath.dirname(destination) or "/"
+                existing = await client.list(parent, data_mode=mode)
+                directory = _ftp_directory_json(
+                    existing.data.decode("utf-8", errors="replace"), parent
+                )
+                if any(
+                    str(item.get("name", "")).casefold()
+                    == posixpath.basename(destination).casefold()
+                    for item in directory["entries"]
+                ) and not allow_overwrite:
+                    raise WorkbenchServiceError(
+                        "FTP_OVERWRITE_APPROVAL_REQUIRED",
+                        "같은 이름의 원격 파일이 있습니다. 덮어쓰기를 승인하세요.",
+                    )
                 ledger = await client.upload_file(
-                    _file(local_path, "upload source"),
-                    _text(remote_path, "remote_path"),
+                    source,
+                    destination,
                     transfer_mode=transfer,
                     data_mode=mode,
                     verify_redownload=verify_redownload,
                 )
                 result = {"ledger": _json_value(asdict(ledger))}
+            elif operation == "mkdir":
+                result = {
+                    "reply": _json_value(
+                        asdict(await client.make_directory(_ftp_remote_path(remote_path)))
+                    )
+                }
             elif operation == "rename":
                 replies = await client.rename(
                     _text(remote_path, "remote_path"),
@@ -564,7 +1082,7 @@ class FileTransferWorkbenchService:
             TftpClientConfig(
                 server_host=host,
                 server_port=port,
-                local_host="127.0.0.1",
+                local_host="0.0.0.0",
                 allow_overwrite=allow_overwrite,
             )
         )
@@ -625,13 +1143,16 @@ class FileTransferWorkbenchService:
         if self._closed:
             return
         try:
-            self._async.submit(self._close_servers())
+            self._async.submit(self._close_all())
         finally:
             self._servers.clear()
+            self._sftp_sessions.clear()
             self._async.close()
             self._closed = True
 
-    async def _close_servers(self) -> None:
+    async def _close_all(self) -> None:
+        for record in tuple(self._sftp_sessions.values()):
+            await self._close_sftp_session(record)
         for record in tuple(self._servers.values()):
             await record.server.close()
 
@@ -674,15 +1195,18 @@ class FileTransferWorkbenchService:
         result: dict[str, object],
         started_at_ns: int,
         ended_at_ns: int,
+        device_id: str | None = None,
+        device_name: str = "local-file-transfer",
+        endpoint_id: str | None = None,
     ) -> dict[str, object]:
         receipt_id = new_uuid7()
         metadata: dict[str, object] = {
             "schema_version": _RECEIPT_SCHEMA,
             "receipt_id": receipt_id,
             "project_id": project_id,
-            "device_id": None,
-            "device_name": "local-file-transfer",
-            "endpoint_id": None,
+            "device_id": device_id,
+            "device_name": device_name,
+            "endpoint_id": endpoint_id,
             "endpoint": endpoint,
             "protocol": protocol,
             "operation": operation,
@@ -726,6 +1250,298 @@ def _server_json(server: _LocalServer) -> dict[str, object]:
     }
 
 
+def _sftp_target_json(device: DeviceRecord, endpoint: EndpointRecord) -> dict[str, object]:
+    try:
+        settings = json.loads(endpoint.trust_policy_json)
+    except json.JSONDecodeError:
+        settings = {}
+    return {
+        "device_id": device.id,
+        "device_name": device.name,
+        "endpoint_id": endpoint.id,
+        "host": endpoint.host,
+        "port": endpoint.port,
+        "timeout_ms": endpoint.timeout_ms,
+        "credential_ref_id": endpoint.credential_ref_id,
+        "host_key_fingerprint": (
+            settings.get("pinned_sha256") if isinstance(settings, dict) else None
+        ),
+        "host_key_saved": isinstance(settings, dict)
+        and settings.get("mode") == "pinned-sha256"
+        and bool(settings.get("pinned_sha256")),
+    }
+
+
+def _sftp_session_json(record: _SftpSession) -> dict[str, object]:
+    evidence = record.ssh_session.evidence
+    return {
+        "session_id": record.session_id,
+        "project_id": record.project_id,
+        "device_id": record.device.id,
+        "device_name": record.device.name,
+        "endpoint_id": record.endpoint.id,
+        "host": record.endpoint.host,
+        "port": record.endpoint.port,
+        "username": evidence.username,
+        "home_path": record.home_path,
+        "connected_at_ns": record.connected_at_ns,
+        "state": "CONNECTED",
+        "host_key_fingerprint": evidence.server_host_key_fingerprint,
+        "host_key_type": evidence.server_host_key_type,
+        "trust_mode": evidence.trust_mode.value,
+        "send_cipher": evidence.send_cipher,
+        "recv_cipher": evidence.recv_cipher,
+    }
+
+
+def _sftp_entry_kind(attrs: Any) -> tuple[str, bool]:
+    file_type = attrs.type
+    permissions = attrs.permissions
+    if file_type == asyncssh.FILEXFER_TYPE_DIRECTORY or (
+        file_type == asyncssh.FILEXFER_TYPE_UNKNOWN
+        and permissions is not None
+        and stat.S_ISDIR(permissions)
+    ):
+        return "directory", True
+    if file_type == asyncssh.FILEXFER_TYPE_SYMLINK or (
+        file_type == asyncssh.FILEXFER_TYPE_UNKNOWN
+        and permissions is not None
+        and stat.S_ISLNK(permissions)
+    ):
+        return "symlink", False
+    return "file", False
+
+
+def _sftp_upload_sources(values: tuple[str, ...]) -> tuple[tuple[Path, ...], int]:
+    if not isinstance(values, tuple) or not values or len(values) > _MAX_SFTP_UPLOAD_FILES:
+        raise WorkbenchServiceError(
+            "SFTP_UPLOAD_SOURCE_INVALID",
+            f"한 번에 1~{_MAX_SFTP_UPLOAD_FILES}개 파일을 선택할 수 있습니다.",
+        )
+    sources: list[Path] = []
+    total = 0
+    for value in values:
+        path = Path(_text(value, "local_path")).expanduser().resolve()
+        if not path.is_file():
+            raise WorkbenchServiceError(
+                "SFTP_UPLOAD_SOURCE_INVALID", f"업로드할 파일을 찾을 수 없습니다: {path.name}"
+            )
+        size = path.stat().st_size
+        total += size
+        if total > _MAX_SFTP_UPLOAD_BYTES:
+            raise WorkbenchServiceError(
+                "SFTP_UPLOAD_SIZE_LIMIT",
+                f"한 번의 업로드는 최대 {_MAX_SFTP_UPLOAD_BYTES // (1024 * 1024)} MB입니다.",
+            )
+        sources.append(path)
+    if len(set(sources)) != len(sources):
+        raise WorkbenchServiceError(
+            "SFTP_UPLOAD_SOURCE_INVALID", "같은 로컬 파일을 중복해서 선택할 수 없습니다."
+        )
+    return tuple(sources), total
+
+
+def _sftp_download_destination(value: str, *, allow_overwrite: bool) -> Path:
+    path = Path(_text(value, "local_path")).expanduser().resolve()
+    if not path.parent.is_dir():
+        raise WorkbenchServiceError(
+            "SFTP_DOWNLOAD_DESTINATION_INVALID", "로컬 저장 폴더를 찾을 수 없습니다."
+        )
+    if path.exists() and (not path.is_file() or not allow_overwrite):
+        raise WorkbenchServiceError(
+            "SFTP_LOCAL_OVERWRITE_APPROVAL_REQUIRED",
+            "같은 이름의 로컬 파일이 있습니다. 덮어쓰기를 승인하세요.",
+        )
+    return path
+
+
+def _sftp_component(value: str) -> str:
+    name = _text(value, "name")
+    if (
+        name in {".", ".."}
+        or len(name) > 255
+        or any(character in name for character in ("/", "\\", "\x00", "\r", "\n"))
+    ):
+        raise WorkbenchServiceError(
+            "SFTP_DIRECTORY_NAME_INVALID", "새 폴더 이름은 경로 구분자 없는 한 항목이어야 합니다."
+        )
+    return name
+
+
+def _sftp_join(parent: str, name: str) -> str:
+    return posixpath.join(parent.rstrip("/") or "/", name)
+
+
+def _sftp_text(value: object) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    if isinstance(value, str) and value:
+        return value
+    raise WorkbenchServiceError("SFTP_PATH_INVALID", "원격 경로 형식이 올바르지 않습니다.")
+
+
+def _sftp_failure(cause: Exception, fallback_message: str) -> WorkbenchServiceError:
+    if isinstance(cause, CliSshError):
+        messages = {
+            "CLI_SSH_HOST_KEY_REJECTED": "저장된 SSH 서버 키와 대상 장비의 키가 일치하지 않습니다.",
+            "CLI_SSH_AUTH_FAILED": "SFTP 사용자 인증에 실패했습니다.",
+            "CLI_SSH_SFTP_OPEN_FAILED": "대상 장비에서 SFTP subsystem을 열지 못했습니다.",
+            "CLI_SSH_CONNECT_FAILED": "SSH 연결을 열지 못했습니다.",
+        }
+        return WorkbenchServiceError(
+            cause.code,
+            messages.get(cause.code, fallback_message),
+            status=502,
+        )
+    if isinstance(cause, asyncssh.SFTPNoSuchFile):
+        return WorkbenchServiceError(
+            "SFTP_REMOTE_PATH_NOT_FOUND", "원격 파일 또는 폴더를 찾을 수 없습니다.", status=404
+        )
+    if isinstance(cause, asyncssh.SFTPPermissionDenied):
+        return WorkbenchServiceError(
+            "SFTP_PERMISSION_DENIED", "원격 경로에 대한 SFTP 권한이 없습니다.", status=403
+        )
+    if isinstance(cause, asyncssh.SFTPError):
+        return WorkbenchServiceError("SFTP_OPERATION_FAILED", fallback_message, status=502)
+    return WorkbenchServiceError("SFTP_OPERATION_FAILED", fallback_message, status=502)
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _ftp_remote_path(value: str) -> str:
+    raw = _text(value, "remote_path").replace("\\", "/")
+    normalized = posixpath.normpath("/" + raw.lstrip("/"))
+    return normalized if normalized.startswith("/") else f"/{normalized}"
+
+
+def _ftp_directory_json(listing: str, path: str) -> dict[str, Any]:
+    canonical = _ftp_remote_path(path)
+    entries: list[dict[str, object]] = []
+    for raw_line in listing.splitlines():
+        line = raw_line.strip("\r\n")
+        if not line:
+            continue
+        entry = _ftp_listing_entry(line, canonical)
+        if entry is not None:
+            entries.append(entry)
+    entries.sort(
+        key=lambda item: (
+            not bool(item["is_directory"]),
+            str(item["name"]).casefold(),
+        )
+    )
+    return {
+        "path": canonical,
+        "parent_path": posixpath.dirname(canonical.rstrip("/")) or "/",
+        "home_path": "/",
+        "entry_count": len(entries),
+        "entries": entries,
+    }
+
+
+def _ftp_listing_entry(line: str, parent: str) -> dict[str, object] | None:
+    if _FTP_LISTING_NOISE.match(line.strip()):
+        return None
+    if ";" in line and " " in line:
+        facts_text, name = line.split(" ", 1)
+        facts = {
+            key.casefold(): value
+            for item in facts_text.split(";")
+            if "=" in item
+            for key, value in (item.split("=", 1),)
+        }
+        kind = facts.get("type", "file").casefold()
+        if kind in {"cdir", "pdir"}:
+            return None
+        is_directory = kind == "dir"
+        return _ftp_entry(
+            parent,
+            name,
+            is_directory=is_directory,
+            kind="directory" if is_directory else "file",
+            size=None if is_directory else _optional_int(facts.get("size")),
+            modified_at=facts.get("modify"),
+            permissions=facts.get("unix.mode"),
+        )
+    unix = _FTP_UNIX_LISTING.match(line)
+    if unix is not None:
+        permissions = unix.group("permissions")
+        is_directory = permissions.startswith("d")
+        kind = "directory" if is_directory else "symlink" if permissions.startswith("l") else "file"
+        name = unix.group("name")
+        if kind == "symlink" and " -> " in name:
+            name = name.split(" -> ", 1)[0]
+        return _ftp_entry(
+            parent,
+            name,
+            is_directory=is_directory,
+            kind=kind,
+            size=None if is_directory else int(unix.group("size")),
+            modified_at=(
+                f"{unix.group('month')} {unix.group('day')} {unix.group('clock')}"
+            ),
+            permissions=permissions,
+        )
+    dos = _FTP_DOS_LISTING.match(line)
+    if dos is not None:
+        marker = dos.group("size_or_dir")
+        is_directory = marker.casefold() == "<dir>"
+        name = dos.group("name").rstrip("/\\") if is_directory else dos.group("name")
+        clock = re.sub(r"\s+", "", dos.group("clock")).upper()
+        return _ftp_entry(
+            parent,
+            name,
+            is_directory=is_directory,
+            kind="directory" if is_directory else "file",
+            size=None if is_directory else int(marker),
+            modified_at=f"{dos.group('date')} {clock}",
+            permissions=None,
+        )
+    return _ftp_entry(
+        parent,
+        line,
+        is_directory=False,
+        kind="file",
+        size=None,
+        modified_at=None,
+        permissions=None,
+    )
+
+
+def _ftp_entry(
+    parent: str,
+    name: str,
+    *,
+    is_directory: bool,
+    kind: str,
+    size: int | None,
+    modified_at: str | None,
+    permissions: str | None,
+) -> dict[str, object]:
+    return {
+        "name": name,
+        "path": posixpath.join(parent.rstrip("/") or "/", name),
+        "kind": kind,
+        "is_directory": is_directory,
+        "size": size,
+        "modified_at": modified_at,
+        "permissions": permissions,
+    }
+
+
+def _optional_int(value: str | None) -> int | None:
+    try:
+        return int(value) if value is not None else None
+    except ValueError:
+        return None
+
+
 def _protocol(value: str, *, server: bool) -> str:
     selected = _text(value, "protocol").casefold()
     allowed = {"ftp", "tftp"} if server else {"ftp", "ftps-explicit", "tftp"}
@@ -736,16 +1552,22 @@ def _protocol(value: str, *, server: bool) -> str:
     return selected
 
 
-def _loopback_host(value: str) -> str:
+def _file_transfer_target(value: str) -> str:
     try:
         address = ipaddress.ip_address(_text(value, "host"))
     except ValueError as cause:
         raise WorkbenchServiceError(
-            "FILE_TRANSFER_HOST_INVALID", "대상은 IP 리터럴이어야 합니다."
+            "FILE_TRANSFER_HOST_INVALID", "파일 전송 대상은 IPv4 주소여야 합니다."
         ) from cause
-    if not address.is_loopback:
+    if (
+        not isinstance(address, ipaddress.IPv4Address)
+        or address.is_unspecified
+        or address.is_multicast
+        or address == ipaddress.IPv4Address("255.255.255.255")
+    ):
         raise WorkbenchServiceError(
-            "FILE_TRANSFER_LOOPBACK_REQUIRED", "현재 GUI 파일 전송은 루프백 대상만 허용합니다."
+            "FILE_TRANSFER_TARGET_INVALID",
+            "파일 전송 대상은 루프백 또는 실제 Lab 장비의 단일 IPv4 주소여야 합니다.",
         )
     return str(address)
 

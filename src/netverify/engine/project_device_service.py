@@ -105,6 +105,8 @@ class ProjectDeviceService(Protocol):
         limit: int = 200,
     ) -> tuple[DeviceRecord, ...]: ...
 
+    def delete_device(self, device_id: str) -> DeviceRecord: ...
+
     def add_endpoint(self, command: AddEndpoint) -> EndpointRecord: ...
 
     def get_endpoint(self, endpoint_id: str) -> EndpointRecord | None: ...
@@ -206,6 +208,24 @@ class RepositoryProjectDeviceService(ProjectDeviceService):
                 limit=limit,
             )
         )
+
+    def delete_device(self, device_id: str) -> DeviceRecord:
+        record = self.get_device(device_id)
+        if record is None:
+            raise ProjectDeviceServiceError("DEVICE_NOT_FOUND", "device does not exist")
+        try:
+            deleted = self._repository.delete_device(device_id)
+        except RepositoryError as cause:
+            if cause.code == "REPOSITORY_REFERENCE_INVALID":
+                raise ProjectDeviceServiceError(
+                    "DEVICE_IN_USE",
+                    "device is referenced by an active or retained session",
+                    cause_code=cause.code,
+                ) from cause
+            raise _translate_repository_error(cause) from cause
+        if not deleted:
+            raise ProjectDeviceServiceError("DEVICE_NOT_FOUND", "device does not exist")
+        return record
 
     def add_endpoint(self, command: AddEndpoint) -> EndpointRecord:
         if not isinstance(command, AddEndpoint):

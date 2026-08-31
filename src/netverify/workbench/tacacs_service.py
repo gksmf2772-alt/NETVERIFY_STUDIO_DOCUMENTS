@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import os
 import socket
@@ -220,6 +221,8 @@ class TacacsWorkbenchService:
         self,
         *,
         project_id: str,
+        bind_host: str,
+        client_cidr: str,
         port: int,
         credential_ref_id: str,
         username: str,
@@ -239,6 +242,8 @@ class TacacsWorkbenchService:
     ) -> dict[str, object]:
         self._require_open()
         self._project(project_id)
+        bind_host = _listener_address(bind_host)
+        client_cidr = _allowed_client_cidr(client_cidr)
         if not lab_opt_in:
             raise WorkbenchServiceError(
                 "TACACS_LAB_OPT_IN_REQUIRED", "TACACS+ 로컬 Lab 서버 시작 동의가 필요합니다."
@@ -289,7 +294,7 @@ class TacacsWorkbenchService:
                 clients=(
                     TacacsClientBinding(
                         "workbench-nas",
-                        ("127.0.0.0/8",),
+                        (client_cidr,),
                         f"vault://interactive/{credential_ref_id}",
                         shared_secret,
                     ),
@@ -311,13 +316,13 @@ class TacacsWorkbenchService:
             )
             safety = sign_tacacs_safety_policy(
                 policy_id=f"workbench-tacacs-server-{new_uuid7()}",
-                listener_host="127.0.0.1",
+                listener_host=bind_host,
                 listener_port=port,
-                client_cidrs=("127.0.0.0/8",),
+                client_cidrs=(client_cidr,),
                 secret_policy_id=_SECRET_POLICY_ID,
                 aaa_policy_sha256=policy.profile_sha256,
                 fixture_profile_sha256=fault.profile_sha256,
-                firewall_scope_id="loopback-only",
+                firewall_scope_id="interactive-lab",
                 max_rate_per_second=max_requests_per_second,
                 max_connections=max_connections,
                 max_sessions_per_connection=max_sessions_per_connection,
@@ -329,7 +334,7 @@ class TacacsWorkbenchService:
             )
             server = TacacsServer(
                 TacacsServerConfig(
-                    "127.0.0.1",
+                    bind_host,
                     port,
                     _SECRET_POLICY_ID,
                     idle_timeout_seconds=idle_timeout_seconds,
@@ -755,6 +760,34 @@ def _text(value: object, label: str) -> str:
     if not isinstance(value, str) or not value.strip() or value != value.strip():
         raise WorkbenchServiceError("TACACS_INPUT_INVALID", f"{label} 값이 올바르지 않습니다.")
     return value
+
+
+def _listener_address(value: object) -> str:
+    try:
+        address = ipaddress.ip_address(_text(value, "bind_host"))
+    except ValueError as cause:
+        raise WorkbenchServiceError(
+            "TACACS_BIND_HOST_INVALID", "TACACS+ 수신 주소는 단일 IP 주소여야 합니다."
+        ) from cause
+    if address.is_unspecified or address.is_multicast:
+        raise WorkbenchServiceError(
+            "TACACS_BIND_HOST_INVALID", "TACACS+ 수신 주소는 로컬 NIC의 단일 주소여야 합니다."
+        )
+    return str(address)
+
+
+def _allowed_client_cidr(value: object) -> str:
+    try:
+        network = ipaddress.ip_network(_text(value, "client_cidr"), strict=False)
+    except ValueError as cause:
+        raise WorkbenchServiceError(
+            "TACACS_CLIENT_CIDR_INVALID", "허용 클라이언트 CIDR 형식이 올바르지 않습니다."
+        ) from cause
+    if network.is_multicast:
+        raise WorkbenchServiceError(
+            "TACACS_CLIENT_CIDR_INVALID", "멀티캐스트 클라이언트 범위는 허용하지 않습니다."
+        )
+    return str(network)
 
 
 def _json_value(value: object) -> Any:

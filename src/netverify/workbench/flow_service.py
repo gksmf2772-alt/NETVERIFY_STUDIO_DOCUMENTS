@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import os
 import threading
@@ -211,7 +212,7 @@ class FlowWorkbenchService:
         self._closed = False
 
     def start_collector(
-        self, *, project_id: str, protocol: str, port: int, lab_opt_in: bool
+        self, *, project_id: str, protocol: str, bind_host: str, port: int, lab_opt_in: bool
     ) -> dict[str, object]:
         self._require_open()
         self._project(project_id)
@@ -219,8 +220,9 @@ class FlowWorkbenchService:
         if not lab_opt_in:
             raise WorkbenchServiceError(
                 "FLOW_LAB_OPT_IN_REQUIRED",
-                "루프백 Flow collector 시작에는 Lab 대상 동의가 필요합니다.",
+                "Flow collector 시작에는 Lab 대상 동의가 필요합니다.",
             )
+        bind_host = _collector_bind_host(bind_host)
         if not 0 <= port <= 65_535:
             raise WorkbenchServiceError("FLOW_PORT_INVALID", "Flow 수신 포트가 올바르지 않습니다.")
         try:
@@ -228,26 +230,36 @@ class FlowWorkbenchService:
                 self._start_collector_async(
                     project_id=project_id,
                     protocol=selected,
+                    bind_host=bind_host,
                     port=port,
                 )
             )
         except WorkbenchServiceError:
             raise
         except Exception as cause:
+            if isinstance(cause, OSError):
+                raise WorkbenchServiceError(
+                    "FLOW_BIND_ADDRESS_UNAVAILABLE",
+                    f"{bind_host}:{port}은(는) 이 PC에서 사용할 수 없는 수신 주소입니다. "
+                    "장비 IP가 아니라 0.0.0.0 또는 이 PC의 VPN/Lab NIC 주소를 입력하세요.",
+                    status=422,
+                ) from cause
             raise WorkbenchServiceError(
                 "FLOW_COLLECTOR_START_FAILED", "Flow collector를 시작하지 못했습니다.", status=502
             ) from cause
 
     async def _start_collector_async(
-        self, *, project_id: str, protocol: str, port: int
+        self, *, project_id: str, protocol: str, bind_host: str, port: int
     ) -> dict[str, object]:
         collector_id = new_uuid7()
         if protocol == "netflow-v5":
-            collector: FlowCollector = await NetFlowV5Collector.start(collector_id, port=port)
+            collector: FlowCollector = await NetFlowV5Collector.start(
+                collector_id, host=bind_host, port=port
+            )
         elif protocol == "netflow-v9":
-            collector = await NetFlowV9Collector.start(collector_id, port=port)
+            collector = await NetFlowV9Collector.start(collector_id, host=bind_host, port=port)
         else:
-            collector = await IpfixCollector.start(collector_id, port=port)
+            collector = await IpfixCollector.start(collector_id, host=bind_host, port=port)
         host, bound_port = collector.local_address
         stop_event = asyncio.Event()
         placeholder = asyncio.create_task(asyncio.sleep(0))
@@ -326,6 +338,12 @@ class FlowWorkbenchService:
         return self._async.submit(
             self._list_observations_async(project_id, after_id=after_id, limit=limit)
         )
+
+    def clear_observations(self, project_id: str) -> dict[str, object]:
+        self._require_open()
+        self._project(project_id)
+        deleted_count = self._store.delete_observations(project_id, protocol="flow")
+        return {"project_id": project_id, "deleted_count": deleted_count}
 
     async def _list_observations_async(
         self, project_id: str, *, after_id: str | None, limit: int
@@ -556,11 +574,14 @@ class FlowWorkbenchService:
         fixture = generator.generate(plan)
         before = _processed_count(record.collector)
         started_at_ns = time.time_ns()
+        replay_host = "127.0.0.1" if record.host == "0.0.0.0" else record.host
+        replay_address = ipaddress.ip_address(replay_host)
+        replay_cidr = f"{replay_address}/{32 if replay_address.version == 4 else 128}"
         replay = await generator.replay(
             fixture,
-            FlowDestination(record.host, record.port),
+            FlowDestination(replay_host, record.port),
             policy=FlowReplayPolicy(
-                allowed_destination_cidrs=("127.0.0.0/8",),
+                allowed_destination_cidrs=(replay_cidr,),
                 max_wire_units=1_000,
                 max_data_records=100_000,
                 max_wire_bytes=64 * 1024 * 1024,
@@ -953,6 +974,21 @@ def _protocol(value: str) -> str:
         raise WorkbenchServiceError(
             "FLOW_PROTOCOL_INVALID", "Flow 프로토콜은 NetFlow v5, v9 또는 IPFIX여야 합니다."
         ) from cause
+
+
+def _collector_bind_host(value: str) -> str:
+    try:
+        address = ipaddress.ip_address(_text(value, "bind_host"))
+    except ValueError as cause:
+        raise WorkbenchServiceError(
+            "FLOW_BIND_HOST_INVALID", "Flow 수신 주소는 IPv4 주소여야 합니다."
+        ) from cause
+    if address.version != 4 or address.is_multicast:
+        raise WorkbenchServiceError(
+            "FLOW_BIND_HOST_INVALID",
+            "Flow 수신 주소는 0.0.0.0 또는 로컬 NIC의 IPv4 주소여야 합니다.",
+        )
+    return str(address)
 
 
 def _text(value: object, label: str) -> str:

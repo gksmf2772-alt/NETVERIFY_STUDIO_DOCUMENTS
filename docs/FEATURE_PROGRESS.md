@@ -670,3 +670,21 @@ release-ready capability 완료 수는 아직 0이다.
 - 실제 검증: DPAPI 자격 증명을 생성하고 같은 ID를 version 2로 교체한 뒤 실제 금고 resolve에서 새 비밀만 사용되는지 확인했다. stale version 교체는 409로 차단되고, 폐기 후 resolve는 실패하며 허용/거부 접근 감사에는 SID와 비밀이 포함되지 않는다.
 - 최소 검증: `tests.test_workbench_credentials`, `tests.test_interactive_vault`, `tests.test_workbench_runtime` 27개 통과. 1280/768/390 및 감사 화면은 `docs/verification/screenshots/2026-08-10/credential-vault-gui/`에 저장했다.
 - 한정 범위: 현재 프로토콜 소비자가 없는 `API_TOKEN` 종류는 GUI에서 제외했다. 전체 GUI 통합 목표는 계속 진행 중이며 현재 변경은 아직 커밋하지 않았다.
+
+## 2026-08-31 실장비 사용 진행도
+
+| 기능 | 현재 상태 | 실장비/사용자 확인 | 남은 주요 검증 |
+|---|---|---|---|
+| 공통 장비/자격증 | GUI 사용 가능 | 프로토콜 간 장비 재사용, 최초 SSH 키 승인/고정, 장비 삭제 | 전체 동시성·파괴적 삭제 matrix |
+| NETCONF | 읽기/쓰기 GUI 사용 가능 | Nokia SR OS capability/get/get-config, Global shared edit-config/commit 반영 | 다중 사용자 충돌·rollback 장시간 matrix |
+| SNMP | GET/WALK GUI 사용 가능 | Nokia v2c sysDescr GET 성공, 표 표시·예제 OID | v1/v3·SET·trap 실장비 matrix |
+| Syslog | 외부 Lab 수신/생성 가능 | Live Viewer와 외부 NIC bind 경로 구현 | TLS/다중 source·soak |
+| 파일 전송 | SFTP/FTP/FTPS/TFTP GUI 사용 가능 | SFTP 실장비 탐색/전송, FTP 장비 LIST 파싱 보정 | 명시적 FTPS 인증서·TFTP 실장비 matrix |
+| Flow/IPFIX | 외부 collector GUI 사용 가능 | NetFlow v9 UDP/2055 수신, 1초 자동 갱신, 패킷 트리/SRC-DST 요약 | v5/IPFIX 실장비·template loss·soak |
+| NTP | NTPv4 서버/클라이언트 GUI 사용 가능 | Nokia↔PC UDP/123 요청/응답, 서버 요청 기록, W32Time/방화벽 매뉴얼 | 다중 client·lease/rate/fault·soak |
+| RADIUS/TACACS+ | 외부 Lab listener 경로 구현 | exact bind/client CIDR GUI/API 연결 | 실장비 AAA 인증/회계/CoA matrix |
+
+- 현재 판정은 '주요 기능 구현 및 부분 실장비 확인'이다. 전체 capability를 release-ready로
+  승격하는 최종 Ultra 통합 검증은 아직 수행하지 않았다.
+- 상세 변경, 실장비 주소 흐름, 안전 경계와 Git 상태는 `docs/PROJECT_STATE.md` 의
+  `2026-08-31 실장비 프로토콜 워크벤치 통합 개선`을 기준으로 한다.
